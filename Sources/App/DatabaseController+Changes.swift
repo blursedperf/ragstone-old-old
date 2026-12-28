@@ -107,7 +107,7 @@ extension DatabaseController {
 
     func groupMenu() -> NSMenu {
         let menu = NSMenu(), now = current.group
-        add(menu, "No groups", isOn: now == nil) { [weak self] in self?.group(by: nil) }
+        add(menu, isBoard ? "No columns" : "No groups", isOn: now == nil) { [weak self] in self?.group(by: nil) }
         if let now {
             let words = SortWords(testKind(now.property))
             menu.addItem(.separator())
@@ -135,6 +135,7 @@ extension DatabaseController {
 
     func layoutMenu() -> NSMenu {
         let menu = NSMenu(), view = current
+        for (title, layout) in [("Table", DatabaseView.Layout.table), ("Kanban", .kanban)] { add(menu, title, isOn: view.layout == layout) { [weak self] in self?.show(as: layout) } }
         menu.addItem(.sectionHeader(title: "Lines in a cell"))
         for (title, lines) in [("1 line", 1), ("2 lines", 2), ("3 lines", 3), ("All lines", nil)] as [(String, Int?)] { add(menu, title, isOn: view.lines == lines) { [weak self] in self?.changeView { $0.lines = lines } } }
         menu.addItem(.sectionHeader(title: "Notes shown"))

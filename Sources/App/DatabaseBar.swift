@@ -24,8 +24,8 @@ final class DatabaseBar: NSView {
         filter = PlannerButton("filter", "Filter", symbol: "line.3.horizontal.decrease", tip: "Choose which notes show") { [weak owner] in owner?.togglePanel(.filter) }
         sort = PlannerButton("sort", "Sort", symbol: "arrow.up.arrow.down", tip: "Choose their order") { [weak owner] in owner?.togglePanel(.sort) }
         group = menu("group", "Group", "square.stack", "Put them in groups") { $0.groupMenu() }
-        columns = menu("columns", "Columns", "rectangle.split.3x1", "Choose the columns") { $0.columnsMenu() }
-        layoutButton = menu("layout", "Layout", "tablecells", "Lines in a cell, and how many notes show") { $0.layoutMenu() }
+        columns = menu("columns", "Columns", "rectangle.split.3x1", "Choose the properties to show") { $0.columnsMenu() }
+        layoutButton = menu("layout", "Layout", "tablecells", "Table or Kanban, lines in a cell, and how many notes show") { $0.layoutMenu() }
         add = PlannerButton("new", "New", symbol: "plus", .prominent, tip: "New note here (⌘N)") { [weak owner] in owner?.newNote() }
         super.init(frame: .zero)
         for button in choices + [add] { addSubview(button) }
@@ -51,6 +51,7 @@ final class DatabaseBar: NSView {
         filter.isOn = !view.tests.list.isEmpty
         sort.isOn = !view.sorts.isEmpty
         group.isOn = view.group != nil
+        layoutButton.symbol = owner.isBoard ? "rectangle.3.group" : "tablecells"
         let total = owner.result?.total ?? 0, shown = min(total, view.limit ?? total)
         note = shown < total ? "\(shown) of \(total) notes" : total == 1 ? "1 note" : "\(total) notes"
         said = nil
@@ -70,7 +71,7 @@ final class DatabaseBar: NSView {
     }
 
     private func name(_ isShort: Bool) {
-        let view = owner.current, titles = ["Filter" + (view.tests.list.isEmpty ? "" : " \(view.tests.list.count)"), "Sort" + (view.sorts.count > 1 ? " \(view.sorts.count)" : ""), "Group", "Columns", "Layout"]
+        let view = owner.current, titles = ["Filter" + (view.tests.list.isEmpty ? "" : " \(view.tests.list.count)"), "Sort" + (view.sorts.count > 1 ? " \(view.sorts.count)" : ""), "Group", owner.isBoard ? "Fields" : "Columns", owner.isBoard ? "Kanban" : "Table"]
         for (button, title) in zip(choices, titles) {
             button.title = isShort ? "" : title
             button.setAccessibilityLabel(title)

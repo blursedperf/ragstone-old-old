@@ -169,6 +169,9 @@ settings Ragstone does not know are kept. Every change is saved at once, and the
   move the column, or its edge to change the width; double-click the edge to fit the values. Its menu has all this too.
 - **Click** a value, or press ↩ or start typing, to change it. ↩ keeps it, ⇥ keeps it and goes on, ⎋ puts it back, ⌫ clears it
   and Space ticks a box. Only that property is rewritten in the note. A name opens its note in a new tab, or with ⌘ in this one.
+- **Layout** also turns the table into a **Kanban** board: a column for each value of the Group property (*status*, if your notes
+  have one), with the notes that have none last. Drag a card to another column to give its note that value, or use **Move to**
+  in its menu, or ⌥← and ⌥→. In a list, only that item is swapped. **↑ ↓ ← →** move through the cards, and ↩ opens one.
 - **New**, or ⌘N in the table, makes a note that the filters will show, and goes to its first empty value.
 - **↑ ↓ ← →** move through the cells, up to the headings and on to the bar; ⌥← and ⌥→ on a heading change its width, and
   ⇧F10 opens a menu. ⌘Z undoes changes to the notes and to the database.

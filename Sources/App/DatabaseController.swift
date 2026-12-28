@@ -15,22 +15,27 @@ final class DatabaseController: NSViewController, NSMenuItemValidation {
 
     private(set) lazy var bar = DatabaseBar(self)
     private(set) lazy var grid = GridView(self)
+    private(set) lazy var board = BoardView(self)
+    /// A card is being carried, so the board must stay as it is.
+    var isHeld = false
     /// The drop-down that is open.
     var panel: DatabasePanel?
     /// The file as it was last read or written.
     private var known = Data()
     /// Why the file can't be read now, though it could before.
     private var trouble: String?
-    private var rows: [DataRow] = []
+    private(set) var rows: [DataRow] = []
     private var kinds: PropertyKinds?
     private var usual: [String: PropertyKind?] = [:]
     private var isStale = true
     private var fitted: CGFloat = 0
     /// A note just made here, which gets the keyboard once it shows.
-    private var newest: String?
+    var newest: String?
 
     var current: DatabaseView { database.views[chosen] }
-    var stop: NSView { grid }
+    var isBoard: Bool { current.layout == .kanban }
+    /// The table, or the board.
+    var stop: NSView { isBoard ? board : grid }
     var hasKeyboard: Bool { (view.window?.firstResponder as? NSView)?.isDescendant(of: view) == true }
     override var undoManager: UndoManager? { undo }
 
@@ -47,6 +52,8 @@ final class DatabaseController: NSViewController, NSMenuItemValidation {
         root.onLayout = { [weak self] in self?.layOut() }
         root.onShow = { [weak self] in self?.refresh() }
         root.addSubview(grid.scroll)
+        root.addSubview(board.scroll)
+        board.scroll.isHidden = true
         root.addSubview(bar)
         view = root
         NotificationCenter.default.addObserver(self, selector: #selector(themeChanged), name: ThemeStore.changed, object: nil)
@@ -120,7 +127,7 @@ final class DatabaseController: NSViewController, NSMenuItemValidation {
     // MARK: What is shown
 
     func refresh(evenIfSame: Bool = false) {
-        guard isViewLoaded, !view.isHiddenOrHasHiddenAncestor, grid.typing == nil, grid.sizing == nil, let host else { return isStale = true }
+        guard isViewLoaded, !view.isHiddenOrHasHiddenAncestor, grid.typing == nil, grid.sizing == nil, !isHeld, let host else { return isStale = true }
         let now = host.dataRows, isNew = now != rows
         guard isNew || evenIfSame || isStale else { return }
         isStale = false
@@ -129,7 +136,12 @@ final class DatabaseController: NSViewController, NSMenuItemValidation {
         arrange()
         bar.show()
         panel?.refresh()
-        if let path = newest, let line = grid.grid?.line(of: path) {
+        guard let path = newest else { return }
+        if isBoard {
+            guard board.go(to: path) else { return }
+            newest = nil
+            view.window?.makeFirstResponder(board)
+        } else if let line = grid.grid?.line(of: path) {
             newest = nil
             startFilling(line)
         }
@@ -137,10 +149,14 @@ final class DatabaseController: NSViewController, NSMenuItemValidation {
 
     func typingEnded() { if isStale { refresh() } }
 
-    /// Lays the table out again, as it is now.
+    /// Lays the table or the board out again, as it is now.
     func arrange() {
         guard let result else { return }
+        let holder = view.window?.firstResponder, hadKeyboard = holder === grid || holder === board
+        (grid.scroll.isHidden, board.scroll.isHidden) = (isBoard, !isBoard)
+        if hadKeyboard, holder !== stop { view.window?.makeFirstResponder(stop) }
         fitted = grid.scroll.contentSize.width
+        if isBoard { return arrangeBoard(result) }
         grid.show(GridLayout(database, current, result, folded: folded, room: fitted, dragging: grid.sizing, .current))
     }
 
@@ -148,7 +164,8 @@ final class DatabaseController: NSViewController, NSMenuItemValidation {
         let size = view.bounds.size, top = bar.height
         bar.frame = NSRect(x: 0, y: 0, width: size.width, height: top)
         grid.scroll.frame = NSRect(x: 0, y: top, width: size.width, height: max(0, size.height - top))
-        if grid.scroll.contentSize.width != fitted { arrange() } else { grid.fit() }
+        board.scroll.frame = grid.scroll.frame
+        if isBoard { board.fit() } else if grid.scroll.contentSize.width != fitted { arrange() } else { grid.fit() }
         placePanel()
     }
 
@@ -198,36 +215,5 @@ final class DatabaseController: NSViewController, NSMenuItemValidation {
         let id = current.group?.property ?? ""
         if case .flag(let on) = group.value { return on ? "Ticked" : "Not ticked" }
         return GridCell.shown(group.value, id).text
-    }
-
-    // MARK: New notes
-
-    /// Asks for a note that these filters would show, with an empty property for each column.
-    @objc func newNote() {
-        finishTyping()
-        closePanel()
-        let tests = ([database.filters, current.filters].compactMap { $0 }).flatMap(\.needed).map { DatabaseTest($0, kind: testKind) }
-        var (folder, properties) = DatabaseTest.start(tests, today: .today())
-        for id in result?.columns ?? [] {
-            if let name = Database.own(id), !properties.contains(where: { $0.name == name }) { properties.append(Property(name: name, value: usualKind(name) == .list ? .list([]) : .empty)) }
-        }
-        let beside = host?.finder?.relativePath(url).map(FolderMap.folder) ?? ""
-        host?.addNote(in: folder ?? beside, "New note in “\(url.deletingPathExtension().lastPathComponent)”", with: properties) { [weak self] path in
-            guard let self else { return }
-            self.newest = path
-            self.refresh(evenIfSame: true)
-            guard self.newest != nil else { return }
-            self.newest = nil
-            self.say("“\((FolderMap.name(path) as NSString).deletingPathExtension)” was made, but is not one of the notes shown here")
-        }
-    }
-
-    /// Goes to the first value a new note still needs.
-    private func startFilling(_ line: Int) {
-        guard let grid = grid.grid, let row = grid.row(line) else { return }
-        let empty = grid.columns.indices.first { Database.own(grid.columns[$0]) != nil && grid.value(row, grid.columns[$0]).isEmpty && kind(grid.columns[$0], row) != .checkbox }
-        view.window?.makeFirstResponder(self.grid)
-        self.grid.go(to: .init(line: line, column: empty ?? 0))
-        if empty != nil { self.grid.edit(self.grid.place) }
     }
 }

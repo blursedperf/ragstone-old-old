@@ -53,7 +53,7 @@ final class PlannerButton: NSButton, PlannerStop {
     enum Look { case plain, prominent, bare }
     let key: String
     private let look: Look
-    private let symbol: String?
+    var symbol: String?
     private let run: () -> Void
     /// The space at each end.
     var pad: CGFloat = 10

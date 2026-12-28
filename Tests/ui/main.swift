@@ -93,7 +93,7 @@ if part == "media" {
     finish("ui media")
 }
 
-let parts = ["tabs": testTabs, "links": testLinks, "renames": testRenames, "themes": testThemes, "shortcuts": testShortcuts, "drawbridge": testDrawbridge, "slabs": testSlabs, "tasks": testTasks, "daily": testDaily, "planner": testPlanner, "month": testMonth, "tables": testTables, "marks": testMarks, "slash": testSlash, "properties": testPropertiesBox, "templates": testTemplates, "pointer": testPointer, "looseleaf": testLoosePages, "database": testDatabaseTable, "window": testWindow, "panes": testPanes]
+let parts = ["tabs": testTabs, "links": testLinks, "renames": testRenames, "themes": testThemes, "shortcuts": testShortcuts, "drawbridge": testDrawbridge, "slabs": testSlabs, "tasks": testTasks, "daily": testDaily, "planner": testPlanner, "month": testMonth, "tables": testTables, "marks": testMarks, "slash": testSlash, "properties": testPropertiesBox, "templates": testTemplates, "pointer": testPointer, "looseleaf": testLoosePages, "database": testDatabaseTable, "board": testBoard, "window": testWindow, "panes": testPanes]
 if let test = parts[part] {
     try test()
     finish("ui " + part)

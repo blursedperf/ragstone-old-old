@@ -50,8 +50,8 @@ extension DatabaseController {
     private func focus(_ stop: PlannerStop?) { if let stop { view.window?.makeFirstResponder(stop) } }
     private func toTable(heading: Bool = false) {
         closePanel()
-        view.window?.makeFirstResponder(grid)
-        if heading { grid.go(to: .init(line: -1, column: grid.place.column)) }
+        view.window?.makeFirstResponder(stop)
+        if heading, !isBoard { grid.go(to: .init(line: -1, column: grid.place.column)) }
     }
 
     /// Keys that nothing here took for itself.
@@ -78,8 +78,8 @@ extension DatabaseController {
             }
             return true
         }
-        // Up from the headings.
-        guard view.window?.firstResponder === grid, event.specialKey == .upArrow || isBack else { return false }
+        // Up from the headings or the top card. A board has no cells for Tab to go through.
+        guard view.window?.firstResponder === stop, event.specialKey == .upArrow || isBack || (isBoard && event.specialKey == .tab) else { return false }
         focus(bar.button("filter"))
         return true
     }
