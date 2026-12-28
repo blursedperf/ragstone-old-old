@@ -1,9 +1,9 @@
 import AppKit
 
-/// The planner: a day or a week, drawn from the notes. What is changed here is written straight to them.
+/// The planner: a day, a week or a month, drawn from the notes. What is changed here is written straight to them.
 final class PlannerController: NSViewController {
     enum Mode: String, CaseIterable {
-        case day, week
+        case day, week, month
         var title: String { rawValue.capitalized }
 
         private static let key = "plannerMode"
@@ -14,18 +14,20 @@ final class PlannerController: NSViewController {
     }
 
     /// Everything that is drawn, to tell when it has changed.
-    private struct Shown: Equatable { var mode: Mode; var day, today: Day; var days: [DaySummary] }
+    private struct Shown: Equatable { var mode: Mode; var day, today: Day; var days: [DaySummary]; var calendar: MiniCalendar.Month? }
 
     weak var host: PlannerHost?
     private(set) var day = Day.today()
     private(set) var mode = Mode.saved
-    let hours = PlanHours()
+    var hours: PlanHours { PlannerSettings.hours }
     /// The time the next block will have.
     private(set) var draft = TimeRange(9 * 60)
     /// Whether that was chosen on the hours.
     private(set) var isPicked = false
     /// Where the arrows are on the hours.
     var hour = 9
+    /// The day the arrows are on in the small calendar, which shows its month.
+    private(set) var cursor = Day.today()
 
     private(set) lazy var bar = PlannerBar(self)
     private(set) var page: PlannerPage?
@@ -56,6 +58,7 @@ final class PlannerController: NSViewController {
         root.addSubview(scroll)
         view = root
         NotificationCenter.default.addObserver(self, selector: #selector(themeChanged), name: ThemeStore.changed, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(themeChanged), name: PlannerSettings.changed, object: nil)
         clock = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] timer in
             guard let self else { return timer.invalidate() }
             if self.shown?.today != .today() { self.refresh() }
@@ -76,25 +79,33 @@ final class PlannerController: NSViewController {
     func go(to day: Day, _ mode: Mode) {
         if day != self.day { isPicked = false }
         if mode != self.mode { Mode.saved = mode }
-        (self.day, self.mode) = (day, mode)
+        (self.day, self.mode, cursor) = (day, mode, day)
         refresh(evenIfHeld: true)
     }
 
     func show(_ mode: Mode) { go(to: day, mode) }
     func goToToday() { go(to: .today(), mode) }
-    func step(_ step: Int) { go(to: day + step * (mode == .day ? 1 : 7), mode) }
+    func step(_ step: Int) { go(to: mode == .month ? day.firstOfMonth(after: step) : day + step * (mode == .day ? 1 : 7), mode) }
+
+    /// Moves about in the small calendar, without leaving the day.
+    func look(at day: Day) {
+        cursor = day
+        refresh()
+    }
 
     /// Reads the notes again, and draws the page afresh if anything is different.
     func refresh(evenIfHeld: Bool = false) {
         let isTyping = (view.window?.firstResponder as? NSTextView)?.hasMarkedText() == true && focused != nil
         guard !view.isHiddenOrHasHiddenAncestor, !isTyping, !isHeld || evenIfHeld, let book = host?.dayBook else { return isStale = true }
         isStale = false
-        let today = Day.today(), days = mode == .day ? [day] : day.week(startingOn: Calendar.current.firstWeekday)
-        let new = Shown(mode: mode, day: day, today: today, days: days.map { book.summary($0, today: today) })
+        let today = Day.today(), first = PlannerSettings.firstWeekday
+        let days = switch mode { case .day: [day]; case .week: day.week(startingOn: first); case .month: day.month(startingOn: first) }
+        let calendar = mode == .day ? MiniCalendar.Month(days: cursor.month(startingOn: first), cursor: cursor, notes: Set(book.notes.keys), busy: book.busy()) : nil
+        let new = Shown(mode: mode, day: day, today: today, days: days.map { book.summary($0, today: today) }, calendar: calendar)
         guard new != shown else { return restoreFocus(nil) }
         let old = shown
         shown = new
-        draw(new, book, isSamePlace: old?.mode == new.mode && old?.day == new.day)
+        draw(new, book, isSamePlace: old?.mode == new.mode && old?.days.first?.day == days.first)
     }
 
     /// After following the mouse.
@@ -110,12 +121,20 @@ final class PlannerController: NSViewController {
         for time in ["start", "end"] where key != time { typed[time] = nil }
         let place = scroll.contentView.bounds.origin
         fields = [:]
-        let page: PlannerPage = new.mode == .day ? DayPage(new.days[0], self) : WeekPage(new.days, self)
+        let page: PlannerPage = switch new.mode {
+        case .day: DayPage(new.days[0], new.calendar, self)
+        case .week: WeekPage(new.days, self)
+        case .month: MonthPage(new.days, self)
+        }
         for (key, text) in typed where !text.isEmpty { fields[key]?.stringValue = text }
         self.page = page
         scroll.documentView = page
         let isNear = abs(new.day - new.today) < 2 && new.mode == .day
-        let title = new.mode == .day ? new.day.fullName : "\(new.days[0].day.shortName) – \(new.days[6].day.name)"
+        let title = switch new.mode {
+        case .day: new.day.fullName
+        case .week: "\(new.days[0].day.shortName) – \(new.days[6].day.name)"
+        case .month: new.day.monthName
+        }
         bar.show(title, isNear ? new.day.name(from: new.today) : "", mode: new.mode, hasNote: book.hasNote(new.day))
         arrange()
         if isSamePlace { page.scroll(place) } else { page.scroll(.zero) }

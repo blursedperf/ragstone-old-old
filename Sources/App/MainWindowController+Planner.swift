@@ -23,6 +23,13 @@ extension MainWindowController: PlannerHost {
         content.focus()
     }
 
+    /// What Settings says to open at launch, beside the tabs that were open. If that is both, the note gets the keyboard.
+    func openAtLaunch() {
+        let what = PlannerSettings.atLaunch
+        if what == .planner || what == .both { openPlanner(nil) }
+        if what == .note || what == .both { open(.today()) }
+    }
+
     func refreshPlanners() { for tab in panes.allTabs { tab.planner?.refresh() } }
 
     /// After a note was changed from outside its editor.

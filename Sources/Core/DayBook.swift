@@ -30,6 +30,13 @@ struct DayBook {
             .sorted { $0.fields.due ?? today < $1.fields.due ?? today }
     }
 
+    /// The days with something still to do.
+    func busy() -> Set<Day> {
+        let open = others.filter { !$0.isClosed }
+        let own = notes.filter { index.notes[$0.value]?.tasks.contains { !$0.isClosed && !$0.fields.title.isEmpty } == true }.keys
+        return Set(open.compactMap(\.fields.due) + open.compactMap(\.fields.scheduled)).union(own)
+    }
+
     /// The nearest earlier day with tasks still to do that are not in this plan.
     func unfinished(before day: Day, _ plan: DailyNote) -> (from: Day, tasks: [TaskItem])? {
         // The index says which notes are worth reading.

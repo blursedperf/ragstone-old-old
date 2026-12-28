@@ -21,7 +21,7 @@ extension PlannerController {
     func move(_ item: PlanItem, _ drop: PlanDrop) {
         // Off this page, there is nothing to give the keyboard to.
         let isAway = mode == .day && drop.day != day
-        pending = isAway ? nil : PlanItemView.key(item, drop.day)
+        pending = isAway ? nil : mode == .month ? MonthCell.key(drop.day) : PlanItemView.key(item, drop.day)
         guard host?.move(item, drop) == true else { return pending = nil }
         if isAway { bar.say("Moved to \(drop.day.plainName(from: .today()))") }
     }
@@ -72,9 +72,9 @@ extension PlannerController {
         }
     }
 
-    /// A press on an item: dragging moves it, and a click opens it.
-    func drag(_ view: PlanItemView, from start: NSEvent, grip: CGFloat) {
-        let item = view.item, from = start.locationInWindow
+    /// A press on an item: dragging moves it, and a click opens it unless it is for something else.
+    func drag(_ item: PlanItem, from start: NSEvent, grip: CGFloat = 0, click: (() -> Void)? = nil) {
+        let from = start.locationInWindow
         var isDragging = false
         let end = follow { event in
             let point = event.locationInWindow
@@ -82,7 +82,7 @@ extension PlannerController {
             isDragging = true
             carry(item, to: point, grip: grip)
         }
-        if let end, isDragging { drop(item, at: end, grip: grip) } else if end != nil { open(item) }
+        if let end, isDragging { drop(item, at: end, grip: grip) } else if end != nil { click?() ?? open(item) }
         endCarry()
     }
 

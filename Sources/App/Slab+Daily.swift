@@ -29,12 +29,8 @@ extension DrawbridgeSearch {
     }
 
     private func strip(_ today: Day, _ book: DayBook) -> DrawbridgeResult {
-        let open = book.others.filter { !$0.isClosed }
-        let busy = Set(open.compactMap(\.fields.due) + open.compactMap(\.fields.scheduled))
-        let items = day.week(startingOn: Calendar.current.firstWeekday).map { day in
-            let own = book.notes[day].flatMap { index.notes[$0]?.tasks } ?? []
-            return DayStrip.Item(day: day, hasNote: book.notes[day] != nil, hasTasks: busy.contains(day) || own.contains { !$0.isClosed && !$0.fields.title.isEmpty })
-        }
+        let busy = book.busy()
+        let items = day.week(startingOn: PlannerSettings.firstWeekday).map { DayStrip.Item(day: $0, hasNote: book.notes[$0] != nil, hasTasks: busy.contains($0)) }
         var row = DrawbridgeResult(title: "Week", icon: "", action: .openDay(day))
         row.strip = DayStrip(items: items, chosen: day, today: today)
         return row

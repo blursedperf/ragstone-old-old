@@ -14,11 +14,12 @@ final class DayPage: NSView, PlannerPage {
     let hours: HoursView
     private let summary: DaySummary
     private let schedule, tasks, notes: PlannerCard
+    private let calendar: PlannerCard?
     /// The tasks in the day's own note, which can be put in order.
     private let rows: [PlanItemView]
     private let line = NSBox()
 
-    init(_ summary: DaySummary, _ planner: PlannerController) {
+    init(_ summary: DaySummary, _ month: MiniCalendar.Month?, _ planner: PlannerController) {
         self.summary = summary
         let day = summary.day, today = Day.today()
         let blocks = summary.blocks.filter { $0.time.map(planner.hours.shows) == true }, outside = summary.blocks.filter { $0.time.map(planner.hours.shows) == false }
@@ -65,12 +66,13 @@ final class DayPage: NSView, PlannerPage {
         let jot = planner.field("jot:" + day.text, "Jot a quick note…", label: "Jot a quick note") { [weak planner] in planner?.host?.jot($0, on: day) }
         notes = PlannerCard([head("Notes", "doc.text", "", beside), form(jot, "Save") { jot.submit() },
                              summary.notes.isEmpty ? quiet("Nothing written under Notes yet.") : PlannerNotes(summary.notes)])
+        calendar = month.map { MiniCalendar.card($0, planner) }
         super.init(frame: .zero)
         line.boxType = .custom
         line.borderWidth = 0
         line.fillColor = Theme.current.color(.accent)
         line.isHidden = true
-        for view in [schedule, tasks, notes, line] { addSubview(view) }
+        for view in [schedule, tasks, notes, calendar, line].compactMap({ $0 }) { addSubview(view) }
     }
 
     required init?(coder: NSCoder) { nil }
@@ -88,7 +90,7 @@ final class DayPage: NSView, PlannerPage {
         let height = schedule.fit(first)
         schedule.frame = NSRect(x: left, y: margin, width: first, height: height)
         var y = isWide ? margin : margin + height + gap
-        for card in [tasks, notes] {
+        for card in [tasks, notes, calendar].compactMap({ $0 }) {
             let height = card.fit(second)
             card.frame = NSRect(x: isWide ? left + first + gap : left, y: y, width: second, height: height)
             y += height + gap

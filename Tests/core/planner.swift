@@ -62,6 +62,12 @@ func testPlanner() {
     // The notes
     check(DailyNote.notes(in: units("## Notes\n\nOne\n### More\ntwo\n\n## Tasks\n- [ ] a")) == "One\n### More\ntwo" && DailyNote.notes(in: units("## Notes")) == "" && DailyNote.notes(in: units("x")) == "", "notes")
 
+    // Months
+    let feb = Day("2026-02-14")!, page = feb.month(startingOn: 2)
+    check(page.count == 42 && page[0].text == "2026-01-26" && page[41].text == "2026-03-08" && feb.month(startingOn: 1)[0].text == "2026-02-01", "six weeks: \(page[0].text) to \(page[41].text)")
+    check([-14, -2, -1, 0, 1, 2, 11, 24].map { Day("2026-01-31")!.firstOfMonth(after: $0).text } == ["2024-11-01", "2025-11-01", "2025-12-01", "2026-01-01", "2026-02-01", "2026-03-01", "2026-12-01", "2028-01-01"], "months before and after")
+    check(feb.isInMonth(of: Day("2026-02-28")!) && !feb.isInMonth(of: Day("2025-02-14")!), "in a month")
+
     // The hours
     let hours = PlanHours()
     check(hours.height(6 * 60) == 0 && hours.height(14 * 60) == 0.5 && hours.height(23 * 60) == 1 && hours.minute(0.5) == 840 && hours.minute(2) == 1320, "heights")

@@ -66,23 +66,31 @@ notes, and is only made when there is something to put in it. ↓ then ← and �
 week. `!9am-10:30am Torts` goes in the schedule and `!Read Mabo` in the tasks. Tasks due that day in other notes show
 too, and today can carry over what an earlier day left unfinished.
 
+To put likely notes first, Ragstone remembers how often and when you opened each note in the current folder. It keeps only
+file names and counts, in its own sandbox folder.
+
 ### The planner
 
-**Day > Planner** opens a tab with a day or a week, drawn from the same notes. A day has its hours on the left, and its
-tasks and notes on the right. Click an hour, or drag down the hours, then type a name to add a time block. Drag a block
-to move it, or its top or bottom edge to change how long it is. Drag tasks onto the hours, off them, up and down the
-list, or in the week to another day. Hold one over ‹ or › to turn the page. Everything is written to the notes at once.
+**Day > Planner** opens a tab with a day, a week or a month, drawn from the same notes. A day has its hours on the left,
+and its tasks and notes on the right. Click an hour, or drag down the hours, then type a name to add a time block. Drag
+a block to move it, or its top or bottom edge to change how long it is. Drag tasks onto the hours, off them, up and down
+the list, or in the week to another day. Hold one over ‹ or › to turn the page. Everything is written to the notes at
+once.
+
+A month lists the first few things in each day. Drag one to another day, or click a day to open it. Beside a day is a
+small calendar, with a dot on days that have a note and a ring on days with something still to do.
 
 A click on a box goes from to do to done, in progress and cancelled. A click on a name opens it in its note, and a
 right-click offers the rest. Open Beside puts the day's note in the next pane.
 
-From the keyboard, ← and → change the day or week, T goes to today, and D and W choose the day or the week. Tab and the
+From the keyboard, ← and → change the day or week, T goes to today, and D, W and M choose the day, the week or the
+month. In a month or the small calendar the arrows go from day to day, ↩ opens one, and ⇧↩ opens its note. Tab and the
 arrows go from one thing to the next, ↩ opens or chooses, Space checks off, and ⎋ goes back. ⌥ with the arrows moves a
 task or block: ⌥← and ⌥→ by a day, ⌥↑ and ⌥↓ along the list, by a quarter hour on the hours, or by a week in the week.
 ⇧⌥↑ and ⇧⌥↓ make a block shorter or longer.
 
-To put likely notes first, Ragstone remembers how often and when you opened each note in the current folder. It keeps only
-file names and counts, in its own sandbox folder.
+**Settings > Planner** has the hours shown, how long new blocks are, the first day of the week, and whether today's note
+or the planner opens at launch.
 
 ### Shortcuts
 

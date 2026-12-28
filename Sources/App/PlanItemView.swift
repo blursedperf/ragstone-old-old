@@ -115,7 +115,7 @@ final class PlanItemView: NSView, PlannerPart, PlannerStop {
         if look == .hours, item.isOwn, let hours = superview as? HoursView, point.y < Self.edge || point.y > bounds.height - Self.edge {
             return hours.resize(self, fromTop: point.y < Self.edge)
         }
-        planner.drag(self, from: event, grip: look == .hours ? point.y : 0)
+        planner.drag(item, from: event, grip: look == .hours ? point.y : 0)
     }
 
     override func menu(for event: NSEvent) -> NSMenu? { planner.menu(for: item) }

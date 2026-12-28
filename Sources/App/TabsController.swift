@@ -22,7 +22,7 @@ final class TabsController: NSViewController {
     /// Another tab with the same file, in another pane.
     var twin: (ContentController, URL) -> ContentController? = { _, _ in nil }
 
-    weak var plannerHost: PlannerHost?
+    weak var plannerHost: PlannerHost? { didSet { for tab in tabs { tab.plannerHost = plannerHost } } }
 
     var current: ContentController { tabs[selected] }
 

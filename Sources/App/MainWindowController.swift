@@ -47,6 +47,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         panes.plannerHost = self
         setUpDrawbridge()
         setUpBars()
+        PlannerSettings.apply()
         panes.onFollow = { [weak self] in self?.follow($0) }
         NotificationCenter.default.addObserver(self, selector: #selector(themeChanged), name: ThemeStore.changed, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(shortcutsChanged), name: ShortcutStore.changed, object: nil)
@@ -66,7 +67,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     func reopenLastFolder() {
-        if let url = FolderAccess.reopen() { use(url, restoringTabs: true) }
+        if let url = FolderAccess.reopen() { use(url, restoringTabs: true); openAtLaunch() }
     }
 
     func use(_ url: URL, restoringTabs: Bool = false) {

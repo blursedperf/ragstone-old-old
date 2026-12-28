@@ -12,7 +12,7 @@ final class SettingsWindowController: NSWindowController {
         window.isRestorable = false
         super.init(window: window)
         for (title, symbol, page) in [("Appearance", "paintpalette", AppearancePage()), ("Drawbridge", "sidebar.left", DrawbridgePage { [weak self] in self?.main?.drawbridge }),
-                                      ("Files", "folder", FilesPage()), ("Security", "lock", SecurityPage())] as [(String, String, SettingsPage)] {
+                                      ("Planner", "calendar", PlannerSettingsPage()), ("Files", "folder", FilesPage()), ("Security", "lock", SecurityPage())] as [(String, String, SettingsPage)] {
             page.title = title
             let item = NSTabViewItem(viewController: page)
             item.label = title

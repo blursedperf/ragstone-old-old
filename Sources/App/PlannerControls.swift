@@ -12,9 +12,14 @@ protocol PlannerStop: NSView {
     var key: String { get }
     /// The part of it the keyboard is on.
     var place: NSRect { get }
+    /// Whether Tab stops here. The arrows reach everything.
+    var isTabStop: Bool { get }
 }
 
-extension PlannerStop { var place: NSRect { bounds } }
+extension PlannerStop {
+    var place: NSRect { bounds }
+    var isTabStop: Bool { true }
+}
 
 enum PlannerLook {
     static func font(_ size: CGFloat = 12, _ weight: NSFont.Weight = .regular) -> NSFont { .monospacedDigitSystemFont(ofSize: size, weight: weight) }

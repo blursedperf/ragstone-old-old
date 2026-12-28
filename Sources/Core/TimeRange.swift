@@ -2,8 +2,8 @@ import Foundation
 
 /// A stretch of a day, in minutes from midnight.
 struct TimeRange: Equatable {
-    /// How long something is if only its start is given.
-    static let usual = 60
+    /// How long something is if only its start is given. Chosen in Settings.
+    static var usual = 60
     var start: Int
     var end: Int
 

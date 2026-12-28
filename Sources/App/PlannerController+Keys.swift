@@ -51,7 +51,7 @@ extension PlannerController {
     }
 
     private func tab(_ step: Int) {
-        let stops = stops
+        let stops = stops.filter { $0.isTabStop || $0 === focused }
         guard !stops.isEmpty else { return }
         let now = focused.flatMap { focused in stops.firstIndex { $0 === focused } }
         focus(stops[((now ?? (step > 0 ? -1 : stops.count)) + step + stops.count) % stops.count])
@@ -72,6 +72,7 @@ extension PlannerController {
         case "t": goToToday()
         case "d": show(.day)
         case "w": show(.week)
+        case "m": show(.month)
         case "\u{1B}" where focused != nil: view.window?.makeFirstResponder(view)
         default: return false
         }

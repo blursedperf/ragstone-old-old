@@ -54,6 +54,24 @@ struct Day: Hashable, Comparable {
         return (0..<7).map { self + ($0 - back) }
     }
 
+    /// The six weeks that show its month, with days of the months on either side.
+    func month(startingOn first: Int) -> [Day] {
+        let start = firstOfMonth.week(startingOn: first)[0]
+        return (0..<42).map { start + $0 }
+    }
+
+    var firstOfMonth: Day { self + (1 - dayOfMonth) }
+    /// The first day of a month before or after this one.
+    func firstOfMonth(after months: Int) -> Day {
+        // The middle of a month is never near its ends, however long the months between are.
+        var day = firstOfMonth
+        for _ in 0..<abs(months) { day = (day + (months > 0 ? 45 : -15)).firstOfMonth }
+        return day
+    }
+    func isInMonth(of day: Day) -> Bool { firstOfMonth == day.firstOfMonth }
+    /// "December 2026"
+    var monthName: String { shown(.dateTime.month(.wide).year()) }
+
     var dayOfMonth: Int { Self.calendar.component(.day, from: date) }
     var shortWeekday: String { shown(.dateTime.weekday(.abbreviated)) }
 
