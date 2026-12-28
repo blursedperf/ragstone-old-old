@@ -25,17 +25,7 @@ extension MainWindowController {
             throw NoteError.missing
         }
         guard confirmNewNote(name) else { return nil }
-        return try Self.makeNote(name, from: note, finder)
-    }
-
-    static func makeNote(_ name: String, from note: URL, _ finder: FileFinder) throws -> URL {
-        var parts = name.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
-        var file = try NoteIO.validName(parts.removeLast())
-        if FileKind(ext: (file as NSString).pathExtension) != .note { file += ".md" }
-        let folder = parts.isEmpty ? note.deletingLastPathComponent() : try finder.makeFolder(parts)
-        let url = folder.appendingPathComponent(file)
-        try Data().write(to: url, options: .withoutOverwriting)
-        return url
+        return try finder.makeNote(name, beside: note)
     }
 
     private func confirmNewNote(_ name: String) -> Bool {

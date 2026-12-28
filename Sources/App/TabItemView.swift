@@ -11,6 +11,7 @@ final class TabItemView: NSView {
     var makeMenu: () -> NSMenu? = { nil }
     /// Its pane is the one in use, which is shown when there are others.
     var isInUse = true { didSet { if isInUse != oldValue { themeChanged() } } }
+    var hasKeyboard = false { didSet { if hasKeyboard != oldValue { needsDisplay = true } } }
     var index: () -> Int = { 0 }
     /// The pointer came or went, which changes how the row is drawn.
     var onHover: () -> Void = {}
@@ -81,6 +82,8 @@ final class TabItemView: NSView {
         closeButton.alphaValue = isSelected || isHovering ? 1 : 0.55
         onHover()
     }
+
+    override func draw(_ dirtyRect: NSRect) { if hasKeyboard { TabShape(theme: .current).ring(bounds.insetBy(dx: 3, dy: 3)) } }
 
     // MARK: Mouse
 

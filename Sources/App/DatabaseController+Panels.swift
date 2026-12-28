@@ -73,7 +73,7 @@ extension DatabaseController {
             case .leftArrow?: focus(stops[(at + stops.count - 1) % stops.count])
             case .rightArrow?: focus(stops[(at + 1) % stops.count])
             case .downArrow? where panel?.kind.rawValue == now.key: focus(panel.flatMap { PlannerStops.inside($0).first })
-            case .upArrow? where place != nil: place?.leave(after: false)
+            case .upArrow?: if let place { place.leave(after: false) } else { view.leaveUpwards() }
             case .downArrow?, .tab?: if isUnread { place?.leave(after: true) } else { toTable() }
             case .backTab?: toTable(heading: true)
             default: return false

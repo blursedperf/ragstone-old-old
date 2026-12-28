@@ -41,6 +41,14 @@ struct TabShape {
         }
     }
 
+    /// Round what the keyboard is on.
+    func ring(_ box: NSRect) {
+        let ring = NSBezierPath(roundedRect: box.insetBy(dx: 1, dy: 1), xRadius: 4, yRadius: 4)
+        ring.lineWidth = 2
+        theme.color(.accent).setStroke()
+        ring.stroke()
+    }
+
     private func pill(_ tab: NSRect, by extra: CGFloat = 0) -> NSBezierPath {
         NSBezierPath(roundedRect: tab.insetBy(dx: 2 + extra, dy: 3 + extra), xRadius: max(theme.tabs.corner - 2, 0), yRadius: max(theme.tabs.corner - 2, 0))
     }

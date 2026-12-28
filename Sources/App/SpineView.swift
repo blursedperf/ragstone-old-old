@@ -13,6 +13,7 @@ final class SpineView: NSView, PointerView {
     /// The one before it is folded against it, and has a line there already.
     var isBesideSpine = false { didSet { if isBesideSpine != oldValue { needsDisplay = true } } }
     private var label = "", isSelected = false, isInUse = true, isHovering = false
+    var hasKeyboard = false { didSet { if hasKeyboard != oldValue { needsDisplay = true } } }
     private var press: NSPoint?, isDragging = false
 
     override init(frame: NSRect) {
@@ -52,6 +53,7 @@ final class SpineView: NSView, PointerView {
         if showsCross { PlannerLook.draw(symbol: "xmark", in: cross, size: 9, theme.color(.secondary)) }
         let name = PlannerLook.text(label, .systemFont(ofSize: 12, weight: isSelected ? .medium : .regular), theme.color(isSelected && isInUse || isHovering ? .text : .secondary))
         let height = name.size().height.rounded(.up)
+        if hasKeyboard { TabShape(theme: theme).ring(bounds.insetBy(dx: 3, dy: 3)) }
         guard bounds.height > 60, let context = NSGraphicsContext.current?.cgContext else { return }
         // Read with the head tilted to the right, as on a book.
         context.saveGState()

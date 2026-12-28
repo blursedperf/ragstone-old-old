@@ -51,10 +51,8 @@ extension MainWindowController {
 
     func rename(_ url: URL, to raw: String) {
         attempt {
-            var name = try NoteIO.validName(raw)
-            let isFolder = url.hasDirectoryPath
-            if !isFolder, FileKind(ext: (name as NSString).pathExtension) != FileKind(url) { name += "." + url.pathExtension }
-            if name != url.lastPathComponent { try move(url, to: url.deletingLastPathComponent().appendingPathComponent(name, isDirectory: isFolder)) }
+            let new = try FileFinder.renamed(url, to: raw)
+            if new.lastPathComponent != url.lastPathComponent { try move(url, to: new) }
         }
     }
 
@@ -65,10 +63,7 @@ extension MainWindowController {
 
     private func move(_ old: URL, to new: URL) throws {
         guard readyToChangeFiles() else { return }
-        // RENAME_EXCL refuses to replace an existing item, with no gap between check and move.
-        // A change of letter case alone finds itself on a case-insensitive disk, so allow that.
-        let sameItem = new.path.lowercased() == old.path.lowercased()
-        guard renamex_np(old.path, new.path, sameItem ? 0 : UInt32(RENAME_EXCL)) == 0 else { throw errno == EEXIST ? NoteError.exists : NoteError.system(errno) }
+        try FileFinder.move(old, to: new)
         moved(old, to: new)
         filesChanged()
     }

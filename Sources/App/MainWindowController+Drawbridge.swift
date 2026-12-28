@@ -77,7 +77,7 @@ extension MainWindowController {
         case .moveFile(let path, let folder): move(path, into: folder)
         case .create(let name):
             do {
-                let file = try Self.makeNote(name, from: content.file ?? finder.root.appendingPathComponent("-"), finder)
+                let file = try finder.makeNote(name, beside: content.file ?? finder.root.appendingPathComponent("-"))
                 show(file)
             } catch {
                 Dialog.tell("“\(name)” could not be made", error.localizedDescription, over: window)

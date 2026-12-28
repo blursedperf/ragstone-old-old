@@ -223,7 +223,7 @@ final class GridView: NSView {
         guard let grid, grid.columns.indices.contains(place.column) else { return }
         let title = grid.titles[place.column]
         let text = place.line < 0 ? title + ", heading" : grid.isGroup(place.line) ? owner.name(of: grid.group(place.line)!) + ", group" : grid.row(place.line).map {
-            let value = GridCell.shown(grid.value($0, grid.columns[place.column]), grid.columns[place.column]).text
+            let value = ShownValue.of(grid.value($0, grid.columns[place.column]), grid.columns[place.column]).text
             return "\($0.name), \(title): \(value.isEmpty ? "empty" : value)"
         }
         setAccessibilityValue(text)

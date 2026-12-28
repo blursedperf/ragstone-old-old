@@ -72,7 +72,7 @@ extension DatabaseController {
             let list = NSMenu(), kind = testKind(id)
             if [.text, .list, .number].contains(kind) {
                 for value in values(of: name).prefix(25) {
-                    add(list, GridCell.shown(.text(value), "").text) { [weak self] in self?.addFilter(id, kind == .list ? "has" : kind == .number ? "eq" : "is", value) }
+                    add(list, ShownValue.of(.text(value), "").text) { [weak self] in self?.addFilter(id, kind == .list ? "has" : kind == .number ? "eq" : "is", value) }
                 }
                 if !list.items.isEmpty { list.addItem(.separator()) }
             }

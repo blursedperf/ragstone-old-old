@@ -42,9 +42,22 @@ extension EditorTextView {
     // MARK: Going into a table with the arrows
 
     override func moveDown(_ sender: Any?) { arriving(.above(caretX)) { super.moveDown(sender) } }
-    override func moveUp(_ sender: Any?) { arriving(.below(caretX)) { super.moveUp(sender) } }
+    override func moveUp(_ sender: Any?) {
+        if isOnFirstLine, leaveUpwards() { return }
+        arriving(.below(caretX)) { super.moveUp(sender) }
+    }
     override func moveRight(_ sender: Any?) { arriving(.start) { super.moveRight(sender) } }
     override func moveLeft(_ sender: Any?) { arriving(.end) { super.moveLeft(sender) } }
+
+    /// With no box of properties above it.
+    private var isOnFirstLine: Bool {
+        let caret = selectedRange(), length = string.utf16.count
+        guard caret.length == 0, properties?.isDrawn != true, let layoutManager else { return false }
+        if length == 0 { return true }
+        if caret.location == length, layoutManager.extraLineFragmentTextContainer != nil { return false }
+        let glyph = layoutManager.glyphIndexForCharacter(at: min(caret.location, length - 1))
+        return layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).minY <= layoutManager.lineFragmentRect(forGlyphAt: 0, effectiveRange: nil).minY + 0.5
+    }
 
     private func arriving(_ way: TableCoordinator.Arrival, _ move: () -> Void) {
         tables?.arrival = way

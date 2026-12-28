@@ -52,6 +52,11 @@ final class TabsController: NSViewController {
             area.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
         bar.onSelect = { [weak self] in self?.select($0) }
+        bar.onPick = { [weak self] in
+            self?.selected = $0
+            self?.update()
+        }
+        bar.onCursor = { [weak self] n in self?.area.spines.enumerated().forEach { $1.hasKeyboard = $0 == n } }
         bar.onClose = { [weak self] in self?.close($0) }
         bar.onMove = { [weak self] in self?.move($0, to: $1) }
         area.onSelect = { [weak self] in self?.select($0) }

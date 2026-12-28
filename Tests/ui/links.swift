@@ -61,12 +61,12 @@ func testLinks() throws {
 
     // Making notes
     let finder = tabs.finder!
-    let made = try MainWindowController.makeNote("New/Idea v1.2", from: file("Start.md"), finder)
+    let made = try finder.makeNote("New/Idea v1.2", beside: file("Start.md"))
     check(made == file("New/Idea v1.2.md") && fm.fileExists(atPath: made.path), "makes a note by path")
-    check(try MainWindowController.makeNote("Beside", from: file("Sub/Deep note.md"), finder) == file("Sub/Beside.md"), "makes a note beside this one")
+    check(try finder.makeNote("Beside", beside: file("Sub/Deep note.md")) == file("Sub/Beside.md"), "makes a note beside this one")
     try fm.createSymbolicLink(at: file("Out"), withDestinationURL: scratch)
     for bad in ["../Escape", "Out/Escape", "/etc/Escape", ".hidden", "Sub/../../Escape", ""] {
-        check((try? MainWindowController.makeNote(bad, from: file("Start.md"), finder)) == nil, "refuses \(bad)")
+        check((try? finder.makeNote(bad, beside: file("Start.md"))) == nil, "refuses \(bad)")
     }
     check(!fm.fileExists(atPath: scratch.appendingPathComponent("Escape.md").path), "nothing made outside")
 

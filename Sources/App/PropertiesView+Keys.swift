@@ -55,7 +55,7 @@ extension PropertiesView: NSTextViewDelegate {
         }
         switch focus {
         case .kind: across(by)
-        case .header: if by > 0 { if isCollapsed { properties?.toBody() } else { move(to: entries.isEmpty ? .add : .value(0)) } }
+        case .header: if by < 0 { leaveUpwards() } else { if isCollapsed { properties?.toBody() } else { move(to: entries.isEmpty ? .add : .value(0)) } }
         case .add: if by > 0 { properties?.toBody() } else { move(to: entries.isEmpty ? .header : .value(last)) }
         case .type(let n), .name(let n), .value(let n): move(to: n + by < 0 ? .header : n + by > last ? .add : at(n + by))
         }

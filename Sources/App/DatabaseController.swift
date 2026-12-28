@@ -236,6 +236,6 @@ final class DatabaseController: NSViewController, NSMenuItemValidation {
         guard !group.value.isEmpty else { return "No value" }
         let id = current.group?.property ?? ""
         if case .flag(let on) = group.value { return on ? "Ticked" : "Not ticked" }
-        return GridCell.shown(group.value, id).text
+        return ShownValue.of(group.value, id).text
     }
 }

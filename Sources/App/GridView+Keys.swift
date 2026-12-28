@@ -118,7 +118,7 @@ extension GridView {
     @objc func copy(_ sender: Any?) {
         guard let grid, let row = grid.row(place.line) else { return NSSound.beep() }
         let id = grid.columns[place.column], value = grid.value(row, id)
-        NSPasteboard.general.setPrivately(value.items.count > 1 ? value.text : GridCell.shown(value.items.first ?? .none, id).text)
+        NSPasteboard.general.setPrivately(value.items.count > 1 ? value.text : ShownValue.of(value.items.first ?? .none, id).text)
     }
 
     @objc func paste(_ sender: Any?) {

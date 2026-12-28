@@ -30,6 +30,16 @@ final class MarkupPDFView: SafePDFView {
     private var stroke: (page: PDFPage, points: [NSPoint])?
     private let preview = CAShapeLayer()
 
+    override func keyDown(with event: NSEvent) {
+        if event.plainKey, event.specialKey == .upArrow, isAtTop, leaveUpwards() { return }
+        super.keyDown(with: event)
+    }
+
+    private var isAtTop: Bool {
+        guard let page = documentView, let clip = page.enclosingScrollView?.contentView else { return true }
+        return page.isFlipped ? clip.bounds.minY <= page.frame.minY + 1 : clip.bounds.maxY >= page.frame.maxY - 1
+    }
+
     override func mouseDown(with event: NSEvent) {
         guard canMarkUp, let (page, point) = location(event) else { return super.mouseDown(with: event) }
         let hit = page.annotations.last { Self.markupTypes.contains($0.type ?? "") && $0.bounds.insetBy(dx: -3, dy: -3).contains(point) }

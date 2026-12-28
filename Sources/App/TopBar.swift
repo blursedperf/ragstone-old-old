@@ -44,6 +44,7 @@ final class TopBar: NSView {
 final class DrawbridgeButton: NSButton {
     /// The name of the arrow, which shows where the Drawbridge is and whether it is open.
     var symbol = "chevron.down" { didSet { needsDisplay = true } }
+    var isTaking = false
     var keys = "" { didSet { invalidateIntrinsicContentSize(); needsDisplay = true } }
 
     init() {
@@ -73,6 +74,7 @@ final class DrawbridgeButton: NSButton {
         shape.fill()
         theme.color(.buttonLine).setStroke()
         shape.stroke()
+        if window?.firstResponder === self { TabShape(theme: theme).ring(bounds) }
 
         let name = text(title, .buttonText), key = text(keys, .buttonKey)
         var x = ((bounds.width - (intrinsicContentSize.width - 24)) / 2).rounded()

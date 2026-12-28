@@ -20,7 +20,7 @@ extension PlannerController {
 
     private func go(_ way: PaneTree.Side) {
         if let focused {
-            if let next = PlannerStops.next(from: focused, way, among: stops, in: view) { focus(next) } else if way == .up { view.window?.makeFirstResponder(view) }
+            if let next = PlannerStops.next(from: focused, way, among: stops, in: view) { focus(next) } else if way == .up, focused.isDescendant(of: bar) { view.leaveUpwards() } else if way == .up { view.window?.makeFirstResponder(view) }
         } else if way.isAcross { step(way == .left ? -1 : 1) } else if let first = stops.first(where: { $0.isDescendant(of: bar) == (way == .up) }) { focus(first) }
     }
 

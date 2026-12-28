@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Runs every check, or only the parts named: core, ui, app. Parts run side by side.
+# Runs every check, or only the parts named: core, ui, app, phone. Parts run side by side.
 # Pictures of the window go to build/test/ui-*.
 set -euo pipefail
 cd "${0:A:h}"
@@ -14,8 +14,8 @@ $out/core $out
 }
 
 ui() {
-xcrun swiftc -O -wmo -num-threads 4 $flags Tests/check.swift Tests/samples.swift Tests/ui/*.swift Sources/Core/*.swift Sources/App/*.swift -o $out/ui-tests
-local names=(notes media tabs links renames themes shortcuts drawbridge slabs propertyslab tasks daily planner month tables marks slash properties templates pointer looseleaf database board bases menus dialogs window panes) running=() bad=0 i
+xcrun swiftc -O -wmo -num-threads 4 $flags Tests/check.swift Tests/samples.swift Tests/ui/*.swift Sources/Core/*.swift Sources/Shared/*.swift Sources/App/*.swift -o $out/ui-tests
+local names=(notes media tabs tabkeys links renames themes shortcuts drawbridge slabs propertyslab tasks daily planner month tables marks slash properties templates pointer looseleaf database board bases menus dialogs window panes) running=() bad=0 i
 for i in $names; do $out/ui-tests $out $i & running+=($!); done
 for i in {1..$#names}; do wait $running[i] || { print "FAIL: ui $names[i]"; bad=1 }; done
 return $bad
@@ -48,15 +48,17 @@ net=$(nm -u $bin | grep -E 'NSURLSession|NSURLConnection|WKWebView|_nw_|CFNetwor
 print "app bundle: all passed"
 }
 
+phone() { ./phone.sh test 2>&1 | grep -E "FAIL|passed|failed"; }
+
 # Files stay short enough to read in one sitting. Split one by what its parts do.
 long=$(wc -l Sources/**/*.swift Tests/**/*.swift | awk '$2 != "total" && $1 > 300')
 [[ -z $long ]] || fail "over 300 lines: $long"
 
 parts=($@)
-(( $# )) || parts=(core ui app)
+(( $# )) || parts=(core ui app phone)
 pids=()
 for part in $parts; do
-  [[ $part == (core|ui|app) ]] || fail "no such part: $part"
+  [[ $part == (core|ui|app|phone) ]] || fail "no such part: $part"
   ( set -e; $part ) & pids+=($!)
 done
 bad=0

@@ -27,7 +27,7 @@ final class GridBox: NSView {
         var x: CGFloat = 0, y: CGFloat = 0
         chips = []
         for item in items {
-            let text = GridCell.text(GridCell.shown(.text(item), "").text, theme, theme.color(.text)), wide = min(width - 2 * pad.width, GridCell.size(text, width: 2000).width + 28)
+            let text = GridCell.text(ShownValue.of(.text(item), "").text, theme, theme.color(.text)), wide = min(width - 2 * pad.width, GridCell.size(text, width: 2000).width + 28)
             if x > 0, x + wide > width - 2 * pad.width { (x, y) = (0, y + one + 4) }
             chips.append((NSRect(x: pad.width + x, y: pad.height + y, width: wide, height: one), text))
             x += wide + 4

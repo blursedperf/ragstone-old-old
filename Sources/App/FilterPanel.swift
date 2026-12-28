@@ -156,7 +156,7 @@ final class FilterPanel: DatabasePanel {
     private func options(_ test: DatabaseTest) -> [(value: String, shown: String)] {
         guard let way = DatabaseTest.way(test.way, owner.testKind(test.property)), way.wants != .days, way.wants != .nothing else { return [] }
         let all = Database.own(test.property).map(owner.values) ?? owner.fileValues(test.property)
-        return all.prefix(500).map { ($0, way.wants == .date ? Day(String($0.prefix(10)))?.name ?? $0 : GridCell.shown(.text($0), "").text) }
+        return all.prefix(500).map { ($0, way.wants == .date ? Day(String($0.prefix(10)))?.name ?? $0 : ShownValue.of(.text($0), "").text) }
     }
 
     private func field(_ n: Int, _ test: DatabaseTest, _ hint: String, _ label: String, _ text: String) -> NSView {

@@ -10,7 +10,7 @@ func testThemes() throws {
     let store = ThemeStore.shared
     check(store.builtIn.count == 27 && store.builtIn[0].name == "System", "built-in themes load: \(store.builtIn.map(\.name))")
     check(try fm.contentsOfDirectory(atPath: bundled.path).count == 26, "every theme file can be read")
-    check(store.light.name == "Plain Light" && store.dark.name == "Plain Dark", "the usual themes")
+    check(store.light.name == "Ragstone" && store.dark.name == "Ragstone", "Ragstone is the usual theme")
     check(store.themes(dark: false).count == 15 && store.themes(dark: true).count == 16, "themes for each mode: \(store.themes(dark: false).count) \(store.themes(dark: true).count)")
 
     // Every built-in theme can be read in both modes.
@@ -98,7 +98,7 @@ func testThemes() throws {
     }
     check(store.dark.name == "Mine ../../x", "a refused theme changes nothing")
     try store.remove("Mine ../../x")
-    check(store.dark.name == "Plain Dark" && store.added.isEmpty, "removing goes back to the usual one")
+    check(store.dark.name == "Ragstone" && store.added.isEmpty, "removing goes back to the usual one")
     check(store.source(of: "System").flatMap { try? Theme(json: $0) } != nil, "there is always a file to start from")
 }
 

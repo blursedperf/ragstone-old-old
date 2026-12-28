@@ -169,27 +169,11 @@ final class EditorTextView: MarkdownTextView {
         let ns = string as NSString
         let lineRange = ns.lineRange(for: NSRange(location: selection.location, length: 0))
         let line = Array(ns.substring(with: lineRange).utf16)
-        guard selection.length == 0, let shape = BlockParser.parse(line).first?.shape,
-              (typingLineKind?(selection.location) ?? shape.kind) == shape.kind,
-              selection.location - lineRange.location >= shape.bodyStart else { return super.insertNewline(sender) }
-
-        let prefix = String(decoding: line[0..<shape.markerStart], as: UTF16.self)
-        var marker = String(decoding: line[shape.markerStart..<shape.bodyStart], as: UTF16.self)
-        switch shape.kind {
-        case .bullet: break
-        case .ordered, .task:
-            if case .task = shape.kind { marker = marker.dropLast(4) + "[ ] " }
-            let digits = marker.prefix(while: \.isNumber)
-            if !digits.isEmpty { marker = "\((Int(digits) ?? 0) + 1)" + marker.dropFirst(digits.count) }
-        case .paragraph, .blank:
-            guard shape.quoteDepth > 0 else { return super.insertNewline(sender) }
-            marker = ""
-        default: return super.insertNewline(sender)
-        }
-        if shape.bodyStart >= shape.contentLength {
-            replace(NSRange(location: lineRange.location, length: shape.contentLength), with: "")
-        } else {
-            insertText("\n" + prefix + marker, replacementRange: selection)
+        guard selection.length == 0 else { return super.insertNewline(sender) }
+        switch LineTools.newline(in: line, at: selection.location - lineRange.location, kind: typingLineKind?(selection.location)) {
+        case nil: super.insertNewline(sender)
+        case .endList(let length): replace(NSRange(location: lineRange.location, length: length), with: "")
+        case .goOn(let start): insertText("\n" + start, replacementRange: selection)
         }
     }
 }

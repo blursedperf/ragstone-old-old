@@ -14,7 +14,7 @@ cp Resources/Info.plist $app/Contents/Info.plist
 xcrun swiftc -O -whole-module-optimization -swift-version 5 -gnone \
   -target $(uname -m)-apple-macos15.0 -module-name Ragstone \
   -Xlinker -dead_strip -Xlinker -x \
-  Sources/main.swift Sources/Core/*.swift Sources/App/*.swift -o $app/Contents/MacOS/Ragstone
+  Sources/main.swift Sources/Core/*.swift Sources/Shared/*.swift Sources/App/*.swift -o $app/Contents/MacOS/Ragstone
 codesign --force --options runtime --timestamp=none \
   --entitlements Resources/Ragstone.entitlements --sign "${id:--}" $app
 codesign --verify --strict $app

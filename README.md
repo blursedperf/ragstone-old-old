@@ -14,6 +14,10 @@ strike through, draw, notes) is saved into the PDF itself as standard annotation
 Each file opens in its own tab, and a file that is already open, in any pane, is brought forward. Drag tabs to
 reorder them. ⌘T makes a tab, ⌘W closes one, ⇧⌘T opens it again, ⌃⇥ and ⌘1 to ⌘9 switch between them. Open tabs come back at the next launch.
 
+↑ from the top of a page goes to its tab. There ← and → go along the tabs and the button that adds one, ↩ shows a tab, ↓
+goes into it, ⌥← and ⌥→ move it, and ⎋ goes back to the page. ↑ again is the Drawbridge's button, which ↩ opens. Holding
+↑ down stops at the top of the page.
+
 ### Panes
 
 ⌘\ splits the window to the right and ⇧⌘\ splits it down, showing the same file in both, with one text and one undo
@@ -200,7 +204,7 @@ Shortcuts that are the same in every Mac app, such as ⌘C, stay as they are.
 
 ### Themes
 
-Choose one for light mode and one for dark in Settings or View > Theme. Reedlight's 23 palettes are built in, with its
+Choose one for light mode and one for dark in Settings or View > Theme. To begin with, both are Ragstone. Reedlight's 23 palettes are built in, with its
 tabs that join the page. The Drawbridge can follow the theme or be set apart, in Settings. To make your own, choose Save
 a Copy to Edit…, change the file, and import it. A theme is a JSON file:
 
@@ -222,6 +226,21 @@ only light or only dark colours. Of the colours, only `background` and `text` ar
   with `onFill` for something chosen
 - the Drawbridge's button: `button`, `buttonText`, `buttonLine`, `buttonKey`
 
+### On an iPhone
+
+The iPhone app needs iOS 18. It opens a folder you choose, which can be one in iCloud Drive that your Mac uses too, or
+keeps one of its own. Markdown is rendered as you type, as on the Mac. Tap a box to check off a task, and a link to
+follow it. A row of tools sits above the keyboard, and suggests notes while you type a `[[` link.
+
+The **Drawbridge** rises from the bottom, with the same slabs and search as the Mac's. The ⋯ beside a file or task
+has what else can be done with it. If a note was also changed on another device, the phone shows that version and
+keeps yours beside it as “Name (conflict 2026-12-29)”. Notes that are only in iCloud are fetched so that they can be searched.
+
+Not on the phone yet: tables and properties as boxes (they show as they are written), databases, the planner's page,
+marking up PDFs, and showing files inside notes (tap one to open it).
+
+`./phone.sh run` opens it in the Simulator. To put it on a phone, open `Phone/Ragstone.xcodeproj` and choose the phone.
+
 ### Building
 
 
@@ -231,7 +250,8 @@ only light or only dark colours. Of the colours, only `background` and `text` ar
 It needs Xcode's Swift compiler and nothing else: no packages, no downloads, no web view.
 
 Source files stay under 300 lines, which `test.sh` checks. `Sources/Core` has the parsing and file
-code, with no interface. `Sources/App` has one file for each part of the window.
+code, with no interface. `Sources/Shared` has what looks the same on both, such as themes and the Drawbridge's lists.
+`Sources/App` has one file for each part of the Mac's window, and `Sources/Phone` one for each part of the phone's screen.
 
 ## What protects your notes
 
@@ -254,6 +274,11 @@ having it try to connect, listen and read elsewhere, and by inspecting the finis
 
 - What Ragstone knows about your notes, for finding text, tags, links and tasks, is worked out afresh at each launch
   and is only in memory. Notes that iCloud has moved off this Mac are left alone, so nothing is downloaded.
+
+On an iPhone, the same holds: no network code, and links in PDFs do nothing. Keyboards from other apps are refused,
+because they can send what is typed to their makers. Look Up, Translate, Search Web and Share are left out of the
+menu for selected text, and what you copy stays on the phone. iOS has no permission that keeps an app offline, as the
+Mac's sandbox does, so there it rests on the app having no code for it, which the tests check.
 
 ## What it cannot protect against
 

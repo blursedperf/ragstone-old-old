@@ -7,6 +7,15 @@ final class TabBarView: NSView {
     private static let addWidth: CGFloat = 32
 
     var onSelect: (Int) -> Void = { _ in }
+    /// Shows a tab, but leaves the keyboard on the bar.
+    var onPick: (Int) -> Void = { _ in }
+    /// The keyboard is on a loose page's spine.
+    var onCursor: (Int?) -> Void = { _ in }
+    /// The tab the keyboard is on.
+    var cursor: Int?
+    var isTaking = false
+    /// How many there are, even if they do not show here.
+    private(set) var count = 0
     var onClose: (Int) -> Void = { _ in }
     var onMove: (Int, Int) -> Void = { _, _ in }
     var onNew: () -> Void = {}
@@ -23,7 +32,7 @@ final class TabBarView: NSView {
     private var carried: (from: Int, point: NSPoint)?
 
     private(set) var items: [TabItemView] = []
-    private var selected = 0
+    private(set) var selected = 0
     private let scroll = NSScrollView()
     private let row = TabRowView()
     private let add = NSButton()
@@ -59,6 +68,7 @@ final class TabBarView: NSView {
     @objc private func addTab() { onNew() }
 
     func show(_ labels: [TabLabel], selected: Int) {
+        count = labels.count
         let labels = showsTabs ? labels : []
         while items.count > labels.count { items.removeLast().removeFromSuperview() }
         while items.count < labels.count { items.append(makeItem()) }
@@ -67,6 +77,7 @@ final class TabBarView: NSView {
             item.show(labels[i], isSelected: i == selected)
         }
         self.selected = selected
+        showCursor()
         add.contentTintColor = Theme.current.color(.secondary)
         needsLayout = true
         layoutSubtreeIfNeeded()
@@ -121,7 +132,10 @@ final class TabBarView: NSView {
         row.needsDisplay = true
     }
 
-    override func draw(_ dirtyRect: NSRect) { TabShape(theme: .current).drawBar(bounds) }
+    override func draw(_ dirtyRect: NSRect) {
+        TabShape(theme: .current).drawBar(bounds)
+        if let cursor, cursor == count { TabShape(theme: .current).ring(add.frame.insetBy(dx: 3, dy: 3)) }
+    }
 
     // MARK: Dragging
 

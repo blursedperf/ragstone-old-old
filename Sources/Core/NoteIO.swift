@@ -51,8 +51,21 @@ enum NoteIO {
     /// old one was made.
     static func write(_ data: Data, to url: URL) throws {
         let made = try? FileManager.default.attributesOfItem(atPath: url.path)[.creationDate] as? Date
-        try data.write(to: url, options: .atomic)
+        try coordinated(url) { try data.write(to: $0, options: .atomic) }
         if let made { try? FileManager.default.setAttributes([.creationDate: made], ofItemAtPath: url.path) }
+    }
+
+    /// On a phone, iCloud may be in the middle of changing the file, so the system is asked for a turn.
+    private static func coordinated(_ url: URL, _ work: (URL) throws -> Void) throws {
+        #if os(iOS)
+        var refused: NSError?, failure: Error?
+        NSFileCoordinator().coordinate(writingItemAt: url, options: .forReplacing, error: &refused) { place in
+            do { try work(place) } catch { failure = error }
+        }
+        if let error = refused ?? failure { throw error }
+        #else
+        try work(url)
+        #endif
     }
 
     static func validName(_ raw: String) throws -> String {
