@@ -48,10 +48,12 @@ extension MainWindowController: DatabaseHost {
     /// After the index has changed.
     func refreshDatabases() {
         rows.forget { finder?.file(at: $0) == nil }
-        for tab in panes.allTabs { tab.database?.refresh() }
+        for tab in panes.allTabs { for database in tab.databases { database.refresh() } }
     }
 
-    func databaseChanged(_ url: URL) { for tab in panes.allTabs where tab.database?.url == url { _ = tab.database?.diskChanged() } }
+    func databaseChanged(_ url: URL) {
+        for database in panes.allTabs.flatMap(\.databases) where !database.isBlock && database.url == url { _ = database.diskChanged() }
+    }
 
     // MARK: Making one
 
@@ -63,12 +65,30 @@ extension MainWindowController: DatabaseHost {
     /// Shows every note, until it is given filters.
     func makeDatabase(_ name: String) {
         attempt {
-            guard let folder = currentFolder else { return }
-            var base = try name.allSatisfy(\.isWhitespace) ? "Database" : NoteIO.validName(name)
-            if base.lowercased().hasSuffix(".base") { base = String(base.dropLast(5)) }
-            let file = NoteIO.freeURL(in: folder, base: base, ext: "base")
-            try Data(Database().text.utf8).write(to: file, options: .withoutOverwriting)
-            show(file)
+            if let file = try makeFile(name, Database()) { show(file) }
+        }
+        filesChanged()
+    }
+
+    private func makeFile(_ name: String, _ database: Database) throws -> URL? {
+        guard let folder = currentFolder else { return nil }
+        var base = try name.allSatisfy(\.isWhitespace) ? "Database" : NoteIO.validName(name)
+        if base.lowercased().hasSuffix(".base") { base = String(base.dropLast(5)) }
+        let file = NoteIO.freeURL(in: folder, base: base, ext: "base")
+        try Data(database.text.utf8).write(to: file, options: .withoutOverwriting)
+        return file
+    }
+
+    /// Asks for a name, and puts a new database of the notes in this folder in the note.
+    @objc func embedNewDatabase(_ sender: Any?) {
+        guard editor.note != nil else { return }
+        ask("New database in this note", "Make", "") { [weak self] in self?.embedDatabase(named: $0) }
+    }
+
+    func embedDatabase(named name: String) {
+        attempt {
+            guard let file = try makeFile(name, editor.newDatabase) else { return }
+            editor.insertDatabase(file)
         }
         filesChanged()
     }

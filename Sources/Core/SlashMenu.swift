@@ -11,6 +11,10 @@ struct SlashItem: Equatable {
         case inline(String)
         case table(columns: Int, rows: Int)
         case file, property
+        /// A new one, in a file or in the note itself.
+        case newDatabase(isBlock: Bool)
+        /// One to embed, by its path.
+        case database(String)
         /// A note to put in, by its path.
         case template(String)
     }
@@ -50,6 +54,8 @@ enum SlashMenu {
             SlashItem("divider", "Divider", "minus", "---", .block("---\n"), "hr", "rule", "line", "separator"),
             SlashItem("link", "Link to a note", "link", "[[", .inline("[[\(caret)]]"), "wikilink", "reference"),
             SlashItem("embed", "Embed a file", "paperclip", "Choose…", .file, "attachment", "audio", "video", "pdf", "recording"),
+            SlashItem("database", "Database", "tablecells.badge.ellipsis", "Name…", .newDatabase(isBlock: false), "base", "kanban", "board", "notes"),
+            SlashItem("database-block", "Database written in this note", "tablecells.badge.ellipsis", "```base", .newDatabase(isBlock: true), "base", "kanban"),
             SlashItem("property", "Add property", "list.bullet.indent", "Name and value", .property, "properties", "yaml", "frontmatter", "metadata"),
             SlashItem("highlight", "Highlight", "highlighter", "==", .inline("==\(caret)=="), "mark"),
             SlashItem("date", "Today’s date", "calendar", date, .inline(date), "today", "now"),
@@ -61,6 +67,11 @@ enum SlashMenu {
     /// The templates in a folder, by name.
     static func templates(_ paths: [String]) -> [SlashItem] {
         paths.map { SlashItem("template:" + $0, (($0 as NSString).lastPathComponent as NSString).deletingPathExtension, "doc.text", "Template", .template($0), "template") }
+    }
+
+    /// The databases in a folder, by name.
+    static func databases(_ paths: [String]) -> [SlashItem] {
+        paths.map { SlashItem("base:" + $0, (($0 as NSString).lastPathComponent as NSString).deletingPathExtension, "tablecells", "Database", .database($0), "database", "embed a database") }
     }
 
     /// What has been typed after a "/" before the caret, and where that "/" is. Nil in the middle of a word ("and/or"),
@@ -115,7 +126,7 @@ enum SlashMenu {
         case .block(let new):
             let tail = after.drop(while: \.isWhitespace)
             return placed(trimmed.isEmpty ? before : trimmed + "\n\n", new, tail.isEmpty ? "" : "\n\n" + tail)
-        case .table, .file, .property, .template: return (trimmed.isEmpty || !after.isEmpty ? before + after : trimmed, trimmed.isEmpty || !after.isEmpty ? start : trimmed.utf16.count)
+        case .table, .file, .property, .template, .newDatabase, .database: return (trimmed.isEmpty || !after.isEmpty ? before + after : trimmed, trimmed.isEmpty || !after.isEmpty ? start : trimmed.utf16.count)
         }
     }
 }

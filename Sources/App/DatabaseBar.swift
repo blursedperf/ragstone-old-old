@@ -5,6 +5,8 @@ final class DatabaseBar: NSView {
     private static let row: CGFloat = 42
     private unowned let owner: DatabaseController
     let filter, sort, group, columns, layoutButton, add: PlannerButton
+    /// For one in a note: to open it in a tab, and to show how it is written.
+    private var extras: [PlannerButton] = []
     private(set) var views: [PlannerButton] = []
     private var names: [String] = []
     private(set) var note = ""
@@ -36,7 +38,12 @@ final class DatabaseBar: NSView {
 
     var height: CGFloat { Self.row + (problem == nil ? 0 : 28) }
 
-    func button(_ key: String) -> PlannerButton? { (views + choices + [add]).first { $0.key == key } }
+    func button(_ key: String) -> PlannerButton? { (views + choices + extras + [add]).first { $0.key == key } }
+
+    func add(_ buttons: [PlannerButton]) {
+        extras = buttons
+        for button in buttons { addSubview(button, positioned: .below, relativeTo: add) }
+    }
 
     /// Matches the view that shows.
     func show() {
@@ -53,7 +60,7 @@ final class DatabaseBar: NSView {
         group.isOn = view.group != nil
         layoutButton.symbol = owner.isBoard ? "rectangle.3.group" : "tablecells"
         let total = owner.result?.total ?? 0, shown = min(total, view.limit ?? total)
-        note = shown < total ? "\(shown) of \(total) notes" : total == 1 ? "1 note" : "\(total) notes"
+        note = owner.isUnread ? "" : shown < total ? "\(shown) of \(total) notes" : total == 1 ? "1 note" : "\(total) notes"
         said = nil
         if problem != owner.problem {
             problem = owner.problem
@@ -82,7 +89,7 @@ final class DatabaseBar: NSView {
         super.layout()
         let height: CGFloat = 26, y = (Self.row - height) / 2
         name(false)
-        let wide = (views + choices).reduce(0) { $0 + $1.width + 5 } + add.width + 110
+        let wide = (views + choices + extras).reduce(0) { $0 + $1.width + 5 } + add.width + 110
         if wide > bounds.width { name(true) }
         var x: CGFloat = 10
         for (n, button) in (views + choices).enumerated() {
@@ -92,16 +99,21 @@ final class DatabaseBar: NSView {
             x += button.width + 5
         }
         add.frame = NSRect(x: max(x, bounds.width - 10 - add.width), y: y, width: add.width, height: height)
+        x = add.frame.minX
+        for button in extras.reversed() {
+            x -= button.width + 5
+            button.frame = NSRect(x: x, y: y, width: button.width, height: height)
+        }
     }
 
     override func draw(_ dirtyRect: NSRect) {
         let theme = Theme.current
         theme.color(.background).setFill()
         bounds.fill()
-        let left = layoutButton.frame.maxX + 12, room = add.frame.minX - left - 10
+        let left = layoutButton.frame.maxX + 12, right = (extras.first ?? add).frame.minX, room = right - left - 10
         if room > 30 {
             let words = PlannerLook.text(said ?? note, PlannerLook.font(12), theme.color(said == nil ? .secondary : .accent)), width = min(room, words.size().width + 1)
-            words.draw(in: NSRect(x: add.frame.minX - 10 - width, y: 13, width: width, height: 17))
+            words.draw(in: NSRect(x: right - 10 - width, y: 13, width: width, height: 17))
         }
         if let problem {
             theme.blend(.accent, 0.14, into: .background).setFill()

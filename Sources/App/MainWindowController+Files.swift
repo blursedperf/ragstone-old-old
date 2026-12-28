@@ -5,7 +5,7 @@ extension MainWindowController {
     /// Beside the open file, or at the top of the folder.
     @objc func newNote(_ sender: Any?) {
         // With the keyboard in a database, the note is for it.
-        if let database = content.database, database.hasKeyboard { database.newNote() } else { askForNote(in: currentFolder) }
+        if let database = content.databases.first(where: \.hasKeyboard) { database.newNote() } else { askForNote(in: currentFolder) }
     }
     @objc func newFolder(_ sender: Any?) { newFolder(in: currentFolder) }
     @objc func renameFile(_ sender: Any?) { if let file = content.file { askName(for: file) } }

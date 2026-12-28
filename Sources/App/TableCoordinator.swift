@@ -83,7 +83,7 @@ final class TableCoordinator: NSObject, NSTextViewDelegate {
         return changedLines(moved)
     }
 
-    private static func contains(_ range: NSRange, _ caret: NSRange) -> Bool { caret.location >= range.location && NSMaxRange(caret) <= NSMaxRange(range) }
+    private static func contains(_ range: NSRange, _ caret: NSRange) -> Bool { DrawnLines.contains(range, caret) }
 
     private func changedLines(_ moved: (Int) -> Int?) -> Set<Int> {
         var before: [Int: CGFloat] = [:]

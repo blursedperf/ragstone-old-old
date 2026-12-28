@@ -8,7 +8,7 @@ final class BoardView: NSView {
     private static let gap: CGFloat = 12
 
     unowned let owner: DatabaseController
-    let scroll = NSScrollView()
+    let scroll = InnerScrollView()
     private(set) var groups: [DatabaseResult.Group] = []
     private(set) var columns: [BoardColumn] = []
     var place = Place() { didSet { mark() } }
@@ -86,6 +86,9 @@ final class BoardView: NSView {
         return Place(column: column, card: min(place.card, columns[column].cards.cards.count - 1))
     }
 
+    /// The least height that shows every card.
+    var tall: CGFloat { max(110, 2 * Self.gap + (columns.map(\.tall).max() ?? 0)) }
+
     func fit() {
         let room = scroll.contentSize, wide = Self.gap + CGFloat(columns.count) * (BoardColumn.width + Self.gap)
         setFrameSize(NSSize(width: max(room.width, wide + (note.isEmpty || columns.isEmpty ? 0 : 200)), height: room.height))
@@ -119,6 +122,7 @@ final class BoardView: NSView {
         let column = columns[place.column]
         scrollToVisible(column.frame.insetBy(dx: -Self.gap, dy: 0))
         column.cards.scrollToVisible(card.frame.insetBy(dx: 0, dy: -4))
+        owner.reveal(convert(card.frame, from: column.cards), in: self)
     }
 
     /// Goes to a note. False if it is not on the board.

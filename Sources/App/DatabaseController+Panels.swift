@@ -22,6 +22,7 @@ extension DatabaseController {
         old.shade.removeFromSuperview()
         old.removeFromSuperview()
         if hadKeyboard { focus(bar.button(old.kind.rawValue)) }
+        place?.fit()
     }
 
     func placePanel() {
@@ -47,7 +48,7 @@ extension DatabaseController {
 
     // MARK: Keys
 
-    private func focus(_ stop: PlannerStop?) { if let stop { view.window?.makeFirstResponder(stop) } }
+    func focus(_ stop: PlannerStop?) { if let stop { view.window?.makeFirstResponder(stop) } }
     private func toTable(heading: Bool = false) {
         closePanel()
         view.window?.makeFirstResponder(stop)
@@ -72,14 +73,18 @@ extension DatabaseController {
             case .leftArrow?: focus(stops[(at + stops.count - 1) % stops.count])
             case .rightArrow?: focus(stops[(at + 1) % stops.count])
             case .downArrow? where panel?.kind.rawValue == now.key: focus(panel.flatMap { PlannerStops.inside($0).first })
-            case .downArrow?, .tab?: toTable()
+            case .upArrow? where place != nil: place?.leave(after: false)
+            case .downArrow?, .tab?: if isUnread { place?.leave(after: true) } else { toTable() }
             case .backTab?: toTable(heading: true)
             default: return false
             }
             return true
         }
+        guard view.window?.firstResponder === stop else { return false }
+        // Down from the last row or card, or Tab from the last cell.
+        if event.specialKey == .downArrow || (event.specialKey == .tab && !isBoard && place != nil) { place?.leave(after: true); return true }
         // Up from the headings or the top card. A board has no cells for Tab to go through.
-        guard view.window?.firstResponder === stop, event.specialKey == .upArrow || isBack || (isBoard && event.specialKey == .tab) else { return false }
+        guard event.specialKey == .upArrow || isBack || (isBoard && event.specialKey == .tab) else { return false }
         focus(bar.button("filter"))
         return true
     }

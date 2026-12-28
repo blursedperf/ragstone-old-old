@@ -6,6 +6,7 @@ extension GridView {
         guard let grid, !grid.columns.isEmpty else { return }
         place = Place(line: min(max(new.line, -1), grid.lines.count - 1), column: min(max(new.column, 0), grid.columns.count - 1))
         reveal(place)
+        owner.reveal(frame(place), in: self)
     }
 
     /// The next cell that way, over the groups' headings.
@@ -39,7 +40,9 @@ extension GridView {
         case .upArrow? where held.isEmpty:
             if place.line < 0 { return false }
             go(to: Place(line: place.line - 1, column: place.column))
-        case .downArrow? where held.isEmpty: go(to: Place(line: place.line + 1, column: place.column))
+        case .downArrow? where held.isEmpty:
+            if place.line >= grid.lines.count - 1 { return false }
+            go(to: Place(line: place.line + 1, column: place.column))
         case .leftArrow? where held.isEmpty: if !fold(true) { go(to: Place(line: place.line, column: place.column - 1)) }
         case .rightArrow? where held.isEmpty: if !fold(false) { go(to: Place(line: place.line, column: place.column + 1)) }
         case .upArrow? where held == .command: go(to: Place(line: 0, column: place.column))

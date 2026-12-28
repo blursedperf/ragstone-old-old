@@ -118,7 +118,7 @@ final class EmbedCoordinator {
                                 width: max(0, container.size.width - 2 * pad), height: height(item.embed))
         }
         // The text system leaves no room after the last line, so ask for it.
-        if let last = items.last, last.line == lines.count - 1 {
+        if let last = items.last, last.line == lines.count - 1, height(last.embed) > 0 {
             if live.contains(last.key), let view = shown[last.key]?.view { reserve(view.frame.maxY + textView.textContainerInset.height) }
         } else {
             reserve(0)

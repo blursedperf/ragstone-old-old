@@ -176,6 +176,16 @@ settings Ragstone does not know are kept. Every change is saved at once, and the
 - **↑ ↓ ← →** move through the cells, up to the headings and on to the bar; ⌥← and ⌥→ on a heading change its width, and
   ⇧F10 opens a menu. ⌘Z undoes changes to the notes and to the database.
 
+#### In a note
+
+- **`![[Cases.base]]`** on a line of its own shows that database in the note, and **`![[Cases.base#To review]]`** shows its view
+  of that name. A **```` ```base ````** block holds a database written in the note itself, in the same YAML.
+- **/database** asks for a name, makes the file beside the note and embeds it, showing the notes in that folder. **/database
+  written in this note** makes a block instead, and the `/` menu lists the databases you have, to embed one.
+- Everything works as it does in a tab. A change to the view is saved where it is written: in the file, or in the block.
+- **↓** from the line above goes to its buttons and **↑** from the line below to its last row; the same keys lead out again.
+  **</>** shows how it is written, until the caret leaves it, and the arrow beside that opens a file's database in a tab.
+
 A filter that can't be read is named above the table, and every note shows until it is put right. Filters and formulas
 can only compare and work out values: they can't run anything, open files, or take more than a moment.
 

@@ -66,6 +66,12 @@ final class FileFinder {
             .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
     }
 
+    /// The paths of the databases.
+    func databases() -> [String] {
+        if index == nil { index = Self.search(root) }
+        return (index ?? [:]).filter { $0.key.hasSuffix(".base") }.values.flatMap { $0 }.map { String($0.path.dropFirst(root.path.count + 1)) }.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+
     /// Makes a folder inside this one, and refuses if any step along the way leads outside.
     func makeFolder(_ names: [String]) throws -> URL {
         var folder = root

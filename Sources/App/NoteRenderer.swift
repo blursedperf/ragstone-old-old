@@ -6,6 +6,7 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
     let embeds: EmbedCoordinator
     let tables: TableCoordinator
     let properties: PropertiesCoordinator
+    let databases: NoteDatabases
     /// Text was changed: where the new text is, and how much longer it is than the old.
     var onEdit: (NSRange, Int) -> Void = { _, _ in }
     private unowned let textView: EditorTextView
@@ -28,6 +29,7 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
         embeds = EmbedCoordinator(textView)
         tables = TableCoordinator(textView, styler)
         properties = PropertiesCoordinator(textView)
+        databases = NoteDatabases(textView)
         super.init()
         textView.textStorage?.delegate = self
         setUpStyler()
@@ -38,6 +40,7 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
         styler.linkExists = { [weak self] in self?.exists($0) ?? true }
         tables.onHeights = { [weak self] in self?.restyle($0) }
         properties.onHeights = tables.onHeights
+        databases.onHeights = tables.onHeights
         tables.restyle(styler)
         if properties.isDrawn { properties.view.changed() }
         textView.typingAttributes = styler.baseAttributes
@@ -57,13 +60,18 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
         tables.reset()
         properties.finder = finder
         properties.reset()
+        (databases.note, databases.finder) = (note, finder)
+        databases.reset()
         units = Self.units(of: textView.string)
         lines = BlockParser.parse(units)
         embeds.update(lines, units)
         _ = tables.update(lines, units) { _ in nil }
         _ = properties.update(lines, units)
+        _ = databases.update(lines, units) { _ in nil }
         restyle(Array(lines.indices))
         if properties.start > 0 { textView.setSelectedRange(NSRange(location: properties.start, length: 0)) }
+        let caret = textView.selectedRange().location, place = databases.outside(caret)
+        if place != caret { textView.setSelectedRange(NSRange(location: place, length: 0)) }
         updateActiveLines()
     }
 
@@ -76,7 +84,7 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
     /// Files may have come or gone, which changes embeds and the look of links.
     func diskChanged() {
         guard !textView.hasMarkedText(), pendingEdit == nil else { return }
-        restyle(embeds.diskChanged())
+        restyle(Array(databases.diskChanged(lines, units).union(embeds.diskChanged())))
         let old = linkExists
         linkExists = [:]
         if old.contains(where: { exists($0.key) != $0.value }) {
@@ -153,6 +161,7 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
         let moved = { (i: Int) -> Int? in i < prefix ? i : i >= old.count - suffix ? i + shift : nil }
         dirty.formUnion(tables.update(lines, units, moved))
         dirty.formUnion(properties.update(lines, units))
+        dirty.formUnion(databases.update(lines, units, moved))
         let before = Dictionary(shown.compactMap { n, parts in moved(n).map { ($0, parts) } }, uniquingKeysWith: { a, _ in a })
         shown = partsAtSelection()
         restyle(Array(dirty.union(changes(from: before))))
@@ -169,6 +178,7 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
         guard pendingEdit == nil, !textView.hasMarkedText() else { return }
         tables.selectionChanged()
         properties.selectionChanged()
+        databases.selectionChanged()
         let before = shown
         shown = partsAtSelection()
         restyle(changes(from: before))
@@ -194,11 +204,12 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
         guard let storage = textView.textStorage, !indexes.isEmpty else { return }
         storage.beginEditing()
         for i in indexes {
-            if let height = tables.height(ofLine: i) ?? properties.height(ofLine: i) { styler.reserve(height, for: lines[i], in: storage) } else { styler.apply(lines[i], text: units, showing: shown[i] ?? [], to: storage) }
+            if let height = tables.height(ofLine: i) ?? properties.height(ofLine: i) ?? databases.height(ofLine: i) { styler.reserve(height, for: lines[i], in: storage) } else { styler.apply(lines[i], text: units, showing: shown[i] ?? [], to: storage) }
         }
         storage.endEditing()
         embeds.schedule()
         tables.schedule()
         properties.schedule()
+        databases.schedule()
     }
 }

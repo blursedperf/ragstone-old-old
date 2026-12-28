@@ -28,7 +28,9 @@ extension BoardView: PointerView {
         case .upArrow?:
             if place.card == 0 { return false }
             go(to: Place(column: place.column, card: place.card - 1))
-        case .downArrow?: go(to: Place(column: place.column, card: place.card + 1))
+        case .downArrow?:
+            if place.card >= columns[place.column].cards.cards.count - 1 { return false }
+            go(to: Place(column: place.column, card: place.card + 1))
         case .leftArrow?, .rightArrow?:
             // The next column that has cards.
             let step = key == .leftArrow ? -1 : 1

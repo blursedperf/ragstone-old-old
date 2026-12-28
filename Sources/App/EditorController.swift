@@ -12,6 +12,7 @@ final class EditorController: NSViewController, NSTextViewDelegate {
     var embeds: EmbedCoordinator { renderer.embeds }
     var tables: TableCoordinator { renderer.tables }
     var properties: PropertiesCoordinator { renderer.properties }
+    var databases: NoteDatabases { renderer.databases }
     /// Set when a folder is chosen.
     var finder: FileFinder?
     /// A link to a note was clicked.
@@ -46,11 +47,14 @@ final class EditorController: NSViewController, NSTextViewDelegate {
             self?.embeds.schedule()
             self?.tables.schedule()
             self?.properties.schedule()
+            self?.databases.schedule()
         }
         textView.onDropFiles = { [weak self] in self?.embed($0, at: $1) }
         textView.onFollow = { [weak self] in self?.onFollow($0) }
         for completer in [completer, tables.cellCompleter] { completer.names = { [weak self] in self?.finder?.linkNames() ?? [] } }
         slash.templates = { [weak self] in self?.finder?.templates() ?? [] }
+        slash.databases = { [weak self] in self?.finder?.databases() ?? [] }
+        slash.onDatabase = { [weak self] in self?.insertDatabase($0) }
         slash.onTemplate = { [weak self] in self?.insertTemplate($0, at: $1) }
         scroll.contentView.postsBoundsChangedNotifications = true
         NotificationCenter.default.addObserver(self, selector: #selector(scrolled), name: NSView.boundsDidChangeNotification, object: scroll.contentView)
@@ -87,6 +91,7 @@ final class EditorController: NSViewController, NSTextViewDelegate {
     @objc private func scrolled() {
         embeds.schedule()
         tables.schedule()
+        databases.schedule()
         completer.scrolled()
         slash.scrolled()
         tables.cellCompleter.scrolled()
@@ -216,9 +221,9 @@ final class EditorController: NSViewController, NSTextViewDelegate {
         slash.caretMoved()
     }
 
-    func textView(_ view: NSTextView, shouldChangeTextIn range: NSRange, replacementString text: String?) -> Bool { text.map { tables.allows(range, $0) && properties.allows(range, $0) } ?? true }
+    func textView(_ view: NSTextView, shouldChangeTextIn range: NSRange, replacementString text: String?) -> Bool { text.map { tables.allows(range, $0) && properties.allows(range, $0) && databases.allows(range, $0) } ?? true }
 
-    func textView(_ view: NSTextView, willChangeSelectionFromCharacterRange old: NSRange, toCharacterRange new: NSRange) -> NSRange { properties.kept(tables.snapped(new, from: old), from: old) }
+    func textView(_ view: NSTextView, willChangeSelectionFromCharacterRange old: NSRange, toCharacterRange new: NSRange) -> NSRange { databases.kept(properties.kept(tables.snapped(new, from: old), from: old), from: old) }
 
     func textView(_ view: NSTextView, doCommandBy command: Selector) -> Bool { completer.handle(command) || slash.handle(command) }
 
@@ -236,7 +241,7 @@ final class EditorController: NSViewController, NSTextViewDelegate {
 
     private func insert(_ blocks: [String], at location: Int) {
         let text = textView.string as NSString
-        let at = min(tables.outside(location), text.length)
+        let at = min(databases.outside(tables.outside(location)), text.length)
         let line = text.lineRange(for: NSRange(location: at, length: 0))
         let before = text.substring(with: NSRange(location: line.location, length: at - line.location))
         let after = text.substring(with: NSRange(location: at, length: NSMaxRange(line) - at))

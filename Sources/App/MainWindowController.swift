@@ -178,7 +178,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         case #selector(nextTab(_:)), #selector(previousTab(_:)): tabs.tabs.count > 1
         case #selector(saveNote(_:)), #selector(togglePin(_:)), #selector(renameFile(_:)): content.file != nil
         case #selector(placeDrawbridge(_:)): placeItem(item)
-        case #selector(embedFile(_:)), #selector(insertTemplate(_:)), #selector(saveAsTemplate(_:)): editor.note != nil
+        case #selector(embedFile(_:)), #selector(embedNewDatabase(_:)), #selector(insertTemplate(_:)), #selector(saveAsTemplate(_:)): editor.note != nil
         default: true
         }
     }

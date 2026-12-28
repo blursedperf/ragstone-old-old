@@ -7,7 +7,7 @@ final class GridView: NSView {
     struct Place: Equatable { var line = 0, column = 0 }
 
     unowned let owner: DatabaseController
-    let scroll = NSScrollView(), space = GridSpace()
+    let scroll = InnerScrollView(), space = GridSpace()
     var grid: GridLayout?
     var place = Place() { didSet { if place != oldValue { announce() }; needsDisplay = true } }
     /// The column being made wider, or carried to a new place.

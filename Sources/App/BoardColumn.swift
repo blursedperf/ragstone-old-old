@@ -3,7 +3,7 @@ import AppKit
 /// One column of a board: its value and how many notes have it, over cards that scroll.
 final class BoardColumn: NSView {
     static let width: CGFloat = 256, head: CGFloat = 34, pad: CGFloat = 8
-    let cards = BoardCards(), scroll = BoardScroll()
+    let cards = BoardCards(), scroll = InnerScrollView()
     private var title = NSAttributedString(), count = NSAttributedString()
     var isTarget = false { didSet { if isTarget != oldValue { needsDisplay = true } } }
 
@@ -11,6 +11,7 @@ final class BoardColumn: NSView {
         super.init(frame: .zero)
         clipsToBounds = true
         scroll.documentView = cards
+        scroll.goesAcross = false
         scroll.hasVerticalScroller = true
         scroll.scrollerStyle = .overlay
         scroll.autohidesScrollers = true
@@ -31,11 +32,13 @@ final class BoardColumn: NSView {
         needsDisplay = true
     }
 
+    private var inside: CGFloat { (cards.cards.last?.frame.maxY ?? 40) + 2 }
+    var tall: CGFloat { Self.head + inside + Self.pad }
+
     /// As high as its cards, up to the room there is.
     func fit(_ room: CGFloat) -> CGFloat {
-        let tall = (cards.cards.last?.frame.maxY ?? 40) + 2
-        cards.setFrameSize(NSSize(width: Self.width - 2 * Self.pad, height: tall))
-        let height = min(room, Self.head + tall + Self.pad)
+        cards.setFrameSize(NSSize(width: Self.width - 2 * Self.pad, height: inside))
+        let height = min(room, tall)
         scroll.frame = NSRect(x: Self.pad, y: Self.head, width: Self.width - 2 * Self.pad, height: max(0, height - Self.head - Self.pad))
         return height
     }
@@ -69,13 +72,23 @@ final class BoardCards: NSView {
     }
 }
 
-/// Scrolls up and down, and leaves going sideways to the board.
-final class BoardScroll: NSScrollView {
-    private var isAcross = false
+/// Scrolls within something else that scrolls. What it can't do itself it leaves to that.
+final class InnerScrollView: NSScrollView {
+    /// In a note, or on a board.
+    var goesAcross = true, isInNote = false
+    private var isPassing = false
 
     override func scrollWheel(with event: NSEvent) {
         // A swipe keeps to the way it began, even as it slows down.
-        if event.phase == .began || (event.phase.isEmpty && event.momentumPhase.isEmpty) { isAcross = abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) }
-        if isAcross { nextResponder?.scrollWheel(with: event) } else { super.scrollWheel(with: event) }
+        if event.phase == .began || (event.phase.isEmpty && event.momentumPhase.isEmpty) {
+            let isAcross = abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY)
+            isPassing = isAcross ? !goesAcross : isInNote && !hasMore(up: event.scrollingDeltaY > 0)
+        }
+        if isPassing { nextResponder?.scrollWheel(with: event) } else { super.scrollWheel(with: event) }
+    }
+
+    func hasMore(up: Bool) -> Bool {
+        let shown = contentView.bounds
+        return up ? shown.minY > 0.5 : shown.maxY < (documentView?.frame.height ?? 0) - 0.5
     }
 }

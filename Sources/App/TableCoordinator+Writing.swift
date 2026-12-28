@@ -164,14 +164,7 @@ extension TableCoordinator {
     /// Goes to the line before or after the table, adding one if there is none.
     func leave(_ item: Item, after: Bool) {
         endRun()
-        let range = item.found.range, end = item.found.lineBreak
-        var place = after ? NSMaxRange(range) + end.utf16.count : range.location - 1
-        if after, NSMaxRange(range) >= text.length { textView.replace(NSRange(location: text.length, length: 0), with: end) }
-        if !after, range.location == 0 { textView.replace(NSRange(location: 0, length: 0), with: end); place = 0 }
-        if !after, place > 0, text.character(at: place - 1) == U.cr, text.character(at: place) == U.lf { place -= 1 }
-        textView.setSelectedRange(NSRange(location: min(place, text.length), length: 0))
-        textView.window?.makeFirstResponder(textView)
-        textView.scrollRangeToVisible(textView.selectedRange())
+        textView.goPast(item.found.range, item.found.lineBreak, after: after)
     }
 
     // MARK: Inserting
@@ -181,16 +174,7 @@ extension TableCoordinator {
     /// Puts a table on lines of its own at the caret, and goes to its first heading.
     func insert(_ table: MarkdownTable) {
         guard canInsert else { return NSSound.beep() }
-        let caret = textView.selectedRange().location, line = text.lineRange(for: NSRange(location: caret, length: 0))
-        let written = text.substring(with: line), isEmpty = written.allSatisfy(\.isWhitespace)
-        let content = written.trimmingCharacters(in: .newlines).utf16.count, place = isEmpty ? line.location : line.location + content
-        // An empty line keeps it apart from what is above and below.
-        let above = text.substring(to: line.location), isApart = !isEmpty || !(above.isEmpty || above.hasSuffix("\n\n") || above == "\n")
-        let new = (isEmpty ? (isApart ? "\n" : "") : "\n\n") + table.lines.joined(separator: "\n")
-        let below = text.substring(from: place + (isEmpty ? content : 0)), gap = below.isEmpty ? "\n" : below.hasPrefix("\n\n") || below == "\n" ? "" : "\n"
-        textView.breakUndoCoalescing()
-        textView.replace(NSRange(location: place, length: isEmpty ? content : 0), with: new + gap)
-        let start = place + new.utf16.count - table.lines.joined(separator: "\n").utf16.count
+        let start = textView.insertLines(table.lines)
         if let item = items.first(where: { $0.found.range.location == start }) { edit(item, .init(row: -1, column: 0), .start) }
     }
 
@@ -200,13 +184,9 @@ extension TableCoordinator {
     /// caret goes into it instead.
     func allows(_ range: NSRange, _ new: String) -> Bool {
         guard !isWriting, textView.window?.firstResponder === textView, undo?.isUndoing != true, undo?.isRedoing != true else { return true }
-        func isBreak(_ place: Int) -> Bool { place < 0 || place >= text.length || [U.lf, U.cr].contains(text.character(at: place)) }
         for item in items where !item.isRaw {
-            let start = item.found.range.location, end = NSMaxRange(item.found.range)
-            let isBelow = range.location == end && !(new.isEmpty ? isBreak(NSMaxRange(range)) : new.first!.isNewline)
-            let isAbove = NSMaxRange(range) == start && range.length > 0 && !(new.isEmpty ? isBreak(range.location - 1) : new.last!.isNewline)
-            guard isBelow || isAbove else { continue }
-            if new.isEmpty, range.length <= 2 { edit(item, isBelow ? item.found.table.last : .init(row: -1, column: 0), isBelow ? .end : .start) } else { NSSound.beep() }
+            guard let side = DrawnLines.joined(item.found.range, by: range, new, in: text) else { continue }
+            if new.isEmpty, range.length <= 2 { edit(item, side == .below ? item.found.table.last : .init(row: -1, column: 0), side == .below ? .end : .start) } else { NSSound.beep() }
             return false
         }
         return true
@@ -214,16 +194,7 @@ extension TableCoordinator {
 
     /// Takes all of a table that a selection from outside goes into.
     func snapped(_ new: NSRange, from old: NSRange) -> NSRange {
-        guard new.length > 0, !isPlacing else { return new }
-        var lo = new.location, hi = NSMaxRange(new)
-        for item in items where !item.isRaw {
-            let start = item.found.range.location, end = NSMaxRange(item.found.range)
-            guard lo < start || hi > end else { continue } // All within it: something found there.
-            // A key that makes the selection smaller goes past the table, rather than back over it.
-            if hi > start, hi < end { hi = !textView.isTrackingMouse && hi < NSMaxRange(old) && lo == old.location ? start : end }
-            if lo > start, lo < end { lo = !textView.isTrackingMouse && lo > old.location && hi == NSMaxRange(old) ? end : start }
-        }
-        return NSRange(location: lo, length: max(0, hi - lo))
+        isPlacing ? new : DrawnLines.snapped(new, from: old, round: items.filter { !$0.isRaw }.map(\.found.range), byMouse: textView.isTrackingMouse)
     }
 
     /// The nearest place that is not in a table.

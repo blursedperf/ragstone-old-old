@@ -1,9 +1,13 @@
 import AppKit
 
-/// A database in a tab: a bar of choices, and a table of the notes it finds. Each change is saved at once.
+/// A database in a tab or a note: a bar of choices, and a table of the notes it finds. Each change is saved at once.
 final class DatabaseController: NSViewController, NSMenuItemValidation {
     var url: URL
     weak var host: DatabaseHost?
+    /// Where it is, if that is in a note.
+    weak var place: DatabasePlace?
+    /// Written in a note, rather than in a file. `url` is then the note.
+    var isBlock = false
     private(set) var database = Database()
     /// The view that shows, of those in the file.
     private(set) var chosen = 0
@@ -69,11 +73,27 @@ final class DatabaseController: NSViewController, NSMenuItemValidation {
     // MARK: The file
 
     func read() throws {
-        let data = try NoteIO.readData(url)
+        let data = try stored()
         database = try Self.database(data)
         (known, trouble) = (data, nil)
         chosen = min(chosen, database.views.count - 1)
     }
+
+    private func stored() throws -> Data { isBlock ? Data((place?.text ?? "").utf8) : try NoteIO.readData(url) }
+
+    /// Reads it for a note, which shows what is wrong if it can't be read.
+    func start(_ name: String?) {
+        do { try read() } catch { trouble = Self.cannot(error) }
+        choose(named: name)
+    }
+
+    func choose(named name: String?) {
+        if let name, let n = database.views.firstIndex(where: { $0.name.lowercased() == name.lowercased() }) { choose(view: n) }
+    }
+
+    /// It could never be read, so there is nothing to show.
+    var isUnread: Bool { known.isEmpty && trouble != nil }
+    private static func cannot(_ error: Error) -> String { "This can't be read as a database. \(error.localizedDescription)" }
 
     private static func database(_ data: Data) throws -> Database {
         guard let text = String(data: data, encoding: .utf8) else { throw NoteError.notText }
@@ -82,9 +102,9 @@ final class DatabaseController: NSViewController, NSMenuItemValidation {
 
     /// Returns false if the file has gone.
     func diskChanged() -> Bool {
-        guard Fingerprint(url) != nil else { return false }
-        guard (try? NoteIO.readData(url)) != known else { return true }
-        do { try read() } catch { trouble = "The file can't be read as it is now. \(error.localizedDescription)" }
+        guard isBlock || Fingerprint(url) != nil else { return false }
+        guard (try? stored()) != known else { return true }
+        do { try read() } catch { trouble = known.isEmpty ? Self.cannot(error) : "The file can't be read as it is now. \(error.localizedDescription)" }
         refresh(evenIfSame: true)
         return true
     }
@@ -92,19 +112,19 @@ final class DatabaseController: NSViewController, NSMenuItemValidation {
     /// Makes a change and saves it, keeping whatever another app has changed in the file since.
     func change(_ work: (inout Database) -> Void) {
         do {
-            if try NoteIO.readData(url) != known { try read() }
+            if try isUnread || stored() != known { try read() }
             let old = database
             var new = old
             work(&new)
             guard new != old else { return refresh(evenIfSame: true) }
             let data = Data(new.text.utf8)
-            try NoteIO.write(data, to: url)
+            if isBlock { place?.write(new.text) } else { try NoteIO.write(data, to: url) }
             (database, known, trouble) = (new, data, nil)
             chosen = min(chosen, new.views.count - 1)
             undo.registerUndo(withTarget: self) { $0.change { $0 = old } }
         } catch { host?.report(error, url.lastPathComponent) }
         refresh(evenIfSame: true)
-        host?.databaseChanged(url)
+        if !isBlock { host?.databaseChanged(url) }
     }
 
     func changeView(_ work: (inout DatabaseView) -> Void) {
@@ -152,8 +172,9 @@ final class DatabaseController: NSViewController, NSMenuItemValidation {
     /// Lays the table or the board out again, as it is now.
     func arrange() {
         guard let result else { return }
+        defer { place?.fit() }
         let holder = view.window?.firstResponder, hadKeyboard = holder === grid || holder === board
-        (grid.scroll.isHidden, board.scroll.isHidden) = (isBoard, !isBoard)
+        (grid.scroll.isHidden, board.scroll.isHidden) = (isBoard || isUnread, !isBoard || isUnread)
         if hadKeyboard, holder !== stop { view.window?.makeFirstResponder(stop) }
         fitted = grid.scroll.contentSize.width
         if isBoard { return arrangeBoard(result) }
@@ -167,6 +188,7 @@ final class DatabaseController: NSViewController, NSMenuItemValidation {
         board.scroll.frame = grid.scroll.frame
         if isBoard { board.fit() } else if grid.scroll.contentSize.width != fitted { arrange() } else { grid.fit() }
         placePanel()
+        place?.fit()
     }
 
     func fold(_ key: String) {

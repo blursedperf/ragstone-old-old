@@ -23,11 +23,13 @@ enum FileKind: Equatable {
     var isTitled: Bool { self == .note || self == .database }
 }
 
-/// A line that holds nothing but a link to a PDF, audio or video file:
-/// ![[Plan.pdf]], ![[Plan.pdf#page=3]] or ![Label](files/clip.mp4)
+/// A line that holds nothing but a link to a PDF, audio or video file, or a database:
+/// ![[Plan.pdf]], ![[Plan.pdf#page=3]], ![Label](files/clip.mp4) or ![[Cases.base#To review]]
 struct Embed: Equatable {
     var target: String
     var page: Int?
+    /// The view of a database.
+    var view: String?
     var kind: FileKind
 
     static func parse(_ line: ArraySlice<UInt16>) -> Embed? {
@@ -55,10 +57,15 @@ struct Embed: Equatable {
             page = Int(target[mark.upperBound...])
             target = String(target[..<mark.lowerBound])
         }
+        var view: String?
+        if let mark = target.range(of: ".base#", options: .caseInsensitive) {
+            view = String(target[mark.upperBound...]).trimmingCharacters(in: .whitespaces)
+            target = String(target[..<mark.upperBound].dropLast())
+        }
         target = target.trimmingCharacters(in: .whitespaces)
         guard !target.isEmpty, !target.contains("://"), !target.contains("\0"), !target.hasPrefix("/"),
-              let kind = FileKind(ext: (target as NSString).pathExtension), kind != .note, kind != .database else { return nil }
-        return Embed(target: target, page: page, kind: kind)
+              let kind = FileKind(ext: (target as NSString).pathExtension), kind != .note else { return nil }
+        return Embed(target: target, page: page, view: view, kind: kind)
     }
 
     /// The Markdown for a file, given its path from the notes folder.

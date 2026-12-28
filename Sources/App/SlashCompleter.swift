@@ -10,6 +10,9 @@ final class SlashCompleter {
     /// Puts in a template, in place of what was typed.
     var onTemplate: (String, NSRange) -> Void = { _, _ in }
     var templates: () -> [String] = { [] }
+    var databases: () -> [String] = { [] }
+    /// Puts in a database: one there is, or a new one written in the note.
+    var onDatabase: (String?) -> Void = { _ in }
     /// Only templates are listed, until the menu closes.
     var onlyTemplates = false
     private var isAccepting = false
@@ -42,7 +45,7 @@ final class SlashCompleter {
         guard typed.range.location != dismissed else { return }
         dismissed = nil
         let mine = SlashMenu.templates(templates())
-        matches = SlashMenu.matches(typed.text, in: onlyTemplates ? mine : SlashMenu.items() + mine)
+        matches = SlashMenu.matches(typed.text, in: onlyTemplates ? mine : SlashMenu.items() + mine + SlashMenu.databases(databases()))
         list.show(matches.map { .init(title: $0.name, symbol: $0.symbol, hint: $0.hint) }, at: typed.range)
     }
 
@@ -81,6 +84,8 @@ final class SlashCompleter {
         switch kind {
         case .table(let columns, let rows): textView.tables?.insert(MarkdownTable(columns: columns, rows: rows))
         case .file: NSApp.sendAction(#selector(MainWindowController.embedFile(_:)), to: nil, from: textView)
+        case .newDatabase(let isBlock): if isBlock { onDatabase(nil) } else { NSApp.sendAction(#selector(MainWindowController.embedNewDatabase(_:)), to: nil, from: textView) }
+        case .database(let path): onDatabase(path)
         case .property: textView.properties?.addProperty()
         default: textView.scrollRangeToVisible(textView.selectedRange())
         }

@@ -10,7 +10,7 @@ final class ContentController: NSViewController {
     let media = MediaPaneController()
     private(set) var planner: PlannerController?
     private(set) var database: DatabaseController?
-    weak var tabHost: TabHost?
+    weak var tabHost: TabHost? { didSet { editor.databases.host = tabHost } }
     private var mediaURL: URL?
     /// From the last session, and not read until its tab is first shown.
     private var waiting: TabItem?
@@ -19,6 +19,8 @@ final class ContentController: NSViewController {
 
     /// The file that is open, of any kind.
     var file: URL? { editor.note ?? pdf.url ?? mediaURL ?? database?.url ?? waiting?.file }
+    /// The one that fills the tab, or those in its note.
+    var databases: [DatabaseController] { database.map { [$0] } ?? editor.databases.items.map(\.database) }
     /// Nil if the tab is empty.
     var item: TabItem? { file.map(TabItem.file) ?? (planner != nil ? .planner : waiting) }
 
@@ -129,7 +131,7 @@ final class ContentController: NSViewController {
     }
 
     func save() -> Bool {
-        database?.finishTyping()
+        for database in databases { database.finishTyping() }
         return editor.save() && pdf.save()
     }
 
