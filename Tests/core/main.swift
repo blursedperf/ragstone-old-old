@@ -1,0 +1,119 @@
+import Foundation
+
+func kinds(_ s: String) -> [LineKind] { BlockParser.parse(Array(s.utf16)).map(\.shape.kind) }
+func shape(_ s: String) -> LineShape { BlockParser.parse(Array(s.utf16))[0].shape }
+/// The text that has a given style, joined with "|".
+func styled(_ s: String, _ style: InlineStyle) -> String {
+    let u = Array(s.utf16), st = InlineParser.styles(for: u)
+    var parts: [String] = [], run: [UInt16] = []
+    for i in u.indices {
+        if st[i].contains(style) { run.append(u[i]) } else if !run.isEmpty { parts.append(String(decoding: run, as: UTF16.self)); run = [] }
+    }
+    if !run.isEmpty { parts.append(String(decoding: run, as: UTF16.self)) }
+    return parts.joined(separator: "|")
+}
+func visible(_ s: String) -> String {
+    let u = Array(s.utf16), st = InlineParser.styles(for: u)
+    return String(decoding: u.indices.filter { !st[$0].contains(.syntax) }.map { u[$0] }, as: UTF16.self)
+}
+
+// Blocks
+check(kinds("") == [.blank], "empty")
+check(kinds("# A\n") == [.heading(1), .blank], "heading")
+check(kinds("#tag") == [.paragraph], "a tag is not a heading")
+check(kinds("####### x") == [.paragraph], "seven hashes")
+check(kinds("- a\n* b\n+ c\n1. d\n12) e") == [.bullet, .bullet, .bullet, .ordered, .ordered], "lists")
+check(kinds("- [ ] a\n- [x] b\n- [y] c") == [.task(done: false), .task(done: true), .bullet], "tasks")
+check(kinds("a\n---\n* * *") == [.paragraph, .rule, .rule], "rules")
+check(kinds("```swift\n# no\n```\n# yes") == [.fence, .code, .fence, .heading(1)], "fence")
+check(kinds("````\n```\n````") == [.fence, .code, .fence], "longer fence")
+check(kinds("> ```\n> a\nb") == [.fence, .code, .paragraph], "a fence ends with its quote")
+check(kinds("---\na: 1\n---\nb") == [.frontMatter, .frontMatter, .frontMatter, .paragraph], "front matter")
+check(kinds("---\na") == [.rule, .paragraph], "unclosed front matter")
+check(kinds("|a|b|\n|-|-|\n|1|2|\nx") == [.tableRow, .tableDelimiter, .tableRow, .paragraph], "table")
+check(kinds("a | b\n- | -\n1 | 2") == [.tableRow, .tableDelimiter, .tableRow], "table without outer pipes")
+check(kinds("a\r\n# b\r\n") == [.paragraph, .heading(1), .blank], "CRLF")
+let q = shape("> > ## Hi")
+check(q.quoteDepth == 2 && q.quoteLength == 4 && q.kind == .heading(2) && q.bodyStart == 7, "nested quote")
+check(shape("  - a").indentColumns == 2 && shape("\t- a").indentColumns == 4, "indent")
+
+// Inline
+check(styled("a **b** c", .bold) == "b" && visible("a **b** c") == "a b c", "bold")
+check(styled("*i* _j_", .italic) == "i|j", "italic")
+check(visible("***x***") == "x" && styled("***x***", .bold) == "x" && styled("***x***", .italic) == "x", "both")
+check(visible("**a *b* c**") == "a b c" && visible("*a **b** c*") == "a b c", "nested emphasis")
+check(visible("**a *b***") == "a b", "shared close")
+check(visible("snake_case_name 2 * 3 * 4") == "snake_case_name 2 * 3 * 4", "not emphasis")
+check(styled("`a*b*`", .code) == "a*b*" && styled("`a*b*`", .italic).isEmpty, "code is literal")
+check(visible("``a`b``") == "a`b", "double backticks")
+check(visible("~~s~~ ==h== \\*x\\*") == "s h *x*", "strike, highlight, escape")
+check(visible("[t](http://x.y/(z)) ![alt](p.png)") == "t alt", "link and image")
+check(visible("[[Note]] [[Note|label]] [a][b]") == "Note label a", "wiki and reference links")
+check(visible("[^1] [] [](x) [ab]") == "[^1] [] [](x) [ab]", "left alone")
+check(styled("see https://a.b/c. ok", .link) == "https://a.b/c", "bare URL")
+check(visible("<https://a.b>") == "https://a.b", "autolink")
+check(visible("**é😀**") == "é😀", "outside the BMP")
+
+// Random input must not crash, and line lengths must add up.
+var rng = SystemRandomNumberGenerator()
+let alphabet = Array("*_`[]()!<>#-~=|\\ \t\n\r>1.xh:😀".utf16)
+for _ in 0..<20_000 {
+    let u = (0..<Int.random(in: 0...60, using: &rng)).map { _ in alphabet.randomElement(using: &rng)! }
+    let lines = BlockParser.parse(u)
+    check(lines.reduce(0) { $0 + $1.shape.length } == u.count, "coverage")
+    for l in lines { check(l.shape.bodyStart <= l.shape.contentLength || l.shape.kind == .blank, "bounds \(l)") }
+    _ = InlineParser.styles(for: u)
+}
+
+// Hostile input must finish quickly.
+let clock = ContinuousClock()
+for pattern in ["*a ", "[", "`a``", "**a*", "[a](", "~~a", "![[", "\\", "> "] {
+    let line = Array(String(repeating: pattern, count: 9_999 / pattern.count).utf16)
+    let t = clock.measure { for _ in 0..<20 { _ = InlineParser.styles(for: line); _ = BlockParser.parse(line) } } / 20
+    check(t < .milliseconds(60), "\(pattern) took \(t) per line")
+}
+
+// Diff
+let a = BlockParser.parse(Array("a\nb\nc".utf16)), b = BlockParser.parse(Array("a\nbb\nc".utf16))
+check(LineDiff.common(a, b) == (1, 1), "diff")
+check(LineDiff.index(of: 2, in: a) == 1 && LineDiff.index(of: 5, in: a) == 2, "line index")
+
+// Files
+let fm = FileManager.default
+let dir = URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent(UUID().uuidString)
+try fm.createDirectory(at: dir.appendingPathComponent("Sub"), withIntermediateDirectories: true)
+func throwsError(_ e: NoteError, _ body: () throws -> Void) -> Bool {
+    do { try body(); return false } catch { return error as? NoteError == e }
+}
+let note = dir.appendingPathComponent("n10.md")
+let bytes = Data([0xEF, 0xBB, 0xBF]) + Data("é\r\nx\n".utf8)
+try bytes.write(to: note)
+chmod(note.path, 0o600)
+let back = try NoteIO.read(note)
+check(Data(back.text.utf8) == bytes, "BOM and CRLF survive a round trip")
+try NoteIO.write(Data("new".utf8), to: note)
+var st = stat()
+stat(note.path, &st)
+check(st.st_mode & 0o777 == 0o600, "saving keeps permissions")
+let link = dir.appendingPathComponent("link.md")
+try fm.createSymbolicLink(atPath: link.path, withDestinationPath: "/etc/hosts")
+check(throwsError(.notRegularFile) { _ = try NoteIO.read(link) }, "symbolic link refused")
+let pipe = dir.appendingPathComponent("pipe.md")
+mkfifo(pipe.path, 0o600)
+check(throwsError(.notRegularFile) { _ = try NoteIO.read(pipe) }, "pipe refused")
+let bad = dir.appendingPathComponent("bad.md")
+try Data([0xFF, 0xFE, 0x41]).write(to: bad)
+check(throwsError(.notText) { _ = try NoteIO.read(bad) }, "not UTF-8")
+try Data(count: NoteIO.maxBytes + 1).write(to: bad)
+check(throwsError(.tooLarge) { _ = try NoteIO.read(bad) }, "too large")
+check(throwsError(.missing) { _ = try NoteIO.read(dir.appendingPathComponent("none.md")) }, "missing")
+for name in ["", " ", ".x", "a/b", "../x", "a:b", "a\nb"] { check(throwsError(.badName) { _ = try NoteIO.validName(name) }, "name \(name)") }
+for f in ["n2.md", ".hidden.md", "image.png"] { try Data().write(to: dir.appendingPathComponent(f)) }
+let root = FileNode(url: dir, isFolder: true)
+check(root.children.map(\.name) == ["Sub", "bad.md", "n2.md", "n10.md"] || root.children.map(\.name) == ["Sub", "bad.md", "n2.md", "n10.md", "pipe.md"], "tree \(root.children.map(\.name))")
+let kept = root.children[0]
+check(!root.refresh(), "no change")
+try Data().write(to: dir.appendingPathComponent("z.md"))
+check(root.refresh() && root.children[0] === kept, "refresh keeps nodes")
+try fm.removeItem(at: dir)
+finish("core")

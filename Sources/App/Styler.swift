@@ -1,0 +1,206 @@
+import AppKit
+
+extension NSAttributedString.Key {
+    /// Characters that take no space and are not drawn.
+    static let mdHidden = NSAttributedString.Key("md.hidden")
+    /// As above, for the start of a line, or a whole line, where the line itself must remain.
+    static let mdCollapsed = NSAttributedString.Key("md.collapsed")
+    /// A String drawn in place of the character.
+    static let mdSubstitute = NSAttributedString.Key("md.substitute")
+    /// A Decoration drawn behind the line.
+    static let mdDecoration = NSAttributedString.Key("md.decoration")
+    /// Marks a check box that can be clicked.
+    static let mdCheckbox = NSAttributedString.Key("md.checkbox")
+}
+
+final class Decoration: NSObject {
+    let code: Bool, rule: Bool, quoteDepth: Int
+    init(code: Bool = false, rule: Bool = false, quoteDepth: Int = 0) {
+        self.code = code
+        self.rule = rule
+        self.quoteDepth = quoteDepth
+    }
+    override func isEqual(_ other: Any?) -> Bool {
+        guard let o = other as? Decoration else { return false }
+        return o.code == code && o.rule == rule && o.quoteDepth == quoteDepth
+    }
+    override var hash: Int { quoteDepth * 4 + (code ? 1 : 0) + (rule ? 2 : 0) }
+}
+
+/// Turns parsed lines into text attributes.
+final class Styler {
+    static let bodySize: CGFloat = 15
+    static let quoteStep: CGFloat = 18
+    private static let headingSizes: [CGFloat] = [28, 23, 19, 17, 15, 15]
+    private static let indentUnit: CGFloat = 8
+
+    private struct FontKey: Hashable { var size: CGFloat; var mono, bold, italic: Bool }
+    private var fonts: [FontKey: NSFont] = [:]
+    private let boxFont = NSFont(name: "Apple Symbols", size: 20) ?? .systemFont(ofSize: 18)
+
+    var baseAttributes: [NSAttributedString.Key: Any] {
+        [.font: font(Self.bodySize), .foregroundColor: NSColor.textColor, .paragraphStyle: paragraph()]
+    }
+
+    private func font(_ size: CGFloat, mono: Bool = false, bold: Bool = false, italic: Bool = false) -> NSFont {
+        let key = FontKey(size: size, mono: mono, bold: bold, italic: italic)
+        if let hit = fonts[key] { return hit }
+        var f = mono ? NSFont.monospacedSystemFont(ofSize: size, weight: bold ? .bold : .regular)
+                     : NSFont.systemFont(ofSize: size, weight: bold ? .bold : .regular)
+        if italic {
+            let d = f.fontDescriptor.withSymbolicTraits(f.fontDescriptor.symbolicTraits.union(.italic))
+            f = NSFont(descriptor: d, size: size) ?? f
+        }
+        fonts[key] = f
+        return f
+    }
+
+    private func paragraph(before: CGFloat = 0, after: CGFloat = 5, first: CGFloat = 0, head: CGFloat = 0) -> NSParagraphStyle {
+        let p = NSMutableParagraphStyle()
+        p.lineSpacing = 3
+        p.paragraphSpacingBefore = before
+        p.paragraphSpacing = after
+        p.firstLineHeadIndent = first
+        p.headIndent = head
+        p.defaultTabInterval = Self.indentUnit * 4
+        p.tabStops = []
+        return p
+    }
+
+    private func width(_ s: String, _ f: NSFont) -> CGFloat {
+        (s as NSString).size(withAttributes: [.font: f]).width
+    }
+
+    func apply(_ line: Line, text u: [UInt16], active: Bool, to storage: NSTextStorage) {
+        guard line.shape.length > 0 else { return }
+        let s = line.shape
+        func range(_ lo: Int, _ hi: Int) -> NSRange { NSRange(location: line.start + lo, length: hi - lo) }
+        // Null glyphs that begin a line are laid out at the end of the line above, which
+        // then costs this line its first-line indent. So those are collapsed instead.
+        var leading = 0
+        func syntax(_ lo: Int, _ hi: Int) {
+            guard hi > lo else { return }
+            if active {
+                storage.addAttribute(.foregroundColor, value: NSColor.tertiaryLabelColor, range: range(lo, hi))
+            } else if lo == leading {
+                storage.addAttribute(.mdCollapsed, value: true, range: range(lo, hi))
+                leading = hi
+            } else {
+                storage.addAttribute(.mdHidden, value: true, range: range(lo, hi))
+            }
+        }
+
+        var size = Self.bodySize
+        var bold = false, mono = false
+        var color = s.quoteDepth > 0 ? NSColor.secondaryLabelColor : NSColor.textColor
+        let quoteIndent = CGFloat(s.quoteDepth) * Self.quoteStep
+        var style = paragraph(after: s.quoteDepth > 0 ? 0 : 5, first: quoteIndent, head: quoteIndent)
+        var inline = true
+        var code = false
+
+        switch s.kind {
+        case .heading(let level):
+            size = Self.headingSizes[level - 1]
+            bold = true
+            if level == 6 { color = .secondaryLabelColor }
+            style = paragraph(before: line.start == 0 ? 0 : size * 0.3, after: 6, first: quoteIndent, head: quoteIndent)
+        case .bullet, .ordered, .task:
+            let marker = String(decoding: u[(line.start + s.markerStart)..<(line.start + s.bodyStart)], as: UTF16.self)
+            var w = width(marker, font(size))
+            if !active {
+                if s.kind == .bullet { w = width("• ", font(size)) }
+                if case .task = s.kind { w = width("☐", boxFont) + width(" ", font(size)) }
+            }
+            style = paragraph(after: 3, first: quoteIndent, head: quoteIndent + CGFloat(s.indentColumns) * Self.indentUnit + w)
+        case .code, .fence:
+            mono = true
+            inline = false
+            code = true
+            style = paragraph(after: 0, first: quoteIndent + 10, head: quoteIndent + 10)
+        case .frontMatter:
+            mono = true
+            inline = false
+            color = .secondaryLabelColor
+            style = paragraph(after: 0)
+        case .tableRow, .tableDelimiter:
+            mono = true
+            style = paragraph(after: 0, first: quoteIndent, head: quoteIndent)
+        case .rule:
+            inline = false
+        case .blank, .paragraph:
+            break
+        }
+
+        let textSize = mono ? size - 1.5 : size
+        storage.setAttributes([.font: font(textSize, mono: mono, bold: bold), .foregroundColor: color, .paragraphStyle: style],
+                              range: line.range)
+        let isRule = s.kind == .rule && !active
+        if code || isRule || s.quoteDepth > 0 {
+            storage.addAttribute(.mdDecoration, value: Decoration(code: code, rule: isRule, quoteDepth: s.quoteDepth), range: line.range)
+        }
+
+        syntax(0, s.quoteLength)
+
+        switch s.kind {
+        case .heading:
+            // A heading with no text yet keeps its marks, so that the line is not empty.
+            if s.bodyStart < s.contentLength { syntax(s.markerStart, s.bodyStart) }
+        case .rule, .fence:
+            if active {
+                storage.addAttribute(.foregroundColor, value: NSColor.tertiaryLabelColor, range: range(s.quoteLength, s.contentLength))
+            } else {
+                storage.addAttribute(.mdCollapsed, value: true, range: range(s.quoteLength, s.contentLength))
+            }
+        case .tableDelimiter:
+            storage.addAttribute(.foregroundColor, value: NSColor.tertiaryLabelColor, range: range(s.quoteLength, s.contentLength))
+            inline = false
+        case .bullet, .ordered, .task:
+            // Widen the indent so that nested lists are easy to see. Tabs are already wide.
+            let gap = Self.indentUnit - width(" ", font(size))
+            for i in s.quoteLength..<s.markerStart where u[line.start + i] == 32 {
+                storage.addAttribute(.kern, value: gap, range: range(i, i + 1))
+            }
+            let m = s.markerStart
+            storage.addAttribute(.foregroundColor, value: active ? NSColor.tertiaryLabelColor : .secondaryLabelColor, range: range(m, s.bodyStart))
+            if !active, s.kind == .bullet {
+                storage.addAttribute(.mdSubstitute, value: "•", range: range(m, m + 1))
+            }
+            if !active, case .task(let done) = s.kind {
+                syntax(m, m + 3)
+                storage.addAttributes([.mdSubstitute: done ? "☑" : "☐", .mdCheckbox: true, .font: boxFont,
+                                       .baselineOffset: -1.5,
+                                       .foregroundColor: done ? NSColor.secondaryLabelColor : NSColor.controlAccentColor],
+                                      range: range(m + 3, m + 4))
+                syntax(m + 4, m + 5)
+            }
+        default:
+            break
+        }
+
+        guard inline, s.bodyStart < s.contentLength else { return }
+        let styles = InlineParser.styles(for: Array(u[(line.start + s.bodyStart)..<(line.start + s.contentLength)]))
+        let done = s.kind == .task(done: true)
+        var i = 0
+        while i < styles.count {
+            var j = i + 1
+            while j < styles.count, styles[j] == styles[i] { j += 1 }
+            let r = styles[i]
+            let lo = s.bodyStart + i, hi = s.bodyStart + j
+            if !r.isEmpty || done {
+                var a: [NSAttributedString.Key: Any] = [:]
+                let isMono = mono || r.contains(.code)
+                a[.font] = font(r.contains(.code) && !mono ? size - 1.5 : textSize, mono: isMono,
+                                bold: bold || r.contains(.bold), italic: r.contains(.italic) || r.contains(.image))
+                if done { a[.foregroundColor] = NSColor.secondaryLabelColor }
+                if r.contains(.link) { a[.foregroundColor] = NSColor.linkColor }
+                if r.contains(.image) { a[.foregroundColor] = NSColor.secondaryLabelColor }
+                if r.contains(.strike) || done { a[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
+                if r.contains(.code) { a[.backgroundColor] = NSColor.quaternarySystemFill }
+                if r.contains(.highlight) { a[.backgroundColor] = NSColor.systemYellow.withAlphaComponent(0.35) }
+                storage.addAttributes(a, range: range(lo, hi))
+                if r.contains(.syntax) { syntax(lo, hi) }
+            }
+            i = j
+        }
+    }
+}
