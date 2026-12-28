@@ -2,25 +2,29 @@ import AppKit
 
 /// The Drawbridge: a tray that comes down from the top of the window, to find a note, run a command
 /// or make something from the keyboard. Escape goes back to the note, with the caret as it was.
-final class DrawbridgeController: NSObject, NSWindowDelegate, NSTextFieldDelegate, NSTableViewDataSource, NSTableViewDelegate {
-    private enum Row { case header(String), result(DrawbridgeResult) }
+final class DrawbridgeController: NSObject, NSWindowDelegate, NSTextFieldDelegate {
+    enum Row { case header(String), result(DrawbridgeResult) }
 
     /// What there is to search now.
     var search: () -> DrawbridgeSearch? = { nil }
     var onPerform: (DrawbridgeResult.Action) -> Void = { _ in }
     /// Puts text in the note. Returns false if there is no note to put it in.
     var onInsert: (String) -> Bool = { _ in false }
+    /// Changes the note's outline at a line. Returns the heading's new line, or nil if it can't be done.
+    var onOutline: (Outline.Change, Int) -> Int? = { _, _ in nil }
     var onClose: () -> Void = {}
 
     let view = DrawbridgeView()
     private lazy var panel = makePanel()
     private let editor = PrivateTextView.forFields()
     private weak var parent: NSWindow?
-    private var rows: [Row] = []
-    /// A list opened from a result, in place of the search.
-    private var tag: String?
+    private(set) var rows: [Row] = []
+    private var list: DrawbridgeList?
     /// The group being shown whole.
     private var only: String?
+    private(set) var slab = Slab(rawValue: Session.defaults.string(forKey: "slab") ?? "") ?? .coffer
+    /// Folders open on the Coffer slab, by path.
+    private var openFolders: Set<String> = []
 
     var isOpen: Bool { parent != nil }
 
@@ -33,6 +37,12 @@ final class DrawbridgeController: NSObject, NSWindowDelegate, NSTextFieldDelegat
         panel.animationBehavior = .none
         panel.contentView = view
         panel.delegate = self
+        panel.onNumber = { [weak self] n in
+            guard let self, Slab.allCases.indices.contains(n - 1) else { return false }
+            self.show(Slab.allCases[n - 1])
+            return true
+        }
+        view.tabs.onChoose = { [weak self] in self?.show($0) }
         panel.setAccessibilityLabel("Drawbridge")
         view.field.delegate = self
         view.table.dataSource = self
@@ -87,7 +97,7 @@ final class DrawbridgeController: NSObject, NSWindowDelegate, NSTextFieldDelegat
         if isOpen { show() }
     }
 
-    // MARK: Results
+    // MARK: What is shown
 
     func type(_ text: String) {
         view.field.stringValue = text
@@ -97,33 +107,42 @@ final class DrawbridgeController: NSObject, NSWindowDelegate, NSTextFieldDelegat
     func controlTextDidChange(_ notification: Notification) { typed() }
 
     private func typed() {
-        tag = nil
+        list = nil
         only = nil
         show()
     }
 
+    func show(_ slab: Slab) {
+        self.slab = slab
+        Session.defaults.set(slab.rawValue, forKey: "slab")
+        type("")
+    }
+
+    /// Whether a slab is showing, and not results.
+    private var isOnSlab: Bool { list == nil && view.field.stringValue.isEmpty }
+
     /// The notes changed while the Drawbridge was open.
     func refresh() {
-        guard isOpen else { return }
-        show(keeping: view.table.selectedRow)
+        if isOpen { show(keeping: view.table.selectedRow) }
     }
 
     private func show(keeping row: Int? = nil) {
         guard let search = search() else { return }
         let text = view.field.stringValue
-        let (mode, _) = DrawbridgeMode.parse(text)
-        let groups = tag.map { [search.notes(tagged: $0)] } ?? search.groups(for: text, only: only)
+        let groups = list.map { [search.group($0)] } ?? (isOnSlab ? search.groups(on: slab, open: openFolders) : search.groups(for: text, only: only))
         rows = groups.flatMap { group -> [Row] in
-            var rows: [Row] = [.header(group.title)] + group.results.map(Row.result)
-            if group.total > group.results.count, only == nil, tag == nil {
-                rows.append(.result(DrawbridgeResult(title: "Show all \(group.total)", icon: "chevron.down", action: .showAll(group.title))))
+            var rows = (group.title.isEmpty ? [] : [Row.header(group.title)]) + group.results.map(Row.result)
+            if let total = group.total, total > group.results.count, only == nil {
+                rows.append(.result(DrawbridgeResult(title: "Show all \(total)", icon: "chevron.down", action: .showAll(group.title))))
             }
             return rows
         }
-        let isBlank = mode == .all && text.isEmpty
-        view.show(mode: mode.title, empty: !rows.isEmpty ? nil : isBlank ? "Notes you open will be listed here." : "Nothing found")
+        let empty = !rows.isEmpty ? nil : isOnSlab ? "Open a note to see its outline." : "Nothing found"
+        view.show(mode: DrawbridgeMode.parse(text).0.title, slab: isOnSlab ? slab : nil, empty: empty)
         view.table.reloadData()
-        select(row.map { min($0, rows.count - 1) } ?? 0, step: 1)
+        // On a slab, nothing is chosen until the down arrow goes into it.
+        let row = row ?? (isOnSlab ? -1 : 0)
+        if row >= 0 { select(min(row, rows.count - 1), step: 1) } else { leaveList() }
     }
 
     /// The titles in the list, for the tests.
@@ -131,8 +150,10 @@ final class DrawbridgeController: NSObject, NSWindowDelegate, NSTextFieldDelegat
         rows.map { switch $0 { case .header(let title): "[\(title)]"; case .result(let result): result.title } }
     }
 
-    var selected: DrawbridgeResult? {
-        guard rows.indices.contains(view.table.selectedRow), case .result(let result) = rows[view.table.selectedRow] else { return nil }
+    var selected: DrawbridgeResult? { result(at: view.table.selectedRow) }
+
+    private func result(at row: Int) -> DrawbridgeResult? {
+        guard rows.indices.contains(row), case .result(let result) = rows[row] else { return nil }
         return result
     }
 
@@ -140,15 +161,25 @@ final class DrawbridgeController: NSObject, NSWindowDelegate, NSTextFieldDelegat
     private func select(_ row: Int, step: Int) {
         var row = row
         while rows.indices.contains(row), case .header = rows[row] { row += step }
-        guard rows.indices.contains(row) else { return }
+        guard rows.indices.contains(row) else {
+            // Up from the first row goes back to the search box.
+            if isOnSlab, step < 0 { leaveList() }
+            return
+        }
         view.table.selectRowIndexes([row], byExtendingSelection: false)
         // Keep the name of the first group in view.
         view.table.scrollRowToVisible(row == 1 ? 0 : row)
     }
 
+    private func leaveList() {
+        view.table.deselectAll(nil)
+        if !rows.isEmpty { view.table.scrollRowToVisible(0) }
+    }
+
     // MARK: Keys and clicks
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy command: Selector) -> Bool {
+        if isOnSlab, slabKey(command) { return true }
         switch command {
         case #selector(NSResponder.moveDown(_:)): select(view.table.selectedRow + 1, step: 1)
         case #selector(NSResponder.moveUp(_:)): select(view.table.selectedRow - 1, step: -1)
@@ -164,9 +195,57 @@ final class DrawbridgeController: NSObject, NSWindowDelegate, NSTextFieldDelegat
         return true
     }
 
+    /// Left and right, which are free because nothing is typed, and Option with the arrows.
+    private func slabKey(_ command: Selector) -> Bool {
+        switch command {
+        case #selector(NSResponder.moveLeft(_:)): if selected == nil { step(-1) } else { closeFolder() }
+        case #selector(NSResponder.moveRight(_:)): if selected == nil { step(1) } else { openFolder() }
+        case #selector(NSResponder.moveWordLeft(_:)): change(.promote)
+        case #selector(NSResponder.moveWordRight(_:)): change(.demote)
+        case #selector(NSResponder.moveToBeginningOfParagraph(_:)): change(.moveUp)
+        case #selector(NSResponder.moveToEndOfParagraph(_:)): change(.moveDown)
+        // Option-Up and Option-Down send these first.
+        case #selector(NSResponder.moveBackward(_:)), #selector(NSResponder.moveForward(_:)): break
+        default: return false
+        }
+        return true
+    }
+
+    private func step(_ offset: Int) {
+        let all = Slab.allCases
+        show(all[(all.firstIndex(of: slab)! + offset + all.count) % all.count])
+    }
+
+    private func openFolder() {
+        guard let result = selected, let isOpen = result.isOpen, case .fold(let path) = result.action else { return }
+        if isOpen { select(view.table.selectedRow + 1, step: 1) } else { fold(path) }
+    }
+
+    /// Closes a folder, or goes from something in a folder to the folder.
+    private func closeFolder() {
+        guard let result = selected else { return }
+        if result.isOpen == true, case .fold(let path) = result.action { return fold(path) }
+        let above = (0..<view.table.selectedRow).last { self.result(at: $0).map { $0.isOpen != nil && $0.indent < result.indent } == true }
+        if let above, slab == .coffer { select(above, step: 1) }
+    }
+
+    private func fold(_ path: String) {
+        openFolders.formSymmetricDifference([path])
+        show(keeping: view.table.selectedRow)
+    }
+
+    /// Moves a section or changes its level, and stays on its heading.
+    private func change(_ change: Outline.Change) {
+        guard slab == .outline, case .open(_, let line?) = selected?.action else { return }
+        guard let now = onOutline(change, line) else { return NSSound.beep() }
+        show(keeping: view.table.selectedRow)
+        let row = rows.firstIndex { if case .result(let r) = $0, case .open(_, now) = r.action { true } else { false } }
+        if let row { select(row, step: 1) }
+    }
+
     /// One step back: out of a list, then an empty search box, then the note.
     func back() {
-        if tag != nil || only != nil { typed() } else if view.field.stringValue.isEmpty { close() } else { type("") }
+        if list != nil || only != nil { typed() } else if isOnSlab, selected != nil { leaveList() } else if isOnSlab { close() } else { type("") }
     }
 
     @objc private func clicked() {
@@ -187,33 +266,16 @@ final class DrawbridgeController: NSObject, NSWindowDelegate, NSTextFieldDelegat
         case .type(let text):
             type(text)
             view.field.currentEditor()?.selectedRange = NSRange(location: text.utf16.count, length: 0)
-        case .showTag(let name):
-            tag = name
-            show()
+        case .show(let list):
+            self.list = list
+            show(keeping: 0)
         case .showAll(let group):
             only = group
             show()
+        case .fold(let path): fold(path)
         default:
             close()
             onPerform(result.action)
         }
-    }
-
-    // MARK: List
-
-    func numberOfRows(in tableView: NSTableView) -> Int { rows.count }
-
-    func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat {
-        switch rows[row] { case .header: DrawbridgeHeaderView.height; case .result(let result): DrawbridgeRowView.height(result) }
-    }
-
-    func tableView(_ tableView: NSTableView, viewFor column: NSTableColumn?, row: Int) -> NSView? {
-        switch rows[row] { case .header(let title): DrawbridgeHeaderView(title); case .result(let result): DrawbridgeRowView(result) }
-    }
-
-    func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? { DrawbridgeRowBackground() }
-
-    func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool {
-        if case .header = rows[row] { false } else { true }
     }
 }

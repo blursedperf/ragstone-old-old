@@ -6,7 +6,9 @@ struct DrawbridgeResult {
         /// By path from the notes folder.
         case open(String, line: Int?)
         case showFolder(String)
-        case showTag(String)
+        case show(DrawbridgeList)
+        /// Opens or closes a folder.
+        case fold(String)
         case create(String)
         case run(Command)
         case useTheme(String)
@@ -29,13 +31,22 @@ struct DrawbridgeResult {
     var action: Action
     /// What Shift-Return puts in the note.
     var insert: String?
+    var indent = 0
+    /// For a folder.
+    var isOpen: Bool?
+    /// The file in the tab that is showing.
+    var isCurrent = false
 }
 
+/// A list opened from a result, in its place. Escape goes back.
+enum DrawbridgeList: Equatable { case tag(String), linksTo(String), linksFrom(String) }
+
 struct DrawbridgeGroup {
+    /// Empty if the group needs no name.
     var title: String
     var results: [DrawbridgeResult]
-    /// How many there are, when not all are shown.
-    var total: Int
+    /// How many there are, if not all are shown.
+    var total: Int?
 }
 
 /// The character that picks what to search.

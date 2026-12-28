@@ -8,7 +8,7 @@ final class DrawbridgeRowView: NSTableCellView {
         super.init(frame: .zero)
         let theme = Theme.current
         let icon = NSImageView(image: NSImage(systemSymbolName: result.icon, accessibilityDescription: nil) ?? NSImage())
-        icon.contentTintColor = theme.color(.secondary)
+        icon.contentTintColor = theme.color(result.isCurrent ? .accent : .secondary)
         icon.symbolConfiguration = .init(pointSize: 13, weight: .regular)
         let title = NSTextField(labelWithString: result.title)
         title.font = .systemFont(ofSize: 13)
@@ -40,7 +40,7 @@ final class DrawbridgeRowView: NSTableCellView {
         text.setClippingResistancePriority(.defaultLow, for: .horizontal)
         keys.setContentCompressionResistancePriority(.required, for: .horizontal)
         NSLayoutConstraint.activate([
-            icon.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14),
+            icon.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14 + CGFloat(result.indent) * 18),
             icon.centerYAnchor.constraint(equalTo: centerYAnchor),
             icon.widthAnchor.constraint(equalToConstant: 20),
             text.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: 8),
@@ -49,6 +49,7 @@ final class DrawbridgeRowView: NSTableCellView {
             keys.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
             keys.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
+        if let isOpen = result.isOpen { setAccessibilityExpanded(isOpen) }
         setAccessibilityLabel([result.title, result.detail, result.excerpt?.text ?? "", result.keys].filter { !$0.isEmpty }.joined(separator: ", "))
     }
 

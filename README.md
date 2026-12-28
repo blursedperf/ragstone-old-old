@@ -30,6 +30,11 @@ Words match from their start, `"a phrase"` matches exactly, `-word` leaves notes
 Start with `>` for commands, `+` for a new note, `#` for tags and folders, `/` for headings in this note, or `?` for
 every shortcut. ↩ opens, ⇧↩ inserts a link in your note, and ⎋ goes back.
 
+With nothing typed it shows a **slab**: **Coffer** has your pinned notes, recent ones and every file, and **Outline** has
+this note's headings and its links in both directions. ← and → change slabs, and ↓ goes into the list, where ← and →
+close and open folders. On the Outline, ⌥↑ and ⌥↓ move a whole section, and ⌥← and ⌥→ change its level.
+**File > Pin or Unpin in Coffer** pins the open file.
+
 To put likely notes first, Ragstone remembers how often and when you opened each note in the current folder. It keeps only
 file names and counts, in its own sandbox folder.
 

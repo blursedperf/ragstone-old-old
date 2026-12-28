@@ -142,6 +142,15 @@ final class EditorController: NSViewController, NSTextViewDelegate {
         textView.scroll(NSPoint(x: 0, y: max(0, line.minY + textView.textContainerOrigin.y - 12)))
     }
 
+    /// Moves a section or changes its level. Returns the line its heading is on afterwards.
+    func changeOutline(_ change: Outline.Change, line: Int) -> Int? {
+        guard let edit = Outline(Array(textView.string.utf16)).edit(change, line: line) else { return nil }
+        textView.breakUndoCoalescing()
+        textView.replace(edit.range, with: edit.text)
+        show(line: edit.line)
+        return edit.line
+    }
+
     /// Updates links after a file they lead to has moved. Returns how many could not be updated.
     func updateLinks(_ rewriter: LinkRewriter, path: String) -> Int {
         let (edits, failed) = rewriter.edits(for: Array(textView.string.utf16), note: path)

@@ -19,9 +19,9 @@ func testDrawbridge() throws {
     caret2(view, "Jobs")
     let place = view.selectedRange()
 
-    // Opening: the last notes, but not this one
+    // Opening
     main.toggleDrawbridge(nil)
-    check(drawbridge.isOpen && drawbridge.titles == ["[Recent]", "Tools"], "recent: \(drawbridge.titles)")
+    check(drawbridge.isOpen && drawbridge.selected == nil && drawbridge.titles.contains("Recent"), "opens on the Coffer: \(drawbridge.titles)")
     check(window.firstResponder === view && view.selectedRange() == place, "the caret stays in the note")
     let panel = field.window!
     check(panel.frame.maxY == window.convertToScreen(window.contentLayoutRect).maxY && abs(panel.frame.midX - window.frame.midX) <= 1, "under the title bar, in the middle")

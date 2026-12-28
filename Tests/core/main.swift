@@ -103,6 +103,7 @@ try testRewriting()
 testFacts()
 testSearch()
 testDrawbridgeParts()
+testOutline()
 try testIndexer()
 testShortcuts()
 

@@ -13,7 +13,7 @@ extension MainWindowController {
             guard let self, let indexer = self.indexer, let finder = self.tabs.finder else { return nil }
             excerpts.root = finder.root
             let editor = self.editor
-            return DrawbridgeSearch(index: indexer.index, usage: self.usage, shortcuts: .shared,
+            return DrawbridgeSearch(root: finder.root, index: indexer.index, usage: self.usage, pins: self.pins, shortcuts: .shared,
                                commands: { [weak self] in self?.availableCommands() ?? [] },
                                current: self.content.file.map(self.path),
                                headings: { editor.note == nil ? [] : NoteFacts(Array(editor.textView.string.utf16)).headings },
@@ -21,6 +21,10 @@ extension MainWindowController {
         }
         drawbridge.onClose = { excerpts.forget() }
         drawbridge.onPerform = { [weak self] in self?.perform($0) }
+        drawbridge.onOutline = { [weak self] change, line in
+            guard let self, self.editor.note != nil else { return nil }
+            return self.editor.changeOutline(change, line: line)
+        }
         drawbridge.onInsert = { [weak self] text in
             guard let self, self.editor.note != nil else { return false }
             let view = self.editor.textView
@@ -28,6 +32,10 @@ extension MainWindowController {
             self.content.focus()
             return true
         }
+    }
+
+    @objc func togglePin(_ sender: Any?) {
+        if let file = content.file { pins.toggle(path(file)) }
     }
 
     private func path(_ url: URL) -> String { String(url.path.dropFirst((tabs.finder?.root.path.count ?? 0) + 1)) }
@@ -56,7 +64,7 @@ extension MainWindowController {
             usage.record(.command, command.id)
             run(command)
         case .useTheme(let name): ThemeStore.shared.choose(name)
-        case .showTag, .showAll, .type, .none: break // The Drawbridge does these itself.
+        case .show, .showAll, .fold, .type, .none: break // The Drawbridge does these itself.
         }
     }
 

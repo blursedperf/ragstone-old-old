@@ -3,6 +3,14 @@ import AppKit
 /// Takes the keyboard while leaving the note's caret where it is.
 final class DrawbridgePanel: NSPanel {
     override var canBecomeKey: Bool { true }
+    /// Command with a number, which would otherwise choose a tab. Returns false to leave it alone.
+    var onNumber: (Int) -> Bool = { _ in false }
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if event.type == .keyDown, event.modifierFlags.intersection([.command, .shift, .option, .control]) == .command,
+           let n = event.charactersIgnoringModifiers.flatMap(Int.init), onNumber(n) { return true }
+        return super.performKeyEquivalent(with: event)
+    }
 }
 
 /// The keyboard stays in the search box, so clicking the list must not take it.
@@ -14,6 +22,7 @@ final class DrawbridgeTable: NSTableView {
 final class DrawbridgeView: NSView {
     let field = NSTextField()
     let table = DrawbridgeTable()
+    let tabs = SlabTabs()
     private let mode = NSTextField(labelWithString: "")
     private let empty = NSTextField(labelWithString: "")
     private let hints = NSTextField(labelWithString: "")
@@ -29,7 +38,7 @@ final class DrawbridgeView: NSView {
         field.drawsBackground = false
         field.focusRingType = .none
         field.font = .systemFont(ofSize: 18)
-        field.placeholderString = "Search notes and commands"
+        field.placeholderString = "Search, or type > + # / ?"
         field.cell?.usesSingleLineMode = true
         field.cell?.isScrollable = true
         field.setAccessibilityLabel("Search the Drawbridge")
@@ -39,7 +48,6 @@ final class DrawbridgeView: NSView {
         hints.font = .systemFont(ofSize: 11)
         hints.lineBreakMode = .byTruncatingTail
         hints.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        hints.stringValue = "> commands    + new note    # tags    / headings here    ? shortcuts"
         line.boxType = .custom
         line.borderWidth = 0
 
@@ -53,7 +61,7 @@ final class DrawbridgeView: NSView {
         scroll.documentView = table
         scroll.hasVerticalScroller = true
         scroll.drawsBackground = false
-        for v in [mode, field, line, scroll, empty, hints] {
+        for v in [mode, field, tabs, line, scroll, empty, hints] {
             v.translatesAutoresizingMaskIntoConstraints = false
             addSubview(v)
         }
@@ -63,7 +71,9 @@ final class DrawbridgeView: NSView {
             field.leadingAnchor.constraint(equalTo: mode.trailingAnchor, constant: 10),
             field.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
             field.topAnchor.constraint(equalTo: topAnchor, constant: 14),
-            line.topAnchor.constraint(equalTo: field.bottomAnchor, constant: 12),
+            tabs.topAnchor.constraint(equalTo: field.bottomAnchor, constant: 10),
+            tabs.leadingAnchor.constraint(equalTo: leadingAnchor),
+            line.topAnchor.constraint(equalTo: tabs.bottomAnchor, constant: 8),
             line.leadingAnchor.constraint(equalTo: leadingAnchor),
             line.trailingAnchor.constraint(equalTo: trailingAnchor),
             line.heightAnchor.constraint(equalToConstant: 1),
@@ -81,8 +91,11 @@ final class DrawbridgeView: NSView {
 
     required init?(coder: NSCoder) { nil }
 
-    func show(mode title: String, empty message: String?) {
+    /// `slab` is nil while there are search results.
+    func show(mode title: String, slab: Slab?, empty message: String?) {
         mode.stringValue = title
+        tabs.show(slab)
+        hints.stringValue = slab?.hints ?? "> commands    + new note    # tags    / headings here    ? shortcuts"
         empty.stringValue = message ?? ""
     }
 

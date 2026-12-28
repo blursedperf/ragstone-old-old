@@ -3,10 +3,12 @@ import AppKit
 /// Works out what the Drawbridge shows for what has been typed.
 struct DrawbridgeSearch {
     private static let perGroup = 6
-    private static let mostInGroup = 200
+    static let mostInGroup = 200
 
+    let root: URL
     let index: NoteIndex
     let usage: Usage
+    let pins: Pins
     let shortcuts: ShortcutStore
     /// The commands that would do something now.
     let commands: () -> [Command]
@@ -19,7 +21,7 @@ struct DrawbridgeSearch {
     func groups(for typed: String, only: String? = nil) -> [DrawbridgeGroup] {
         let (mode, text) = DrawbridgeMode.parse(typed)
         let found: [(String, [DrawbridgeResult])] = switch mode {
-        case .all: text.isEmpty ? [("Recent", recent())] : everything(text)
+        case .all: text.isEmpty ? [] : everything(text)
         case .commands: commandGroups(text)
         case .newNote: [("New note", newNote(text))]
         case .tags: [("Tags", tags(text)), ("Folders", folders(text))]
@@ -40,7 +42,7 @@ struct DrawbridgeSearch {
 
     // MARK: Notes and files
 
-    private func note(_ path: String, line: Int? = nil) -> DrawbridgeResult {
+    func note(_ path: String, line: Int? = nil) -> DrawbridgeResult {
         let isNote = index.notes[path] != nil
         let kind = FileKind(ext: (path as NSString).pathExtension)
         let title = isNote ? index.notes[path]!.title : FolderMap.name(path)
@@ -48,7 +50,7 @@ struct DrawbridgeSearch {
                            insert: index.linkName(to: path, from: current ?? "").map { "[[\($0)]]" })
     }
 
-    private func recent() -> [DrawbridgeResult] {
+    func recent() -> [DrawbridgeResult] {
         let known = Set(index.paths)
         return usage.recent(.note).filter { known.contains($0) && $0 != current }.map { note($0) }
     }
@@ -106,7 +108,7 @@ struct DrawbridgeSearch {
 
     // MARK: Headings, tags and folders
 
-    private func headingLink(_ path: String, _ heading: String) -> String? {
+    func headingLink(_ path: String, _ heading: String) -> String? {
         guard !heading.contains(where: { "[]|#^".contains($0) }) else { return nil }
         if path == current { return "[[#\(heading)]]" }
         return index.linkName(to: path, from: current ?? "").map { "[[\($0)#\(heading)]]" }
@@ -123,20 +125,24 @@ struct DrawbridgeSearch {
 
     private func tags(_ text: String) -> [DrawbridgeResult] {
         let all = index.tags().map { tag in
-            (tag.name, DrawbridgeResult(title: "#" + tag.name, detail: Self.count(tag.count), icon: "tag", action: .showTag(tag.name), insert: "#" + tag.name))
+            (tag.name, DrawbridgeResult(title: "#" + tag.name, detail: Self.count(tag.count), icon: "tag", action: .show(.tag(tag.name)), insert: "#" + tag.name))
         }
         if text.isEmpty { return all.map(\.1) }
         return Self.best(all.compactMap { name, result in WordMatch.score(text, name).map { ($0, result) } })
     }
 
-    private func folders(_ text: String) -> [DrawbridgeResult] {
+    /// How many files are in each folder and those inside it.
+    func folderCounts() -> [String: Int] {
         var counts: [String: Int] = [:]
         for path in index.paths {
             var folder = FolderMap.folder(path)
-            counts[folder, default: 0] += 1
-            while !folder.isEmpty { folder = FolderMap.folder(folder); counts[folder, default: 0] += 0 }
+            while !folder.isEmpty { counts[folder, default: 0] += 1; folder = FolderMap.folder(folder) }
         }
-        counts[""] = nil
+        return counts
+    }
+
+    private func folders(_ text: String) -> [DrawbridgeResult] {
+        let counts = folderCounts()
         let all = counts.keys.sorted { $0.localizedStandardCompare($1) == .orderedAscending }.map { path in
             (path, DrawbridgeResult(title: FolderMap.name(path), detail: [FolderMap.folder(path), Self.count(counts[path]!, "file")].filter { !$0.isEmpty }.joined(separator: " · "),
                                icon: "folder", action: .showFolder(path)))
@@ -145,12 +151,7 @@ struct DrawbridgeSearch {
         return Self.best(all.compactMap { path, result in WordMatch.score(text, anyOf: [FolderMap.name(path), path]).map { ($0, result) } })
     }
 
-    func notes(tagged tag: String) -> DrawbridgeGroup {
-        let results = index.notes(tagged: tag).map { note($0) }.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
-        return DrawbridgeGroup(title: "Notes tagged #\(tag)", results: results, total: results.count)
-    }
-
-    private static func count(_ n: Int, _ what: String = "note") -> String { "\(n) \(what)\(n == 1 ? "" : "s")" }
+    static func count(_ n: Int, _ what: String = "note") -> String { "\(n) \(what)\(n == 1 ? "" : "s")" }
 
     // MARK: Commands
 
@@ -181,7 +182,7 @@ struct DrawbridgeSearch {
     }
 
     private func shortcutGroups(_ text: String) -> [(String, [DrawbridgeResult])] {
-        let keys = [("↑ ↓", "Move through the results"), ("↩", "Open, or do it"), ("⇧↩", "Insert as a link in your note"), ("⎋", "Go back a step, or close")]
+        let keys = [("↑ ↓", "Move through the results"), ("↩", "Open, or do it"), ("⇧↩", "Insert as a link in your note"), ("← →", "Other slabs, or close and open a folder"), ("⌘1 ⌘2", "Go to a slab"), ("⎋", "Go back a step, or close")]
             .map { DrawbridgeResult(title: $0.1, icon: "keyboard", keys: $0.0, action: .none) }
         let prefixes = DrawbridgeMode.allCases.filter { $0 != .all && $0 != .shortcuts }.map { DrawbridgeResult(title: $0.title, icon: "keyboard", keys: $0.rawValue, action: .type($0.rawValue)) }
         let menus = CommandList.menus.map { menu in

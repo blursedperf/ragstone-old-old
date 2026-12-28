@@ -8,6 +8,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     var editor: EditorController { content.editor }
     let drawbridge = DrawbridgeController()
     let usage = Usage(Session.defaults)
+    let pins = Pins(Session.defaults)
     private let split = NSSplitViewController()
     private var folder: URL?
     private var watcher: FolderWatcher?
@@ -86,6 +87,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         let indexer = Indexer(root: url)
         self.indexer = indexer
         usage.use(folder: url.path)
+        pins.use(folder: url.path)
         indexer.onChange = { [weak self] in self?.drawbridge.refresh() }
         indexer.refresh()
         watcher = FolderWatcher(url) { [weak self] in
@@ -138,7 +140,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         tabs.moved(old, to: new)
         if let folder {
             let path = { (url: URL) in String(url.path.dropFirst(folder.path.count + 1)) }
-            usage.apply(Move(old: path(old), new: path(new)))
+            let move = Move(old: path(old), new: path(new))
+            usage.apply(move)
+            pins.apply(move)
         }
         updateLinks(from: old, to: new)
     }
@@ -175,7 +179,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         switch item.action {
         case #selector(newNote(_:)), #selector(newFolder(_:)), #selector(newTab(_:)), #selector(toggleDrawbridge(_:)): folder != nil
         case #selector(nextTab(_:)), #selector(previousTab(_:)): tabs.tabs.count > 1
-        case #selector(saveNote(_:)): content.file != nil
+        case #selector(saveNote(_:)), #selector(togglePin(_:)): content.file != nil
         case #selector(embedFile(_:)): editor.note != nil
         default: true
         }

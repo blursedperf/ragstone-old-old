@@ -40,6 +40,10 @@ try Data(sample.utf8).write(to: plan)
 try Data("# Tools\n".utf8).write(to: notes.appendingPathComponent("Projects/Tools.md"))
 try Data("x".utf8).write(to: notes.appendingPathComponent("Projects/Garden/Beds.md"))
 
+// Settings of its own, empty at the start, so that no run or part can affect another.
+UserDefaults.standard.removePersistentDomain(forName: "ragstone-ui-" + part)
+Session.defaults = UserDefaults(suiteName: "ragstone-ui-" + part)!
+
 let app = NSApplication.shared
 app.setActivationPolicy(.prohibited)
 let main = MainWindowController()
@@ -77,7 +81,7 @@ if part == "media" {
     finish("ui media")
 }
 
-let parts = ["tabs": testTabs, "links": testLinks, "renames": testRenames, "themes": testThemes, "shortcuts": testShortcuts, "drawbridge": testDrawbridge]
+let parts = ["tabs": testTabs, "links": testLinks, "renames": testRenames, "themes": testThemes, "shortcuts": testShortcuts, "drawbridge": testDrawbridge, "slabs": testSlabs]
 if let test = parts[part] {
     try test()
     finish("ui " + part)
