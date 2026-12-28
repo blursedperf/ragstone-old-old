@@ -15,6 +15,13 @@ struct DrawbridgeResult {
         case change(TaskItem, TaskChange)
         case addTask(String, due: Day?)
         case useTaskView(TaskView)
+        /// Goes to a day's note, which is made if need be.
+        case openDay(Day)
+        /// Shows another day on the Daily slab.
+        case chooseDay(Day)
+        case addToDay(String, Day)
+        case carryOver(to: Day)
+        case moveTask(TaskItem, to: Day)
         case run(Command)
         case useTheme(String)
         /// Puts this in the search box.
@@ -42,6 +49,8 @@ struct DrawbridgeResult {
     var iconColor = ThemeColor.secondary
     /// Set if the row is a task, whose icon is its box.
     var task: TaskItem?
+    /// Set if the row is a week to choose a day from.
+    var strip: DayStrip?
     /// Drawn with a line through it.
     var isStruck = false
 }

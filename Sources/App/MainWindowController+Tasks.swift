@@ -35,7 +35,7 @@ extension MainWindowController {
 
     /// Changes a note in its tab, where it can be undone, or on disk if it is not open.
     /// Returns false if there was nothing to change.
-    private func edit(_ path: String, _ make: ([UInt16]) -> TextEdit?) throws -> Bool {
+    func edit(_ path: String, _ make: ([UInt16]) -> TextEdit?) throws -> Bool {
         guard let file = tabs.finder?.file(at: path) else { throw NoteError.missing }
         if let editor = tabs.tabs.first(where: { $0.editor.note == file })?.editor {
             guard let change = make(Array(editor.textView.string.utf16)) else { return false }
@@ -53,7 +53,7 @@ extension MainWindowController {
         return true
     }
 
-    private func report(_ error: Error, _ path: String) {
+    func report(_ error: Error, _ path: String) {
         let alert = NSAlert(error: error)
         alert.messageText = "“\(FolderMap.name(path))” could not be changed"
         alert.informativeText = error.localizedDescription

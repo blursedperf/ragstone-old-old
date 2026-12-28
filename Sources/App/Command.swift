@@ -79,6 +79,15 @@ enum CommandList {
             [Command("app:toggle-sidebar", "Toggle Sidebar", #selector(MainWindowController.toggleSidebar(_:)), Shortcut("s", [.command, .control])),
              Command("app:full-screen", "Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), Shortcut("f", [.command, .control]))],
         ]),
+        Menu(title: "Day", groups: [
+            [Command("daily-planner:open-plank", "Show Daily", #selector(MainWindowController.showDaily(_:)), aliases: ["Planner", "Calendar"])],
+            [Command("daily-planner:open-today", "Today’s Note", #selector(MainWindowController.openDay(_:)), aliases: ["Daily note"]),
+             Command("daily-planner:open-yesterday", "Yesterday’s Note", #selector(MainWindowController.openDay(_:)), tag: -1),
+             Command("daily-planner:open-tomorrow", "Tomorrow’s Note", #selector(MainWindowController.openDay(_:)), tag: 1)],
+            [Command("daily-planner:open-previous-daily", "Previous Day’s Note", #selector(MainWindowController.openNextDay(_:)), tag: -1),
+             Command("daily-planner:open-next-daily", "Next Day’s Note", #selector(MainWindowController.openNextDay(_:)), tag: 1)],
+            [Command("daily-planner:carry-over", "Carry Over Unfinished Tasks to Today", #selector(MainWindowController.carryOverToToday(_:)))],
+        ]),
         Menu(title: "Window", groups: [
             [Command("app:minimize", "Minimize", #selector(NSWindow.performMiniaturize(_:)), Shortcut("m"), fixed: true),
              Command("app:zoom", "Zoom", #selector(NSWindow.performZoom(_:)))],

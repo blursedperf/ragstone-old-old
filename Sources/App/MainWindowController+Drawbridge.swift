@@ -17,7 +17,7 @@ extension MainWindowController {
                                commands: { [weak self] in self?.availableCommands() ?? [] },
                                current: self.content.file.map(self.path),
                                headings: { editor.note == nil ? [] : NoteFacts(Array(editor.textView.string.utf16)).headings },
-                               excerpts: excerpts)
+                               excerpts: excerpts, text: { [weak self] in self?.text(of: $0) })
         }
         drawbridge.onClose = { excerpts.forget() }
         drawbridge.onPerform = { [weak self] in self?.perform($0) }
@@ -27,6 +27,14 @@ extension MainWindowController {
         }
         drawbridge.onChangeTask = { [weak self] in self?.change($0, $1) }
         drawbridge.onAddTask = { [weak self] in self?.addTask($0, due: $1) }
+        drawbridge.onDaily = { [weak self] action in
+            switch action {
+            case .addToDay(let text, let day): self?.add(text, to: day)
+            case .carryOver(let day): self?.carryOver(to: day)
+            case .moveTask(let item, let day): self?.move(item, to: day)
+            default: break
+            }
+        }
         drawbridge.onInsert = { [weak self] text in
             guard let self, self.editor.note != nil else { return false }
             let view = self.editor.textView
@@ -54,6 +62,7 @@ extension MainWindowController {
             show(file)
             editor.show(line: item.task.line)
             editor.textView.moveToEndOfParagraph(nil)
+        case .openDay(let day): open(day)
         case .showFolder(let path):
             showSidebar()
             sidebar.reveal(finder.root.appendingPathComponent(path, isDirectory: true))
@@ -71,11 +80,11 @@ extension MainWindowController {
             usage.record(.command, command.id)
             run(command)
         case .useTheme(let name): ThemeStore.shared.choose(name)
-        case .show, .showAll, .fold, .type, .change, .addTask, .useTaskView, .none: break // The Drawbridge does these itself.
+        case .show, .showAll, .fold, .type, .change, .addTask, .useTaskView, .chooseDay, .addToDay, .carryOver, .moveTask, .none: break // The Drawbridge does these itself.
         }
     }
 
-    private func show(_ file: URL) {
+    func show(_ file: URL) {
         guard sidebar(open: file) else { return }
         sidebar.setOpenNote(file, reveal: true)
         content.focus()

@@ -47,6 +47,22 @@ struct Day: Hashable, Comparable {
         return date.formatted(style)
     }
 
+    /// The seven days of its week. `first` is 1 for Sunday to 7 for Saturday, as the system counts.
+    func week(startingOn first: Int) -> [Day] {
+        // Day 0 was a Monday, which is 2.
+        let back = (((number + 1) % 7 + 7) % 7 - (first - 1) + 7) % 7
+        return (0..<7).map { self + ($0 - back) }
+    }
+
+    var dayOfMonth: Int { Self.calendar.component(.day, from: date) }
+    var shortWeekday: String { shown(.dateTime.weekday(.abbreviated)) }
+
+    /// "Monday, 28 December 2026": always the same, because it is written in notes.
+    var fullName: String {
+        let style = Date.FormatStyle(locale: Locale(identifier: "en_AU"))
+        return "\(shown(style.weekday(.wide))), \(dayOfMonth) \(shown(style.month(.wide))) \(text.prefix(4))"
+    }
+
     var weekday: String { shown(.dateTime.weekday(.wide)) }
     /// "28 Dec 2026", in the order used where the user is.
     var name: String { shown(.dateTime.day().month(.abbreviated).year()) }

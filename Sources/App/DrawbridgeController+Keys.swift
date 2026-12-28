@@ -23,6 +23,10 @@ extension DrawbridgeController {
     /// Left and right, which are free because nothing is typed, and Option with the arrows.
     private func slabKey(_ command: Selector) -> Bool {
         switch command {
+        case #selector(NSResponder.moveLeft(_:)) where selected?.strip != nil: choose(day + -1)
+        case #selector(NSResponder.moveRight(_:)) where selected?.strip != nil: choose(day + 1)
+        case #selector(NSResponder.moveWordLeft(_:)) where slab == .daily: choose(day + -7)
+        case #selector(NSResponder.moveWordRight(_:)) where slab == .daily: choose(day + 7)
         case #selector(NSResponder.moveLeft(_:)): if selected == nil { step(-1) } else { closeFolder() }
         case #selector(NSResponder.moveRight(_:)): if selected == nil { step(1) } else { goIn() }
         case #selector(NSResponder.moveWordLeft(_:)): change(.promote)
@@ -39,6 +43,12 @@ extension DrawbridgeController {
     private func step(_ offset: Int) {
         let all = Slab.allCases
         show(all[(all.firstIndex(of: slab)! + offset + all.count) % all.count])
+    }
+
+    /// Shows another day, with the week chosen so that the arrows go on from there.
+    private func choose(_ day: Day) {
+        self.day = day
+        show(keeping: 0)
     }
 
     /// Opens a folder, a list, or what can be done with a task.
@@ -90,6 +100,9 @@ extension DrawbridgeController {
 
     @objc func clicked() {
         guard view.table.clickedRow >= 0 else { return }
+        if let strip = selected?.strip, let event = NSApp.currentEvent {
+            return choose(strip.items[DayStripView.index(at: view.table.convert(event.locationInWindow, from: nil).x, width: view.table.bounds.width)].day)
+        }
         // A click on a task's box is not a click on the task.
         if let event = NSApp.currentEvent, view.table.convert(event.locationInWindow, from: nil).x < DrawbridgeRowView.textEdge, space() { return }
         accept(inserting: NSApp.currentEvent?.modifierFlags.contains(.shift) == true)
@@ -131,6 +144,16 @@ extension DrawbridgeController {
         case .addTask(let text, let due):
             onAddTask(text, due)
             show(.tasks)
+        case .chooseDay(let day): choose(day)
+        case .addToDay(_, let day):
+            onDaily(result.action)
+            self.day = day
+            show(.daily)
+        case .carryOver, .moveTask:
+            let row = trail.first?.row ?? view.table.selectedRow
+            trail = []
+            onDaily(result.action)
+            show(keeping: row)
         case .fold(let path): fold(path)
         default:
             close()

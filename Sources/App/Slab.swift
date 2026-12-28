@@ -2,13 +2,14 @@ import AppKit
 
 /// What the Drawbridge shows when nothing is typed. Each has a tab.
 enum Slab: String, CaseIterable {
-    case coffer, outline, tasks
+    case coffer, outline, tasks, daily
 
     var title: String {
         switch self {
         case .coffer: "Coffer"
         case .outline: "Outline"
         case .tasks: "Tasks"
+        case .daily: "Daily"
         }
     }
 
@@ -17,6 +18,7 @@ enum Slab: String, CaseIterable {
         case .coffer: "house"
         case .outline: "list.bullet.indent"
         case .tasks: "checklist"
+        case .daily: "calendar"
         }
     }
 
@@ -26,6 +28,7 @@ enum Slab: String, CaseIterable {
         case .coffer: "← → other slabs    ↓ into the list, where ← → close and open folders"
         case .outline: "↩ go to a heading    ⌥↑ ⌥↓ move its section    ⌥← ⌥→ change its level"
         case .tasks: "Space checks a task off    ↩ goes to it in its note    → more to do with it"
+        case .daily: "↓ then ← → choose a day    ⌥← ⌥→ other weeks    Space checks off    ! adds"
         }
     }
 }
@@ -41,6 +44,7 @@ extension DrawbridgeSearch {
         case .coffer: coffer(open)
         case .outline: outline()
         case .tasks: tasks(whole: open)
+        case .daily: daily()
         }
     }
 

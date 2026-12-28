@@ -12,6 +12,9 @@ final class IndexedNote {
         (self.path, self.facts, self.text, self.fingerprint) = (path, facts, text, fingerprint)
     }
 
+    /// Worked out when first asked for. Only use it from the main thread.
+    private(set) lazy var tasks = facts.tasks.map { TaskItem(path, $0) }
+
     var title: String { (FolderMap.name(path) as NSString).deletingPathExtension }
 }
 
@@ -98,6 +101,9 @@ struct NoteIndex {
             notes[path]?.facts.tags.contains { $0.lowercased() == tag || $0.lowercased().hasPrefix(tag + "/") } == true
         }
     }
+
+    /// Every task, with their dates and priorities read. Only use it from the main thread.
+    func taskItems() -> [TaskItem] { paths.flatMap { notes[$0]?.tasks ?? [] } }
 
     func tasks() -> [(note: String, task: NoteFacts.Task)] {
         paths.flatMap { path in (notes[path]?.facts.tasks ?? []).map { (path, $0) } }

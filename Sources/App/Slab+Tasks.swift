@@ -8,7 +8,7 @@ extension DrawbridgeSearch {
 
     /// `whole` holds the titles of the groups to show all of.
     func tasks(whole: Set<String>) -> [DrawbridgeGroup] {
-        let all = index.tasks().map { TaskItem($0.note, $0.task) }, today = Day.today()
+        let all = index.taskItems(), today = Day.today()
         let clock = Calendar.current.dateComponents([.hour, .minute], from: Date())
         let found = taskView.groups(all, today: today, minutes: clock.hour! * 60 + clock.minute!)
         let folder = taskView.folder.isEmpty ? "" : " · in \(taskView.folder)"
@@ -19,7 +19,7 @@ extension DrawbridgeSearch {
         ])]
         groups += found.map { group in
             let shown = whole.contains(group.title) ? group.tasks : Array(group.tasks.prefix(Self.tasksInGroup))
-            return DrawbridgeGroup(title: group.title, results: shown.map { row($0, today) }, total: group.tasks.count, showsCount: true)
+            return DrawbridgeGroup(title: group.title, results: shown.map { taskRow($0, today) }, total: group.tasks.count, showsCount: true)
         }
         if found.isEmpty {
             let text = all.isEmpty ? "No tasks yet. A task is a line in any note that starts with - [ ]" : taskView.show == .done ? "No tasks are done yet." : "Nothing to do: every task is done."
@@ -28,14 +28,15 @@ extension DrawbridgeSearch {
         return groups
     }
 
-    private func row(_ item: TaskItem, _ today: Day) -> DrawbridgeResult {
+    /// On the slab for a day, what goes without saying there is left out.
+    func taskRow(_ item: TaskItem, _ today: Day, on day: Day? = nil) -> DrawbridgeResult {
         let fields = item.fields, title = fields.title
         var detail: [String] = []
-        if let due = fields.due { detail.append(item.isClosed ? due.name : due.name(from: today)) }
+        if let due = fields.due, due != day { detail.append(item.isClosed ? due.name : due.name(from: today)) }
         if let time = fields.time { detail.append(time) }
         if fields.priority != .normal { detail.append(fields.priority.name + " priority") }
         detail += fields.tags.map { "#" + $0 }
-        detail.append(index.notes[item.note]?.title ?? item.note)
+        if day == nil || DailyNote.day(of: item.note) == nil { detail.append(index.notes[item.note]?.title ?? item.note) }
         var row = DrawbridgeResult(title: title.isEmpty ? "Empty task" : title, detail: detail.joined(separator: " · "), icon: item.task.state.icon,
                                    action: .openTask(item), insert: index.linkName(to: item.note, from: current ?? "").map { "[[\($0)]]" })
         row.task = item
@@ -57,6 +58,7 @@ extension DrawbridgeSearch {
             rows.append(change("Cancel", TaskState.cancelled.icon, .mark("-", stamp: nil)))
         }
         rows.append(DrawbridgeResult(title: "Go to it in its note", icon: "doc.text", action: .openTask(item)))
+        rows += moves(for: item)
         rows.append(change("Due today", "calendar", .due(today)))
         rows.append(change("Due tomorrow", "calendar", .due(today + 1)))
         rows.append(DrawbridgeResult(title: "Due another day", detail: fields.due.map { "now " + $0.name } ?? "", icon: "calendar.badge.clock", action: .show(.dueDates(item))))
@@ -96,9 +98,12 @@ extension DrawbridgeSearch {
         guard !text.isEmpty else { return [DrawbridgeResult(title: "Type the new task", icon: "plus", action: .none)] }
         let today = Day.today()
         let days: [(String, Day?)] = TaskFields(text).due != nil ? [] : [("due today", today), ("due tomorrow", today + 1), ("due in a week", today + 7)]
-        return ([("", nil)] + days).map { name, day in
+        let tasks = ([("", nil)] + days).map { name, day in
             DrawbridgeResult(title: "Add “\(text)”" + (name.isEmpty ? "" : ", " + name), detail: "in \(Self.inbox)", icon: day == nil ? "plus" : "calendar.badge.plus", action: .addTask(text, due: day))
         }
+        // What was asked for most likely comes first.
+        let own = addToDay(text, isDaily ? day : today)
+        return isDaily || TimeRange.leading(text, isTyped: true) != nil ? [own] + tasks : tasks + [own]
     }
 }
 

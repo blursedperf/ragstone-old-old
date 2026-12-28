@@ -40,6 +40,11 @@ close and open folders. On the Outline, ⌥↑ and ⌥↓ move a whole section, 
 off and writes the day, ↩ goes to it, and → offers its dates and priorities. The first row chooses which tasks show and
 how they are grouped. Type `!` and a task to add it to `Tasks.md`.
 
+**Daily** is for planning a day. Each day has a note, `Daily/2026-12-28.md`, with headings for its schedule, tasks and
+notes, and is only made when there is something to put in it. ↓ then ← and → choose a day, and ⌥← and ⌥→ change the
+week. `!9am-10:30am Torts` goes in the schedule and `!Read Mabo` in the tasks. Tasks due that day in other notes show
+too, and today can carry over what an earlier day left unfinished.
+
 To put likely notes first, Ragstone remembers how often and when you opened each note in the current folder. It keeps only
 file names and counts, in its own sandbox folder.
 

@@ -96,7 +96,7 @@ func testTasks() throws {
     drawbridge.accept()
     check(field.stringValue == "!" && drawbridge.titles == ["[New task]", "Type the new task"], "asks for it: \(drawbridge.titles)")
     drawbridge.type("!Post letter")
-    check(drawbridge.titles.count == 5 && drawbridge.selected?.title == "Add “Post letter”", "offers dates: \(drawbridge.titles)")
+    check(drawbridge.titles.count == 6 && drawbridge.selected?.title == "Add “Post letter”", "offers dates: \(drawbridge.titles)")
     key(down)
     drawbridge.accept()
     wait(4) { drawbridge.titles.contains("Post letter") }

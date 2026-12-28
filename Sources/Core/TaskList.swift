@@ -120,10 +120,14 @@ struct TaskView: Equatable {
 enum TaskEditor {
     /// Nil if the task is no longer there. It is looked for at its line, and then anywhere, if
     /// only one is the same.
-    static func edit(_ units: [UInt16], _ task: NoteFacts.Task, _ change: TaskChange) -> TextEdit? {
+    static func line(of task: NoteFacts.Task, in units: [UInt16]) -> Int? {
         let same = NoteFacts(units).tasks.filter { ($0.mark, $0.text, $0.indent) == (task.mark, task.text, task.indent) }
-        guard let found = same.first(where: { $0.line == task.line }) ?? (same.count == 1 ? same[0] : nil) else { return nil }
-        let line = BlockParser.parse(units)[found.line], range = NSRange(location: line.start, length: line.shape.contentLength)
+        return (same.first { $0.line == task.line } ?? (same.count == 1 ? same[0] : nil))?.line
+    }
+
+    static func edit(_ units: [UInt16], _ task: NoteFacts.Task, _ change: TaskChange) -> TextEdit? {
+        guard let found = line(of: task, in: units) else { return nil }
+        let line = BlockParser.parse(units)[found], range = NSRange(location: line.start, length: line.shape.contentLength)
         guard let text = TaskLine.changed(String(decoding: units[range.lowerBound..<range.upperBound], as: UTF16.self), change) else { return nil }
         return TextEdit(range: range, text: text)
     }

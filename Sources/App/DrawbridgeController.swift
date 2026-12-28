@@ -14,6 +14,8 @@ final class DrawbridgeController: NSObject, NSWindowDelegate, NSTextFieldDelegat
     var onOutline: (Outline.Change, Int) -> Int? = { _, _ in nil }
     var onChangeTask: (TaskItem, TaskChange) -> Void = { _, _ in }
     var onAddTask: (String, Day?) -> Void = { _, _ in }
+    /// Changes to the notes for days.
+    var onDaily: (DrawbridgeResult.Action) -> Void = { _ in }
     var onClose: () -> Void = {}
 
     let view = DrawbridgeView()
@@ -31,6 +33,10 @@ final class DrawbridgeController: NSObject, NSWindowDelegate, NSTextFieldDelegat
     var taskView = TaskView.saved(in: Session.defaults) { didSet { taskView.save(in: Session.defaults) } }
     /// Groups on the Tasks slab that are shown whole, by title.
     var wholeGroups: Set<String> = []
+
+    /// The day on the Daily slab, and what today was when it was chosen.
+    var day = Day.today() { didSet { chosenOn = .today() } }
+    private var chosenOn = Day.today()
 
     var isOpen: Bool { parent != nil }
 
@@ -64,6 +70,7 @@ final class DrawbridgeController: NSObject, NSWindowDelegate, NSTextFieldDelegat
 
     func open(over window: NSWindow, typing text: String = "") {
         parent = window
+        if chosenOn != .today() { day = .today() }
         type(text)
         place()
         if panel.parent == nil {
@@ -136,7 +143,7 @@ final class DrawbridgeController: NSObject, NSWindowDelegate, NSTextFieldDelegat
     /// `row` is chosen if there is one, and -1 is none.
     func show(keeping row: Int? = nil) {
         guard var search = search() else { return }
-        search.taskView = taskView
+        (search.taskView, search.day, search.isDaily) = (taskView, day, slab == .daily)
         let text = view.field.stringValue
         let groups = trail.last.map { search.groups($0.list) } ?? (isOnSlab ? search.groups(on: slab, open: slab == .tasks ? wholeGroups : openFolders) : search.groups(for: text, only: only))
         rows = groups.flatMap { group -> [Row] in

@@ -114,6 +114,7 @@ testSearch()
 testDrawbridgeParts()
 testOutline()
 testTasks()
+testDaily()
 try testIndexer()
 testShortcuts()
 

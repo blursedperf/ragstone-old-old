@@ -16,7 +16,12 @@ struct DrawbridgeSearch {
     let current: String?
     let headings: () -> [NoteFacts.Heading]
     let excerpts: ExcerptReader
+    /// A note's text as it is now.
+    let text: (String) -> String?
     var taskView = TaskView()
+    /// The day the Daily slab is on, and whether that is the slab showing.
+    var day = Day.today()
+    var isDaily = false
 
     /// `only` shows the whole of one group.
     func groups(for typed: String, only: String? = nil) -> [DrawbridgeGroup] {
@@ -184,7 +189,7 @@ struct DrawbridgeSearch {
     }
 
     private func shortcutGroups(_ text: String) -> [(String, [DrawbridgeResult])] {
-        let keys = [("↑ ↓", "Move through the results"), ("↩", "Open, or do it"), ("⇧↩", "Insert as a link in your note"), ("← →", "Other slabs, or close and open a folder"), ("⌘1 ⌘2 ⌘3", "Go to a slab"), ("Space", "Check off a task"), ("⎋", "Go back a step, or close")]
+        let keys = [("↑ ↓", "Move through the results"), ("↩", "Open, or do it"), ("⇧↩", "Insert as a link in your note"), ("← →", "Other slabs, or close and open a folder"), ("⌘1 to ⌘4", "Go to a slab"), ("⌥← ⌥→", "On Daily, the week before or after"), ("Space", "Check off a task"), ("⎋", "Go back a step, or close")]
             .map { DrawbridgeResult(title: $0.1, icon: "keyboard", keys: $0.0, action: .none) }
         let prefixes = DrawbridgeMode.allCases.filter { $0 != .all && $0 != .shortcuts }.map { DrawbridgeResult(title: $0.title, icon: "keyboard", keys: $0.rawValue, action: .type($0.rawValue)) }
         let menus = CommandList.menus.map { menu in
