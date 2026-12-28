@@ -66,7 +66,7 @@ func testExpressions() {
     for yes in ["court == \"HL\"", "court == 'hl'", "note.year >= 1932 && year < 1933", "topics.contains(\"duty\")", "file.inFolder(\"torts/\") && file.hasTag(\"#case\")", "missing.isEmpty()",
                 "file.hasLink(\"Duty\")", "!(year > 2000) || court == 1", "topics.length == 2", "file.name.startsWith(\"don\")", "file.hasProperty(\"done\") && done", "note[\"court\"].lower() == \"hl\"",
                 "topics[0] == 'duty'", "1 + 2 * 3 == 7 && (1 + 2) * 3 == 9", "-year < 0", "if(done, 'a', 'b') == 'a'", "max(1, 5, 3) == 5", "date('2026-01-31') + '1 month' == date('2026-02-28')",
-                "date('2026-03-01').month == 3", "topics == ['Duty', 'neighbour']", "file.size == 2048", "note.missing != 3", "'10' > '9'", "'Week 10' > 'Week 2'"] {
+                "date('2026-03-01').month == 3", "topics == ['Duty', 'neighbour']", "file.size == 2048", "note.missing != 3", "'10' > '9'", "'[[Torts/Duty]]' == 'duty'", "'[[Torts/Duty]]' != '[[Contract/Duty]]'", "'a/b' != 'b'", "'Week 10' > 'Week 2'"] {
         check(holds(yes) == true, "holds: \(yes): \(String(describing: value(yes)))")
     }
     for no in ["missing > 3", "missing < 3", "topics.contains(\"dut\")", "file.inFolder(\"Tort\")", "file.hasTag(\"cas\")", "missing + 1", "year / 0"] { check(holds(no) == false, "does not hold: \(no)") }

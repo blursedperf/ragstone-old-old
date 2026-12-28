@@ -94,7 +94,10 @@ enum DataValue: Equatable {
         switch (self, other) {
         case (.list(let a), .list(let b)): return a.count == b.count && zip(a, b).allSatisfy { $0.equals($1) }
         case (.list, _), (_, .list): return false
-        case (.text(let a), .text(let b)): return a.lowercased() == b.lowercased()
+        case (.text(let a), .text(let b)):
+            if a.lowercased() == b.lowercased() { return true }
+            // "[[Torts/Duty]]" is "Duty", as it reads.
+            return a.hasPrefix("[[") != b.hasPrefix("[[") && Self.linkName(a) == Self.linkName(b)
         default: return Self.compare(self, other) == .orderedSame
         }
     }

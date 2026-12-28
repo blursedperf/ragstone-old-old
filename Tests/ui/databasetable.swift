@@ -70,6 +70,8 @@ func testDatabaseTable() throws {
     base.undo(nil)
     check(names().count == 5, "undone: \(names())")
 
+    try testFilterValues(base, stop: stop, pick: pick, type: type, names: names)
+
     // About in the table
     press(down)
     check(window.firstResponder === grid, "↓ goes to the table")

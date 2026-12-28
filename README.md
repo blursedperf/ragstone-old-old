@@ -159,7 +159,8 @@ or the planner opens at launch.
 row for each and a column for each property. It is the same YAML as Obsidian's Bases, so a file opens in either app, and
 settings Ragstone does not know are kept. Every change is saved at once, and the table follows your notes.
 
-- **Filter** has a row for each filter, which reads as a sentence: *Where* court *is* HCA. The table follows as you type.
+- **Filter** has a row for each filter, which reads as a sentence: *Where* court *is* HCA. The table follows as you type,
+  and the value box offers the values your notes already have.
   **and** can be switched to **or**, and **Expression…** takes a filter written by hand, such as `year >= 1990 && year < 2000`.
 - **Sort** orders by one property, then by others. **Group** puts notes under a folder or a property's values, and a list puts
   its note under each of its items. **Columns** chooses what shows, and **Layout** how many lines a cell has and how many

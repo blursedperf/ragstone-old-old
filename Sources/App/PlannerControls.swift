@@ -124,6 +124,8 @@ final class PlannerField: NSTextField, PlannerStop, NSTextFieldDelegate {
     var onLeave: (Selector) -> Bool = { _ in false }
     /// Each time something is typed.
     var onChange: () -> Void = {}
+    /// Values to offer, if there are any.
+    var suggestions: FieldSuggestions?
 
     init(_ key: String, _ hint: String, _ text: String = "", label: String, done: @escaping (PlannerField) -> Void) {
         (self.key, self.done) = (key, done)
@@ -146,11 +148,32 @@ final class PlannerField: NSTextField, PlannerStop, NSTextFieldDelegate {
     required init?(coder: NSCoder) { nil }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy command: Selector) -> Bool {
+        if suggestions?.handle(command, in: textView) == true { return true }
         if command == #selector(NSResponder.insertNewline(_:)) { submit(); return true }
         return onLeave(command)
     }
 
-    func controlTextDidChange(_ notification: Notification) { onChange() }
+    func controlTextDidChange(_ notification: Notification) {
+        onChange()
+        if let editor = currentEditor() as? NSTextView, !editor.hasMarkedText() { suggestions?.typed(stringValue, in: editor) }
+    }
+
+    override func becomeFirstResponder() -> Bool {
+        guard super.becomeFirstResponder() else { return false }
+        // Once the field has its editor, and is where it will be.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let editor = self.currentEditor() as? NSTextView else { return }
+            self.suggestions?.begin(editor)
+        }
+        return true
+    }
+
+    func controlTextDidEndEditing(_ notification: Notification) { suggestions?.end() }
+
+    override func viewWillMove(toWindow window: NSWindow?) {
+        if window == nil { suggestions?.end() }
+        super.viewWillMove(toWindow: window)
+    }
 
     func submit() { done(self) }
 }

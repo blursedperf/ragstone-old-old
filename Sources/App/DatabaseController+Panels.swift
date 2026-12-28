@@ -16,10 +16,12 @@ extension DatabaseController {
 
     func closePanel() {
         guard let old = panel else { return }
+        let hadKeyboard = PlannerStops.focused(in: old) != nil
         panel = nil
         (old as? FilterPanel)?.finish()
         old.shade.removeFromSuperview()
         old.removeFromSuperview()
+        if hadKeyboard { focus(bar.button(old.kind.rawValue)) }
     }
 
     func placePanel() {
@@ -29,10 +31,18 @@ extension DatabaseController {
         panel.shade.frame = panel.frame
     }
 
-    /// The folders or tags the notes have.
+    /// What the notes' files have: their names, folders, tags or links.
     func fileValues(_ id: String) -> [String] {
-        let all = Set((host?.dataRows ?? []).flatMap { id == "file.tags" ? $0.tags : $0.folder.isEmpty ? [] : [$0.folder] })
-        return Array(all.sorted { $0.localizedStandardCompare($1) == .orderedAscending }.prefix(60))
+        guard ["file.name", "file.folder", "file.tags", "file.links"].contains(id) else { return [] }
+        let all = Set((host?.dataRows ?? []).flatMap { row in
+            switch id {
+            case "file.tags": row.tags
+            case "file.folder": row.folder.isEmpty ? [] : [row.folder]
+            // Any note can be linked to.
+            default: [row.name]
+            }
+        })
+        return all.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
     }
 
     // MARK: Keys

@@ -9,6 +9,7 @@ final class FilterPanel: DatabasePanel {
     /// The filters when they were last read or written, to tell when something else has changed them.
     private var written: DatabaseFilter?
     private var saving: Timer?
+    private var justChosen: Int?
 
     init(_ owner: DatabaseController) {
         super.init(.filter, owner)
@@ -107,60 +108,83 @@ final class FilterPanel: DatabasePanel {
         return rows
     }
 
+    /// A row as it is now, with what has been typed since it was drawn.
+    private func test(_ n: Int) -> DatabaseTest? {
+        guard items.indices.contains(n), case .test(let test) = items[n] else { return nil }
+        return test
+    }
+
     private func parts(_ n: Int, _ test: DatabaseTest) -> Row {
         let kind = owner.testKind(test.property), way = DatabaseTest.way(test.way, kind)
         let property = choice("property:\(n)", test.property.isEmpty ? "Expression" : owner.database.title(test.property), label: "Property") { [unowned self] in
-            propertyMenu(test.property, extra: "Expression…") { id in
-                if id.isEmpty { return self.change(n, focusing: "value:\(n)", DatabaseTest(property: "", way: "", value: test.expression(kind) ?? "")) }
-                let new = self.owner.testKind(id), keeps = new == kind && !test.property.isEmpty
-                self.change(n, focusing: "way:\(n)", DatabaseTest(property: id, way: keeps ? test.way : DatabaseTest.first(new).id, value: keeps ? test.value : ""))
-            }
+            propertyMenu(test.property, extra: "Expression…") { self.setProperty(n, $0) }
         }
-        if test.property.isEmpty { return [(property, 110), (field(n, "court == \"HCA\"", "Expression", test.value), nil)] }
-        let ways = choice("way:\(n)", way?.title ?? "is", label: "Test") { [unowned self] in
-            let menu = NSMenu()
-            for each in DatabaseTest.ways(kind) {
-                menu.addItem(WorkItem(each.title, isOn: each.id == test.way) {
-                    self.change(n, focusing: each.wants == .nothing ? "way:\(n)" : "value:\(n)", DatabaseTest(property: test.property, way: each.id, value: each.wants == way?.wants ? test.value : ""))
-                })
-            }
-            return menu
-        }
+        if test.property.isEmpty { return [(property, 110), (field(n, test, "court == \"HCA\"", "Expression", test.value), nil)] }
+        let ways = choice("way:\(n)", way?.title ?? "is", label: "Test") { [unowned self] in wayMenu(n) }
         var row: Row = [(property, nil), (ways, nil)]
         guard let way, way.wants != .nothing else { return row }
         let hint = switch way.wants { case .number: "A number"; case .date: "28 Dec 2026"; case .days: "Days"; default: "A value" }
-        let shown = way.wants == .date ? Day(test.value)?.name ?? test.value : test.value
-        row.append((field(n, hint, "Value", shown), nil))
+        row.append((field(n, test, hint, "Value", way.wants == .date ? Day(test.value)?.name ?? test.value : test.value), nil))
         if way.wants == .days { row.append((PlannerText("days"), 32)) }
-        let options = way.wants == .text ? options(test.property) : []
-        if !options.isEmpty {
-            let list = PlannerButton("list:\(n)", "", symbol: "chevron.down", tip: "Values in your notes") { [unowned self] in
-                let menu = NSMenu()
-                for value in options { menu.addItem(WorkItem(GridCell.shown(.text(value), "").text, isOn: value == test.value) { self.change(n, focusing: "value:\(n)", DatabaseTest(property: test.property, way: test.way, value: value)) }) }
-                if let button = PlannerStops.inside(self).first(where: { $0.key == "list:\(n)" }) { menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.maxY + 2), in: button) }
-            }
-            row.append((list, 26))
-        }
         return row
     }
 
-    private func options(_ id: String) -> [String] {
-        if let name = Database.own(id) { return Array(owner.values(of: name).prefix(40)) }
-        return ["file.folder", "file.tags"].contains(id) ? owner.fileValues(id) : []
+    private func setProperty(_ n: Int, _ id: String) {
+        guard let test = test(n) else { return }
+        let old = owner.testKind(test.property), new = owner.testKind(id), keeps = new == old && !test.property.isEmpty
+        if id.isEmpty { return change(n, focusing: "value:\(n)", DatabaseTest(property: "", way: "", value: test.expression(old) ?? "")) }
+        change(n, focusing: "way:\(n)", DatabaseTest(property: id, way: keeps ? test.way : DatabaseTest.first(new).id, value: keeps ? test.value : ""))
     }
 
-    private func field(_ n: Int, _ hint: String, _ label: String, _ text: String) -> NSView {
+    /// The tests a row can have. What was typed is kept if the new one takes the same kind of value.
+    func wayMenu(_ n: Int) -> NSMenu {
+        let menu = NSMenu()
+        guard let test = test(n) else { return menu }
+        let kind = owner.testKind(test.property), now = DatabaseTest.way(test.way, kind)
+        for each in DatabaseTest.ways(kind) {
+            menu.addItem(WorkItem(each.title, isOn: each.id == test.way) { [weak self] in
+                guard let self, let test = self.test(n) else { return }
+                self.change(n, focusing: each.wants == .nothing ? "way:\(n)" : "value:\(n)", DatabaseTest(property: test.property, way: each.id, value: each.wants == now?.wants ? test.value : ""))
+            })
+        }
+        return menu
+    }
+
+    // MARK: Values
+
+    /// What the notes have for a property, the most used first.
+    private func options(_ test: DatabaseTest) -> [(value: String, shown: String)] {
+        guard let way = DatabaseTest.way(test.way, owner.testKind(test.property)), way.wants != .days, way.wants != .nothing else { return [] }
+        let all = Database.own(test.property).map(owner.values) ?? owner.fileValues(test.property)
+        return all.prefix(500).map { ($0, way.wants == .date ? Day(String($0.prefix(10)))?.name ?? $0 : GridCell.shown(.text($0), "").text) }
+    }
+
+    private func field(_ n: Int, _ test: DatabaseTest, _ hint: String, _ label: String, _ text: String) -> NSView {
         let field = PlannerField("value:\(n)", hint, text, label: label) { [weak self] _ in self?.save() }
         field.onChange = { [weak self, weak field] in
-            guard let self, let field, case .test(var test) = self.items[n] else { return }
-            test.value = field.stringValue
-            // Dates are typed as anywhere else.
-            if let way = DatabaseTest.way(test.way, self.owner.testKind(test.property)), way.wants == .date, case .date(let day)? = PropertyKind.date.read(test.value) { test.value = day }
-            self.items[n] = .test(test)
+            guard let self, let field else { return }
+            self.typed(n, field.stringValue)
             self.saving?.invalidate()
             self.saving = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: false) { [weak self] _ in self?.save() }
         }
+        field.suggestions = FieldSuggestions(options(test)) { [weak self] value in
+            guard let self else { return }
+            self.typed(n, value)
+            self.save()
+            self.justChosen = n
+            self.rebuild(focusing: "value:\(n)")
+            self.justChosen = nil
+        }
+        field.suggestions?.isQuiet = n == justChosen
         return PlannerFieldBox(field)
+    }
+
+    private func typed(_ n: Int, _ text: String) {
+        guard var test = test(n) else { return }
+        test.value = text
+        // Dates are typed as anywhere else.
+        if DatabaseTest.way(test.way, owner.testKind(test.property))?.wants == .date, case .date(let day)? = PropertyKind.date.read(text) { test.value = String(day.prefix(10)) }
+        items[n] = .test(test)
     }
 
     private static func words(_ filter: DatabaseFilter) -> String {
