@@ -53,7 +53,7 @@ func testSlabs() throws {
     // Changing slabs
     key(right)
     check(drawbridge.slab == .outline, "right goes to the next")
-    key(right); key(right); key(right)
+    for _ in 1..<Slab.allCases.count { key(right) }
     check(drawbridge.slab == .coffer, "and round the end")
     check(field.window!.performKeyEquivalent(with: number(2, 19)) && drawbridge.slab == .outline, "Command-2")
     drawbridge.type("x")

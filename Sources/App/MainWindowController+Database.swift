@@ -70,6 +70,17 @@ extension MainWindowController: DatabaseHost {
         filesChanged()
     }
 
+    /// The notes that have a property, grouped by its values.
+    func makeDatabase(groupedBy property: String) {
+        // A property can be called what a file can't.
+        let words = property.split { "/:\\*?\"<>|#^[]".contains($0) || $0.isWhitespace }.joined(separator: " ")
+        let name = String(words.drop { $0 == "." || $0 == " " }.prefix(60))
+        attempt {
+            if let file = try makeFile(name, Database(groupedBy: property)) { show(file) }
+        }
+        filesChanged()
+    }
+
     private func makeFile(_ name: String, _ database: Database) throws -> URL? {
         guard let folder = currentFolder else { return nil }
         var base = try name.allSatisfy(\.isWhitespace) ? "Database" : NoteIO.validName(name)

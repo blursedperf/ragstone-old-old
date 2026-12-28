@@ -199,7 +199,7 @@ final class DrawbridgeController: NSObject, NSWindowDelegate, NSTextFieldDelegat
             }
             return rows
         }
-        let empty = !rows.isEmpty ? nil : isOnSlab ? "Open a note to see its outline." : "Nothing found"
+        let empty = !rows.isEmpty ? nil : isOnSlab ? slab.empty : "Nothing found"
         view.show(mode: DrawbridgeMode.parse(text).0.title, slab: isOnSlab ? slab : nil, empty: empty)
         view.table.reloadData()
         // On a slab, nothing is chosen until the down arrow goes into it.

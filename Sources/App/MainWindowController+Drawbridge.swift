@@ -17,7 +17,8 @@ extension MainWindowController {
                                commands: { [weak self] in self?.availableCommands() ?? [] },
                                current: self.content.file.map(self.path),
                                headings: { editor.note == nil ? [] : NoteFacts(Array(editor.textView.string.utf16)).headings },
-                               excerpts: excerpts, text: { [weak self] in self?.text(of: $0) })
+                               excerpts: excerpts, text: { [weak self] in self?.text(of: $0) },
+                               rows: { [weak self] in self?.dataRows ?? [] })
         }
         drawbridge.onClose = { excerpts.forget() }
         drawbridge.onLeave = { [weak self] in self?.content.focus() }
@@ -78,6 +79,7 @@ extension MainWindowController {
             } catch {
                 Dialog.tell("“\(name)” could not be made", error.localizedDescription, over: window)
             }
+        case .groupBy(let name): makeDatabase(groupedBy: name)
         case .run(let command):
             usage.record(.command, command.id)
             run(command)

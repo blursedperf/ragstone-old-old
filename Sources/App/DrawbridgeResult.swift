@@ -25,6 +25,8 @@ struct DrawbridgeResult {
         case file(FileAction, String)
         /// Moves a file or folder into a folder.
         case moveFile(String, to: String)
+        /// Makes a database of the notes with a property.
+        case groupBy(String)
         case run(Command)
         case useTheme(String)
         /// Puts this in the search box.
@@ -52,6 +54,10 @@ struct DrawbridgeResult {
     var iconColor = ThemeColor.secondary
     /// Set if the row is a file or folder, which can be renamed and so on.
     var path: String?
+    /// Set if the row is a property.
+    var property: String?
+    /// What Tab and the other mouse button show.
+    var more: DrawbridgeList? { path.map(DrawbridgeList.file) ?? property.map(DrawbridgeList.property) }
     /// Set if the row is a task, whose icon is its box.
     var task: TaskItem?
     /// Set if the row is a week to choose a day from.
@@ -61,7 +67,7 @@ struct DrawbridgeResult {
 }
 
 /// A list opened from a result, in its place. Escape goes back.
-enum DrawbridgeList: Equatable { case tag(String), linksTo(String), linksFrom(String), task(TaskItem), dueDates(TaskItem), taskView, file(String), moveFile(String) }
+enum DrawbridgeList: Equatable { case tag(String), linksTo(String), linksFrom(String), task(TaskItem), dueDates(TaskItem), taskView, file(String), moveFile(String), property(String) }
 
 /// Something done to a file or folder. New things go inside a folder, or beside a file.
 enum FileAction { case newNote, newFolder, rename, pin, showInFinder, trash }

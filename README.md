@@ -71,6 +71,10 @@ notes, and is only made when there is something to put in it. ↓ then ← and �
 week. `!9am-10:30am Torts` goes in the schedule and `!Read Mabo` in the tasks. Tasks due that day in other notes show
 too, and today can carry over what an earlier day left unfinished.
 
+**Properties** has every property your notes have, by kind, with how many notes have each. ← and → close and open a
+property to show its values, and a value to show its notes. ⇥, or the other mouse button, makes a database of the notes
+with a property, grouped by its values, beside the open note.
+
 To put likely notes first, Ragstone remembers how often and when you opened each note in the current folder. It keeps only
 file names and counts, in its own sandbox folder.
 

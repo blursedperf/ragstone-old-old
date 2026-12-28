@@ -14,7 +14,7 @@ extension DrawbridgeController {
         case #selector(NSResponder.pageUp(_:)), #selector(NSResponder.scrollPageUp(_:)): select(max(view.table.selectedRow - 10, 0), step: 1)
         case #selector(NSResponder.insertNewline(_:)): accept(inserting: NSApp.currentEvent?.modifierFlags.contains(.shift) == true)
         case #selector(NSResponder.cancelOperation(_:)): back()
-        case #selector(NSResponder.insertTab(_:)): if let path = selected?.path { open(.file(path)) }
+        case #selector(NSResponder.insertTab(_:)): if let list = selected?.more { open(list) }
         case #selector(NSResponder.insertBacktab(_:)): break
         default: return false
         }
@@ -66,7 +66,7 @@ extension DrawbridgeController {
         guard let result = selected else { return }
         if result.isOpen == true, case .fold(let path) = result.action { return fold(path) }
         let above = (0..<view.table.selectedRow).last { self.result(at: $0).map { $0.isOpen != nil && $0.indent < result.indent } == true }
-        if let above, slab == .coffer { select(above, step: 1) }
+        if let above, slab == .coffer || slab == .properties { select(above, step: 1) }
     }
 
     private func open(_ list: DrawbridgeList) {
@@ -76,7 +76,8 @@ extension DrawbridgeController {
 
     private func fold(_ path: String) {
         openFolders.formSymmetricDifference([path])
-        show(keeping: view.table.selectedRow)
+        // From a property's own list, back to the property.
+        show(keeping: trail.popLast()?.row ?? view.table.selectedRow)
     }
 
     /// Moves a section or changes its level, and stays on its heading.
@@ -110,12 +111,12 @@ extension DrawbridgeController {
         accept(inserting: NSApp.currentEvent?.modifierFlags.contains(.shift) == true)
     }
 
-    /// What can be done with a file or folder, for a click with the other button.
+    /// What can be done with a file, folder or property, for a click with the other button.
     func menu(for row: Int) -> NSMenu? {
-        guard let path = result(at: row)?.path, let search = search() else { return nil }
+        guard let list = result(at: row)?.more, let search = search() else { return nil }
         let menu = NSMenu()
         menu.allowsContextMenuPlugIns = false
-        for result in search.actions(forFile: path).results {
+        for result in search.groups(list).flatMap(\.results) {
             let item = menu.addItem(withTitle: result.title, action: #selector(menuChosen), keyEquivalent: "")
             item.target = self
             item.representedObject = result
@@ -126,6 +127,7 @@ extension DrawbridgeController {
     @objc private func menuChosen(_ item: NSMenuItem) {
         guard let result = item.representedObject as? DrawbridgeResult else { return }
         if case .show(let list) = result.action { return open(list) }
+        if case .fold(let path) = result.action { return fold(path) }
         leave()
         onPerform(result.action)
     }

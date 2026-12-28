@@ -2,7 +2,7 @@ import AppKit
 
 /// What the Drawbridge shows when nothing is typed. Each has a tab.
 enum Slab: String, CaseIterable {
-    case coffer, outline, tasks, daily
+    case coffer, outline, tasks, daily, properties
 
     var title: String {
         switch self {
@@ -10,6 +10,7 @@ enum Slab: String, CaseIterable {
         case .outline: "Outline"
         case .tasks: "Tasks"
         case .daily: "Daily"
+        case .properties: "Properties"
         }
     }
 
@@ -19,6 +20,7 @@ enum Slab: String, CaseIterable {
         case .outline: "list.bullet.indent"
         case .tasks: "checklist"
         case .daily: "calendar"
+        case .properties: "list.bullet.rectangle"
         }
     }
 
@@ -29,8 +31,12 @@ enum Slab: String, CaseIterable {
         case .outline: "↩ go to a heading    ⌥↑ ⌥↓ move its section    ⌥← ⌥→ change its level"
         case .tasks: "Space checks a task off    ↩ goes to it in its note    → more to do with it"
         case .daily: "↓ then ← → choose a day    ⌥← ⌥→ other weeks    Space checks off    ! adds"
+        case .properties: "← → close and open properties and values    ⇥ makes a database of one"
         }
     }
+
+    /// What it says when there is nothing on it.
+    var empty: String { self == .properties ? "No note has properties yet. Type /property in a note to add one." : "Open a note to see its outline." }
 }
 
 /// What is on each slab.
@@ -45,6 +51,7 @@ extension DrawbridgeSearch {
         case .outline: outline()
         case .tasks: tasks(whole: open)
         case .daily: daily()
+        case .properties: properties(open)
         }
     }
 
@@ -118,6 +125,7 @@ extension DrawbridgeSearch {
         case .taskView: taskOptions()
         case .file(let path): [actions(forFile: path)]
         case .moveFile(let path): [destinations(for: path)]
+        case .property(let name): [actions(forProperty: name)]
         }
     }
 
