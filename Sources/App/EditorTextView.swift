@@ -1,12 +1,14 @@
 import AppKit
 
-final class EditorTextView: PrivateTextView {
+final class EditorTextView: MarkdownTextView {
     var onFocusOrMouseUp: () -> Void = {}
     /// Files dropped on the text, and where.
     var onDropFiles: ([URL], Int) -> Void = { _, _ in }
     /// A link was clicked.
     var onFollow: (NoteLink) -> Void = { _ in }
     var onResize: () -> Void = {}
+    /// The tables drawn over the text.
+    weak var tables: TableCoordinator?
     private(set) var isTrackingMouse = false
 
     static func make() -> EditorTextView {
@@ -161,12 +163,6 @@ final class EditorTextView: PrivateTextView {
 
     // MARK: Editing
 
-    func replace(_ range: NSRange, with text: String) {
-        guard shouldChangeText(in: range, replacementString: text) else { return }
-        textStorage?.replaceCharacters(in: range, with: text)
-        didChangeText()
-    }
-
     /// Return continues a list or quote. Return on an empty item ends it.
     override func insertNewline(_ sender: Any?) {
         let selection = selectedRange()
@@ -194,29 +190,6 @@ final class EditorTextView: PrivateTextView {
             replace(NSRange(location: lineRange.location, length: shape.contentLength), with: "")
         } else {
             insertText("\n" + prefix + marker, replacementRange: selection)
-        }
-    }
-
-    /// Supplied by the editor: what the whole document says this line is.
-    var typingLineKind: ((Int) -> LineKind)?
-
-    @objc func toggleBold(_ sender: Any?) { wrap("**") }
-    @objc func toggleItalic(_ sender: Any?) { wrap("*") }
-
-    private func wrap(_ mark: String) {
-        let r = selectedRange()
-        let n = mark.utf16.count
-        let ns = string as NSString
-        let outer = NSRange(location: r.location - n, length: r.length + 2 * n)
-        let inner = ns.substring(with: r)
-        if outer.location >= 0, NSMaxRange(outer) <= ns.length, ns.substring(with: outer) == mark + inner + mark,
-           // "*" next to another "*" belongs to bold, not italic.
-           n == 2 || outer.location == 0 || ns.substring(with: NSRange(location: outer.location - 1, length: 1)) != "*" {
-            replace(outer, with: inner)
-            setSelectedRange(NSRange(location: outer.location, length: r.length))
-        } else {
-            replace(r, with: mark + inner + mark)
-            setSelectedRange(NSRange(location: r.location + n, length: r.length))
         }
     }
 }

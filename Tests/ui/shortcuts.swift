@@ -16,7 +16,7 @@ func testShortcuts() throws {
     // The menu bar follows the store
     let menu = MainMenu(store)
     func item(_ c: Command) -> NSMenuItem { menu.bar.items.flatMap { $0.submenu!.items }.first { $0.identifier?.rawValue == c.id }! }
-    check(menu.bar.items.map(\.title) == ["Ragstone", "File", "Edit", "Insert", "Format", "View", "Day", "Panes", "Window"], "menus")
+    check(menu.bar.items.map(\.title) == ["Ragstone", "File", "Edit", "Insert", "Format", "Table", "View", "Day", "Panes", "Window"], "menus")
     check(item(bold).keyEquivalent == "b" && item(bold).keyEquivalentModifierMask == .command && item(command("app:tab-3")).isHidden, "items")
     check(item(command("app:next-tab")).keyEquivalent == "\t" && item(command("editor:find-next")).tag == Int(NSFindPanelAction.next.rawValue), "keys and tags")
     store.set(Shortcut("k", [.command, .option]), for: zoom)

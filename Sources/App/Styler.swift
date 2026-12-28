@@ -65,7 +65,7 @@ final class Styler {
 
     /// Given the name a link is written with.
     var linkExists: (String) -> Bool = { _ in true }
-    private let theme = Theme.current
+    let theme = Theme.current
 
     private struct FontKey: Hashable { var size: CGFloat; var mono, bold, italic: Bool }
     private var fonts: [FontKey: NSFont] = [:]
@@ -75,7 +75,7 @@ final class Styler {
         [.font: font(theme.size), .foregroundColor: theme.color(.text), .paragraphStyle: paragraph()]
     }
 
-    private func font(_ size: CGFloat, mono: Bool = false, bold: Bool = false, italic: Bool = false) -> NSFont {
+    func font(_ size: CGFloat, mono: Bool = false, bold: Bool = false, italic: Bool = false) -> NSFont {
         let key = FontKey(size: size, mono: mono, bold: bold, italic: italic)
         if let hit = fonts[key] { return hit }
         let f = theme.font(size, mono: mono, bold: bold, italic: italic)
@@ -95,7 +95,7 @@ final class Styler {
         return p
     }
 
-    private func width(_ s: String, _ f: NSFont) -> CGFloat {
+    func width(_ s: String, _ f: NSFont) -> CGFloat {
         (s as NSString).size(withAttributes: [.font: f]).width
     }
 
@@ -216,6 +216,7 @@ final class Styler {
         guard inline, s.bodyStart < s.contentLength else { return }
         let (styles, links) = InlineParser.parse(Array(u[(line.start + s.bodyStart)..<(line.start + s.contentLength)]))
         let done = if case .task(let state) = s.kind { state.isClosed } else { false }
+        let base = TextBase(size: size, isMono: mono, isBold: bold, isDone: done)
         var i = 0
         while i < styles.count {
             var j = i + 1
@@ -223,20 +224,7 @@ final class Styler {
             let r = styles[i]
             let lo = s.bodyStart + i, hi = s.bodyStart + j
             if !r.isEmpty || done {
-                var a: [NSAttributedString.Key: Any] = [:]
-                let isMono = mono || r.contains(.code)
-                a[.font] = font(r.contains(.code) && !mono ? size - 1.5 : textSize, mono: isMono,
-                                bold: bold || r.contains(.bold), italic: r.contains(.italic) || r.contains(.image))
-                // Bold and italic have colours of their own, except in headings.
-                if !bold, !mono, r.contains(.bold) || r.contains(.italic) { a[.foregroundColor] = theme.color(r.contains(.bold) ? .strong : .emphasis) }
-                if r.contains(.code), !mono { a[.foregroundColor] = theme.color(.codeText) }
-                if done { a[.foregroundColor] = theme.color(.secondary) }
-                if r.contains(.link) { a[.foregroundColor] = theme.color(.link) }
-                if r.contains(.image) { a[.foregroundColor] = theme.color(.secondary) }
-                if r.contains(.strike) || done { a[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
-                if r.contains(.code) { a[.backgroundColor] = theme.color(.codeBackground) }
-                if r.contains(.highlight) { a[.backgroundColor] = theme.color(.highlight) }
-                storage.addAttributes(a, range: range(lo, hi))
+                storage.addAttributes(attributes(r, base), range: range(lo, hi))
                 if r.contains(.syntax) { syntax(lo, hi) }
             }
             i = j
@@ -248,8 +236,7 @@ final class Styler {
             guard !linkExists(link.name) else { continue }
             // Only the label: the brackets keep their own colour.
             for i in link.range where !styles[i].contains(.syntax) {
-                storage.addAttributes([.foregroundColor: theme.color(.missingLink),
-                                       .underlineStyle: NSUnderlineStyle([.single, .patternDot]).rawValue], range: range(s.bodyStart + i, s.bodyStart + i + 1))
+                storage.addAttributes(missing, range: range(s.bodyStart + i, s.bodyStart + i + 1))
             }
         }
     }

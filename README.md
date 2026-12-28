@@ -69,6 +69,21 @@ too, and today can carry over what an earlier day left unfinished.
 To put likely notes first, Ragstone remembers how often and when you opened each note in the current folder. It keeps only
 file names and counts, in its own sandbox folder.
 
+### Tables
+
+A table is drawn as one, and stays drawn while you type in it. Click a cell, or go in with the arrows. Every change is
+written to the note at once, as a plain Markdown table with its columns lined up. **Table > Insert Table** starts a new
+one, and a table typed by hand is drawn once the caret leaves it.
+
+Tab and ⇧Tab go from cell to cell, and ↩ goes down a row, adding one at the end. ↩ on an empty last row, or ⎋, leaves
+the table. ⇧↩ makes a line break in a cell. ⌥ with the arrows moves the row or column, ⌥↩ adds a row and ⇧⌥↩ a column.
+
+Drag over cells, or hold ⇧ with the arrows, to choose a block. ⌫ empties it, and copying and pasting work with
+spreadsheets. Point at a table for handles that move its rows and columns, and a + at each edge. The Table menu and a
+right-click have the rest, such as sorting and alignment.
+
+A table with more than 5,000 cells stays as text. So does one while Find is showing something in it.
+
 ### The planner
 
 **Day > Planner** opens a tab with a day, a week or a month, drawn from the same notes. A day has its hours on the left,
@@ -165,7 +180,7 @@ having it try to connect, listen and read elsewhere, and by inspecting the finis
 
 ## Not rendered yet
 
-Tables keep their pipes, in a fixed-width font. Images show their description. Emphasis has
+Images show their description. Emphasis has
 to open and close on the same line.
 
 ## Limits of PDFs and media

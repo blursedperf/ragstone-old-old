@@ -9,13 +9,13 @@ final class LinkCompleter: NSObject, NSTableViewDataSource, NSTableViewDelegate 
     private(set) var matches: [String] = []
     var isOpen: Bool { !matches.isEmpty }
 
-    private unowned let textView: EditorTextView
+    private unowned let textView: MarkdownTextView
     private let table = NSTableView()
     /// Never takes the keyboard, so typing goes on in the note.
     private lazy var panel = makePanel()
     private var isAccepting = false
 
-    init(_ textView: EditorTextView) { self.textView = textView }
+    init(_ textView: MarkdownTextView) { self.textView = textView }
 
     private func makePanel() -> NSPanel {
         let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)

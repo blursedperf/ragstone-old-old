@@ -191,7 +191,9 @@ struct InlineParser {
         if i + 1 < close, u[i + 1] == U.lbracket, u[close - 1] == U.rbracket, close - i > 3 {
             var labelStart = i + 2
             let bar = u[labelStart..<(close - 1)].firstIndex(of: U.pipe)
-            addLink(first..<(close + 1), named: labelStart..<(bar ?? close - 1), isEmbed: imageMark != nil)
+            // In a table the bar has a backslash before it, which is not part of the name.
+            let nameEnd = bar.map { $0 > labelStart && u[$0 - 1] == U.backslash ? $0 - 1 : $0 } ?? close - 1
+            addLink(first..<(close + 1), named: labelStart..<nameEnd, isEmbed: imageMark != nil)
             if let bar, bar + 1 < close - 1 { labelStart = bar + 1 }
             mark(first, labelStart, .syntax)
             mark(labelStart, close - 1, style)

@@ -77,6 +77,7 @@ enum CommandList {
             [Command("editor:toggle-bold", "Bold", #selector(EditorTextView.toggleBold(_:)), Shortcut("b")),
              Command("editor:toggle-italic", "Italic", #selector(EditorTextView.toggleItalic(_:)), Shortcut("i"))],
         ]),
+        tables,
         Menu(title: "View", groups: [
             [Command("app:drawbridge", "Open or Close the Drawbridge", #selector(MainWindowController.toggleDrawbridge(_:)), Shortcut("j"), aliases: ["Search"]),
              Command("tasks:open", "Show Tasks", #selector(MainWindowController.showTasks(_:)), aliases: ["To do"])],

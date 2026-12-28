@@ -9,6 +9,7 @@ final class EditorController: NSViewController, NSTextViewDelegate {
     private let renderer: NoteRenderer
     private let completer: LinkCompleter
     var embeds: EmbedCoordinator { renderer.embeds }
+    var tables: TableCoordinator { renderer.tables }
     /// Set when a folder is chosen.
     var finder: FileFinder?
     /// A link to a note was clicked.
@@ -38,12 +39,17 @@ final class EditorController: NSViewController, NSTextViewDelegate {
         textView.delegate = self
         textView.setAccessibilityLabel("Note text")
         textView.onFocusOrMouseUp = { [weak self] in self?.renderer.updateActiveLines() }
-        textView.onResize = { [weak self] in self?.embeds.schedule() }
+        textView.onResize = { [weak self] in
+            self?.embeds.schedule()
+            self?.tables.schedule()
+        }
         textView.onDropFiles = { [weak self] in self?.embed($0, at: $1) }
         textView.onFollow = { [weak self] in self?.onFollow($0) }
-        completer.names = { [weak self] in self?.finder?.linkNames() ?? [] }
+        for completer in [completer, tables.cellCompleter] { completer.names = { [weak self] in self?.finder?.linkNames() ?? [] } }
         scroll.contentView.postsBoundsChangedNotifications = true
         NotificationCenter.default.addObserver(self, selector: #selector(scrolled), name: NSView.boundsDidChangeNotification, object: scroll.contentView)
+        scroll.contentView.postsFrameChangedNotifications = true
+        NotificationCenter.default.addObserver(self, selector: #selector(scrolled), name: NSView.frameDidChangeNotification, object: scroll.contentView)
         renderer.onEdit = { [weak self] range, delta in
             guard let self, !self.isFilling else { return }
             self.document?.edited(in: self, range, changeInLength: delta)
@@ -74,7 +80,9 @@ final class EditorController: NSViewController, NSTextViewDelegate {
 
     @objc private func scrolled() {
         embeds.schedule()
+        tables.schedule()
         completer.scrolled()
+        tables.cellCompleter.scrolled()
     }
 
     @objc private func themeChanged() {
@@ -198,6 +206,10 @@ final class EditorController: NSViewController, NSTextViewDelegate {
         completer.caretMoved()
     }
 
+    func textView(_ view: NSTextView, shouldChangeTextIn range: NSRange, replacementString text: String?) -> Bool { text.map { tables.allows(range, $0) } ?? true }
+
+    func textView(_ view: NSTextView, willChangeSelectionFromCharacterRange old: NSRange, toCharacterRange new: NSRange) -> NSRange { tables.snapped(new, from: old) }
+
     func textView(_ view: NSTextView, doCommandBy command: Selector) -> Bool { completer.handle(command) }
 
     // MARK: Embedding files
@@ -214,7 +226,7 @@ final class EditorController: NSViewController, NSTextViewDelegate {
 
     private func insert(_ blocks: [String], at location: Int) {
         let text = textView.string as NSString
-        let at = min(location, text.length)
+        let at = min(tables.outside(location), text.length)
         let line = text.lineRange(for: NSRange(location: at, length: 0))
         let before = text.substring(with: NSRange(location: line.location, length: at - line.location))
         let after = text.substring(with: NSRange(location: at, length: NSMaxRange(line) - at))

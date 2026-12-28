@@ -4,6 +4,7 @@ import AppKit
 /// changed, and shows the lines at the caret as raw Markdown.
 final class NoteRenderer: NSObject, NSTextStorageDelegate {
     let embeds: EmbedCoordinator
+    let tables: TableCoordinator
     /// Text was changed: where the new text is, and how much longer it is than the old.
     var onEdit: (NSRange, Int) -> Void = { _, _ in }
     private unowned let textView: EditorTextView
@@ -23,6 +24,7 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
     init(_ textView: EditorTextView) {
         self.textView = textView
         embeds = EmbedCoordinator(textView)
+        tables = TableCoordinator(textView, styler)
         super.init()
         textView.textStorage?.delegate = self
         setUpStyler()
@@ -31,6 +33,8 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
     private func setUpStyler() {
         styler.embedHeight = { [weak self] in self?.embeds.height($0) ?? 0 }
         styler.linkExists = { [weak self] in self?.exists($0) ?? true }
+        tables.onHeights = { [weak self] in self?.restyle($0) }
+        tables.restyle(styler)
         textView.typingAttributes = styler.baseAttributes
     }
 
@@ -45,9 +49,11 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
         active = []
         linkExists = [:]
         embeds.reset(note: note, finder: finder)
+        tables.reset()
         units = Self.units(of: textView.string)
         lines = BlockParser.parse(units)
         embeds.update(lines, units)
+        _ = tables.update(lines, units) { _ in nil }
         restyle(Array(lines.indices))
         updateActiveLines()
     }
@@ -65,6 +71,7 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
         let old = linkExists
         linkExists = [:]
         if old.contains(where: { exists($0.key) != $0.value }) {
+            tables.restyle(styler)
             restyle(lines.indices.filter { i in units[lines[i].range.lowerBound..<lines[i].range.upperBound].contains(U.lbracket) })
         }
     }
@@ -134,10 +141,9 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
         pendingEdit = nil
 
         let shift = lines.count - old.count
-        let before = Set(active.compactMap { i -> Int? in
-            if i < prefix { return i }
-            return i >= old.count - suffix ? i + shift : nil
-        })
+        let moved = { (i: Int) -> Int? in i < prefix ? i : i >= old.count - suffix ? i + shift : nil }
+        dirty.formUnion(tables.update(lines, units, moved))
+        let before = Set(active.compactMap(moved))
         active = linesAtSelection()
         restyle(Array(dirty.union(before.symmetricDifference(active))))
         textView.typingAttributes = styler.baseAttributes
@@ -151,6 +157,7 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
     func updateActiveLines() {
         // While an edit is pending, `lines` is out of date. textChanged follows.
         guard pendingEdit == nil, !textView.hasMarkedText() else { return }
+        tables.selectionChanged()
         let now = linesAtSelection()
         guard now != active else { return }
         let changed = now.symmetricDifference(active)
@@ -168,8 +175,11 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
     private func restyle(_ indexes: [Int]) {
         guard let storage = textView.textStorage, !indexes.isEmpty else { return }
         storage.beginEditing()
-        for i in indexes { styler.apply(lines[i], text: units, active: active.contains(i), to: storage) }
+        for i in indexes {
+            if let height = tables.height(ofLine: i) { styler.reserve(height, for: lines[i], in: storage) } else { styler.apply(lines[i], text: units, active: active.contains(i), to: storage) }
+        }
         storage.endEditing()
         embeds.schedule()
+        tables.schedule()
     }
 }
