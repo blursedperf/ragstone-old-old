@@ -31,6 +31,8 @@ struct DrawbridgeResult {
         case groupBy(String)
         case run(Command)
         case useTheme(String)
+        /// Coffers, by where they are.
+        case openCoffer(String), forgetCoffer(String), newCoffer
         /// Puts this in the search box.
         case type(String)
         /// Shows every result in a group.
@@ -58,8 +60,10 @@ struct DrawbridgeResult {
     var path: String?
     /// Set if the row is a property.
     var property: String?
+    /// Set if the row is a Coffer other than the open one.
+    var coffer: String?
     /// What Tab and the other mouse button show.
-    var more: DrawbridgeList? { path.map(DrawbridgeList.file) ?? property.map(DrawbridgeList.property) }
+    var more: DrawbridgeList? { path.map(DrawbridgeList.file) ?? coffer.map(DrawbridgeList.coffer) ?? property.map(DrawbridgeList.property) }
     /// Set if the row is a task, whose icon is its box.
     var task: TaskItem?
     /// Set if the row is a week to choose a day from.
@@ -71,7 +75,7 @@ struct DrawbridgeResult {
 }
 
 /// A list opened from a result, in its place. Escape goes back.
-enum DrawbridgeList: Equatable { case tag(String), linksTo(String), linksFrom(String), task(TaskItem), dueDates(TaskItem), taskView, file(String), moveFile(String), property(String) }
+enum DrawbridgeList: Equatable { case tag(String), linksTo(String), linksFrom(String), task(TaskItem), dueDates(TaskItem), taskView, file(String), moveFile(String), property(String), coffers, coffer(String) }
 
 /// Something done to a file or folder. New things go inside a folder, or beside a file.
 enum FileAction { case newNote, newFolder, rename, pin, showInFinder, trash }

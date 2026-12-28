@@ -3,6 +3,11 @@ import UIKit
 /// The one screen: a thin bar, the open file, and the Drawbridge's button at the bottom, in reach of a thumb.
 final class Home: UIViewController {
     var folder: NotesFolder?
+    /// Where it is, in words.
+    var place = ""
+    /// While the phone looks for iCloud Drive at launch.
+    var isOpening = false
+    var setAside: SetAsideWatch?
     var finder: FileFinder?
     var indexer: Indexer?
     let usage = Usage(.standard), pins = Pins(.standard), linkUpdater = LinkUpdater()
@@ -45,10 +50,11 @@ final class Home: UIViewController {
         bar.onBack = { [weak self] in self?.go(back: true) }
         bar.onForward = { [weak self] in self?.go(back: false) }
         bar.onTabs = { [weak self] in self?.showTabs() }
+        bar.title.coffers = { [weak self] in self?.cofferMenu($0) ?? $0([]) }
         bar.menu = { [weak self] in self?.menu() ?? [] }
         NotificationCenter.default.addObserver(self, selector: #selector(themeChanged), name: ThemeStore.changed, object: nil)
         themeChanged()
-        if let last = NotesFolder.last() { use(last) } else { update() }
+        openLast()
     }
 
     @objc func themeChanged() {
@@ -66,7 +72,7 @@ final class Home: UIViewController {
     /// Shows the page chosen, or what to do if there is none.
     func update() {
         let titles = TabLabel.labels(for: tabs.map(TabItem.file), root: finder?.root)
-        bar.show(title: shown.flatMap { tabs.firstIndex(of: $0) }.map { titles[$0].title } ?? finder?.root.lastPathComponent ?? "", tabs: tabs.count, history)
+        bar.show(title: shown.flatMap { tabs.firstIndex(of: $0) }.map { titles[$0].title }, coffer: finder?.root.lastPathComponent ?? "", tabs: tabs.count, history)
         bar.isHidden = finder == nil
         button.isHidden = finder == nil
         for child in children where child !== page { child.willMove(toParent: nil); child.view.removeFromSuperview(); child.removeFromParent() }
@@ -78,7 +84,9 @@ final class Home: UIViewController {
             page.view.fill(content)
             page.didMove(toParent: self)
         } else {
-            let new = Placeholder(hasFolder: finder != nil, onChoose: { [weak self] in self?.chooseFolder() }, onOwn: { [weak self] in self?.useOwnFolder() })
+            guard !isOpening || finder != nil else { return }
+            let new = Placeholder(hasFolder: finder != nil, hasCloud: CofferPlaces.cloud != nil, onStart: { [weak self] in self?.start(inCloud: $0) }, onChoose: { [weak self] in self?.chooseFolder() },
+                                  onRun: { [weak self] id in if let self { CommandList.all.first { $0.id == id }?.run(self) } })
             new.fill(content)
             placeholder = new
         }
@@ -101,7 +109,7 @@ final class Home: UIViewController {
         guard let finder, let indexer else { return nil }
         excerpts.root = finder.root
         let note = notePage
-        return DrawbridgeSearch(root: finder.root, index: indexer.index, usage: usage, pins: pins, shortcuts: .shared,
+        return DrawbridgeSearch(root: finder.root, place: place, index: indexer.index, usage: usage, pins: pins, shortcuts: .shared,
                                 commands: { [weak self] in self.map(CommandList.available) ?? [] }, current: shown.flatMap(path),
                                 headings: { note.map { NoteFacts(Array($0.text.text.utf16)).headings } ?? [] },
                                 excerpts: excerpts, text: { [weak self] in self?.text(of: $0) },

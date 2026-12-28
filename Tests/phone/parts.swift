@@ -28,6 +28,7 @@ import UIKit
     await shoot("02-nothing-open")
     home.perform(.open("Torts/Duty.md", line: nil))
     await until("loaded") { home.notePage?.isLoaded == true }
+    if let note = home.notePage { testCaret(note) }
     await shoot("03-note")
 }
 

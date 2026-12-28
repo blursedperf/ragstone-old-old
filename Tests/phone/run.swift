@@ -87,6 +87,7 @@ func makeNotes() throws {
         await testDrawbridge(home)
         await testFiles(home)
         await testLooks(home)
+        await testCoffers(home)
         finish("phone")
     }
 }

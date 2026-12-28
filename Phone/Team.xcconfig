@@ -1,0 +1,2 @@
+// Your Apple team goes in Local.xcconfig, which git leaves out: DEVELOPMENT_TEAM = ABCDE12345
+#include? "Local.xcconfig"

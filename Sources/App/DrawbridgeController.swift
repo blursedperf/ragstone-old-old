@@ -8,6 +8,8 @@ final class DrawbridgeController: NSObject, NSWindowDelegate, NSTextFieldDelegat
     /// What there is to search now.
     var search: () -> DrawbridgeSearch? = { nil }
     var onPerform: (DrawbridgeResult.Action) -> Void = { _ in }
+    /// Takes a Coffer off the list, by where it is.
+    var onForget: (String) -> Void = { _ in }
     /// Puts text in the note. Returns false if there is no note to put it in.
     var onInsert: (String) -> Bool = { _ in false }
     /// Changes the note's outline at a line. Returns the heading's new line, or nil if it can't be done.

@@ -5,9 +5,9 @@ extension MainWindowController {
     func setUpBars() {
         layout.top.button.target = self
         layout.top.button.action = #selector(toggleDrawbridge(_:))
+        layout.top.coffer.target = self
+        layout.top.coffer.action = #selector(showCofferMenu(_:))
         let bottom = layout.bottom
-        bottom.folder.target = self
-        bottom.folder.action = #selector(showFolderMenu(_:))
         bottom.settings.action = #selector(AppDelegate.showSettings(_:))
         bottom.due.target = self
         bottom.due.action = #selector(showTasks(_:))
@@ -38,18 +38,8 @@ extension MainWindowController {
         }
         let today = Day.today()
         let due = indexer?.index.taskItems().filter { !$0.isClosed && ($0.fields.due.map { $0 <= today } ?? false) }.count ?? 0
-        layout.bottom.show(folder: tabs.finder?.root.lastPathComponent, count: count, due: due)
-    }
-
-    @objc private func showFolderMenu(_ sender: NSButton) {
-        let menu = NSMenu()
-        menu.addItem(withTitle: "Choose Folder…", action: #selector(chooseFolder(_:)), keyEquivalent: "").target = self
-        if tabs.finder != nil { menu.addItem(withTitle: "Show in Finder", action: #selector(showFolderInFinder), keyEquivalent: "").target = self }
-        OpenMenu.show(menu, under: sender)
-    }
-
-    @objc private func showFolderInFinder() {
-        if let root = tabs.finder?.root { NSWorkspace.shared.activateFileViewerSelecting([root]) }
+        layout.top.coffer.name = tabs.finder?.root.lastPathComponent ?? "Open a Coffer"
+        layout.bottom.show(hasFolder: tabs.finder != nil, count: count, due: due)
     }
 
     // MARK: Where the Drawbridge goes

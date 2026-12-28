@@ -2,7 +2,7 @@ import UIKit
 import UniformTypeIdentifiers
 
 /// Where a note is read and typed. Its text is the file's own, and marks are only hidden while it is drawn.
-final class NoteView: UITextView, UIGestureRecognizerDelegate {
+final class NoteView: UITextView {
     /// Text was changed by something here other than the keyboard.
     var onChange: () -> Void = {}
     var onFollow: (NoteLink) -> Void = { _ in }
@@ -10,6 +10,7 @@ final class NoteView: UITextView, UIGestureRecognizerDelegate {
     /// The file embedded by the line at a place in the text.
     var embedAt: (Int) -> Embed? = { _ in nil }
     private let storage: NSTextStorage
+    private let taps = TapRule()
 
     init() {
         storage = NSTextStorage()
@@ -25,7 +26,8 @@ final class NoteView: UITextView, UIGestureRecognizerDelegate {
         adjustsFontForContentSizeCategory = false
         harden()
         let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
-        tap.delegate = self
+        tap.delegate = taps
+        taps.wants = { [weak self] in self?.target(at: $0) != nil }
         addGestureRecognizer(tap)
     }
 
@@ -96,6 +98,25 @@ final class NoteView: UITextView, UIGestureRecognizerDelegate {
     override func toggleBoldface(_ sender: Any?) { wrap("**") }
     override func toggleItalics(_ sender: Any?) { wrap("*") }
 
+    // MARK: The caret
+
+    /// As tall as the letters beside it, and not the space between lines as well.
+    override func caretRect(for position: UITextPosition) -> CGRect {
+        var box = super.caretRect(for: position)
+        let place = offset(from: beginningOfDocument, to: position), isAtEnd = place >= storage.length
+        let font = (storage.length == 0 ? nil : storage.attribute(.font, at: isAtEnd ? storage.length - 1 : place, effectiveRange: nil) as? UIFont) ?? typingAttributes[.font] as? UIFont
+        guard let font, box.height > font.lineHeight else { return box }
+        // On an empty last line there are no letters to measure from.
+        let glyph = isAtEnd ? layoutManager.numberOfGlyphs - 1 : layoutManager.glyphIndexForCharacter(at: place)
+        let line = glyph >= 0 && glyph < layoutManager.numberOfGlyphs ? layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil) : .null
+        let y = box.midY - textContainerInset.top
+        if line.minY <= y, y <= line.maxY {
+            box.origin.y = textContainerInset.top + line.minY + layoutManager.location(forGlyphAt: glyph).y - font.ascender
+        }
+        box.size.height = font.lineHeight
+        return box
+    }
+
     // MARK: Boxes and links
 
     /// The character under a point, or nil if the point is beside the text.
@@ -119,9 +140,6 @@ final class NoteView: UITextView, UIGestureRecognizerDelegate {
         if isFirstResponder, NSLocationInRange(c, NSRange(location: caretLine.range.location, length: caretLine.range.length + 1)) { return nil }
         return embedAt(c).map(Target.embed)
     }
-
-    func gestureRecognizer(_ own: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool { target(at: touch.location(in: self)) != nil }
-    func gestureRecognizer(_ own: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool { true }
 
     @objc private func tapped(_ tap: UITapGestureRecognizer) { act(at: tap.location(in: self)) }
 
@@ -166,4 +184,13 @@ final class NoteView: UITextView, UIGestureRecognizerDelegate {
     private static let allowed: [Selector] = [#selector(cut(_:)), #selector(copy(_:)), #selector(paste(_:)), #selector(select(_:)), #selector(selectAll(_:)),
                                               #selector(toggleBoldface(_:)), #selector(toggleItalics(_:)), #selector(find(_:)), #selector(findNext(_:)), #selector(findPrevious(_:))]
     override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool { Self.allowed.contains(action) && super.canPerformAction(action, withSender: sender) }
+}
+
+/// Lets the tap for boxes and links have only touches on those. It is kept apart from the text view, which answers the
+/// same questions for its own scrolling.
+private final class TapRule: NSObject, UIGestureRecognizerDelegate {
+    var wants: (CGPoint) -> Bool = { _ in false }
+    func gestureRecognizer(_ own: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool { own.view.map { wants(touch.location(in: $0)) } ?? false }
+    /// Placing the caret waits to see whether it is a tap on a box. Scrolling does not.
+    func gestureRecognizer(_ own: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool { !(other is UIPanGestureRecognizer) }
 }

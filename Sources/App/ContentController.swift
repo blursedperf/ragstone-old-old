@@ -162,7 +162,7 @@ final class ContentController: NSViewController {
     }
 
     /// What takes the keyboard.
-    var focusView: NSView? { planner != nil ? planner?.stop : database != nil ? database?.stop : editor.note != nil ? editor.textView : pdf.url != nil ? pdf.pdfView : media.playerView }
+    var focusView: NSView? { planner != nil ? planner?.stop : database != nil ? database?.stop : editor.note != nil ? editor.textView : pdf.url != nil ? pdf.pdfView : mediaURL != nil ? media.playerView : editor.placeholder.list }
 
     func focus() {
         view.window?.makeFirstResponder(focusView)

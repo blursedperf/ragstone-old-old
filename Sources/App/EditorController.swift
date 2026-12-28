@@ -4,7 +4,7 @@ import AppKit
 final class EditorController: NSViewController, NSTextViewDelegate {
     let textView = EditorTextView.make()
     private let scroll = NSScrollView()
-    private let placeholder = PlaceholderView()
+    let placeholder = PlaceholderView()
 
     private let renderer: NoteRenderer
     private let completer: LinkCompleter

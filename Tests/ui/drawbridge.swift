@@ -9,8 +9,7 @@ func testDrawbridge() throws {
     check(!(CommandList.all.first { $0.id == "app:drawbridge" }.map { main.validateMenuItem(NSMenuItem(title: "", action: $0.action, keyEquivalent: "")) }!), "off until there is a folder")
     drawbridge.close()
     main.use(notes)
-    main.usage.use(folder: "none")
-    main.usage.use(folder: notes.path)
+    main.usage.forget(folder: notes.path)
     wait(4) { main.indexer!.index.notes.count == 4 }
     _ = main.open(file("Projects/Tools.md"))
     _ = main.open( plan)

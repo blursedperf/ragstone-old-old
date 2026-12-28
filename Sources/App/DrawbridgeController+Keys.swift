@@ -69,7 +69,7 @@ extension DrawbridgeController {
         if let above, slab == .coffer || slab == .properties { select(above, step: 1) }
     }
 
-    private func open(_ list: DrawbridgeList) {
+    func open(_ list: DrawbridgeList) {
         trail.append((list, view.table.selectedRow))
         show(keeping: 0)
     }
@@ -128,6 +128,7 @@ extension DrawbridgeController {
         guard let result = item.representedObject as? DrawbridgeResult else { return }
         if case .show(let list) = result.action { return open(list) }
         if case .fold(let path) = result.action { return fold(path) }
+        if case .forgetCoffer(let place) = result.action { onForget(place); return show(keeping: view.table.selectedRow) }
         leave()
         onPerform(result.action)
     }
@@ -178,6 +179,9 @@ extension DrawbridgeController {
             trail = []
             onDaily(result.action)
             show(keeping: row)
+        case .forgetCoffer(let place):
+            onForget(place)
+            back()
         case .fold(let path): fold(path)
         case .showFolder(let path): reveal(path)
         default:

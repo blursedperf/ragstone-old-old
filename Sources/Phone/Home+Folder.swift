@@ -1,33 +1,24 @@
 import UIKit
-import UniformTypeIdentifiers
 
-/// Choosing the notes folder, and keeping up with it.
-extension Home: UIDocumentPickerDelegate {
-    func chooseFolder() {
-        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.folder])
-        picker.delegate = self
-        front.present(picker, animated: true)
-    }
-
-    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-        guard let url = urls.first else { return }
-        attempt {
-            try NotesFolder.remember(url)
-            use(url)
-        }
-    }
-
-    func useOwnFolder() { attempt { use(try NotesFolder.useOwn()) } }
-
-    func use(_ url: URL) {
+/// Keeping up with the notes folder.
+extension Home {
+    /// `place` is where it is, in words, which stays the same when its full path does not.
+    func use(_ url: URL, at place: String? = nil) {
+        let place = place ?? CofferPlaces.place(of: url)
         settle { [self] in
             folder?.close()
             (tabs, pages, shown, history) = ([], [:], nil, History())
             let folder = NotesFolder(url) { [weak self] in self?.lookAgain() }, finder = FileFinder(root: url), indexer = Indexer(root: url)
-            (self.folder, self.finder, self.indexer) = (folder, finder, indexer)
-            pins.use(folder: url.path)
-            usage.use(folder: url.path)
-            FolderSettings.use(folder: url.path)
+            (self.folder, self.finder, self.indexer, self.place) = (folder, finder, indexer, place)
+            pins.use(folder: place)
+            usage.use(folder: place)
+            FolderSettings.use(folder: place)
+            setAside = SetAsideWatch(root: url)
+            setAside?.onFind = { [weak self] found in
+                let (title, text) = SetAsideWatch.words(found)
+                self?.tell(title, text)
+                self?.indexer?.refresh()
+            }
             PlannerSettings.apply()
             indexer.onChange = { [weak self] in self?.indexChanged() }
             indexer.refresh()
@@ -44,6 +35,7 @@ extension Home: UIDocumentPickerDelegate {
             self.linkNames = finder.linkNames()
             self.pages.values.filter(\.isViewLoaded).forEach { $0.diskChanged() }
         }
+        setAside?.look(at: Array(indexer.index.notes.keys))
         excerpts.forget()
         drawbridge?.refresh()
     }
@@ -51,6 +43,7 @@ extension Home: UIDocumentPickerDelegate {
     /// Something may have changed the folder while the app was not looking.
     func lookAgain() {
         indexer?.refresh()
+        setAside?.look(at: indexer.map { Array($0.index.notes.keys) } ?? [])
         pages.values.filter(\.isViewLoaded).forEach { $0.diskChanged() }
     }
 

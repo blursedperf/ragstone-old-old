@@ -59,8 +59,8 @@ extension DrawbridgeSearch {
 
     private func coffer(_ open: Set<String>) -> [DrawbridgeGroup] {
         let known = Set(index.paths), counts = folderCounts()
-        var head = DrawbridgeResult(title: root.lastPathComponent, icon: "house", action: .run(CommandList.all.first { $0.id == "app:choose-folder" }!))
-        head.detail = [Self.count(index.notes.count), Self.count(counts.count, "folder"), hint("↩ chooses another", phone: "tap to change")].joined(separator: " · ")
+        var head = DrawbridgeResult(title: root.lastPathComponent, icon: "house", action: .show(.coffers))
+        head.detail = [Self.count(index.notes.count), Self.count(counts.count, "folder"), hint("↩ switches Coffer", phone: "tap to switch Coffer")].joined(separator: " · ")
         head.path = ""
         var groups = [DrawbridgeGroup(title: "", results: [head])]
 
@@ -126,6 +126,8 @@ extension DrawbridgeSearch {
         case .file(let path): [actions(forFile: path)]
         case .moveFile(let path): [destinations(for: path)]
         case .property(let name): [actions(forProperty: name)]
+        case .coffers: coffers()
+        case .coffer(let place): [actions(forCoffer: place)]
         }
     }
 

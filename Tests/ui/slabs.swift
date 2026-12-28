@@ -13,8 +13,7 @@ func testSlabs() throws {
     try fm.createDirectory(at: file("Empty"), withIntermediateDirectories: true)
     try Data("# One\nto [[Tools]] and [[Nowhere]]\n## Sub\ns\n# Two\nt\n".utf8).write(to: file("Projects/Plan.md"))
     main.use(notes)
-    main.usage.use(folder: "none")
-    main.usage.use(folder: notes.path)
+    main.usage.forget(folder: notes.path)
     wait(4) { main.indexer!.index.notes.count == 4 }
     for path in ["Projects/Garden/Beds.md", "Projects/Tools.md", "Projects/Plan.md"] { _ = main.open(file(path)) }
 

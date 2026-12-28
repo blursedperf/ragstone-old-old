@@ -18,6 +18,14 @@ reorder them. ⌘T makes a tab, ⌘W closes one, ⇧⌘T opens it again, ⌃⇥ 
 goes into it, ⌥← and ⌥→ move it, and ⎋ goes back to the page. ↑ again is the Drawbridge's button, which ↩ opens. Holding
 ↑ down stops at the top of the page.
 
+### Coffers
+
+A **Coffer** is an ordinary folder of notes. The open one's name is at the top left of the window: click it to switch to
+another, make a new one, or open any folder as one. ⇧⌘O lists them in the Drawbridge, where ⇥ takes one off the list and
+leaves its folder alone. Each Coffer keeps its own tabs, pins, recent notes and settings.
+
+A new tab offers a new note or database, today's note, the planner, tasks and search. ↑ ↓ and ↩ choose.
+
 ### Panes
 
 ⌘\ splits the window to the right and ⇧⌘\ splits it down, showing the same file in both, with one text and one undo
@@ -44,7 +52,7 @@ and embeds that lead to it, in every note.
 
 ### The window
 
-The button in the middle of the top bar opens the Drawbridge. The bottom bar has the folder, the settings cog (⌘,),
+The button in the middle of the top bar opens the Drawbridge. The bottom bar has the settings cog (⌘,),
 the length of the note and what is due.
 
 ### The Drawbridge
@@ -79,7 +87,7 @@ too, and today can carry over what an earlier day left unfinished.
 property to show its values, and a value to show its notes. ⇥, or the other mouse button, makes a database of the notes
 with a property, grouped by its values, beside the open note.
 
-To put likely notes first, Ragstone remembers how often and when you opened each note in the current folder. It keeps only
+To put likely notes first, Ragstone remembers how often and when you opened each note in each Coffer. It keeps only
 file names and counts, in its own sandbox folder.
 
 ### Writing
@@ -228,18 +236,20 @@ only light or only dark colours. Of the colours, only `background` and `text` ar
 
 ### On an iPhone
 
-The iPhone app needs iOS 18. It opens a folder you choose, which can be one in iCloud Drive that your Mac uses too, or
-keeps one of its own. Markdown is rendered as you type, as on the Mac. Tap a box to check off a task, and a link to
+The iPhone app needs iOS 18. It keeps its Coffers in a folder of its own, iCloud Drive › Ragstone, where your Mac can
+open them too. It can also keep them on the phone, or open any other folder. Tap the Coffer’s name at the top to switch. Markdown is rendered as you type, as on the Mac. Tap a box to check off a task, and a link to
 follow it. A row of tools sits above the keyboard, and suggests notes while you type a `[[` link.
 
 The **Drawbridge** rises from the bottom, with the same slabs and search as the Mac's. The ⋯ beside a file or task
 has what else can be done with it. If a note was also changed on another device, the phone shows that version and
-keeps yours beside it as “Name (conflict 2026-12-29)”. Notes that are only in iCloud are fetched so that they can be searched.
+keeps yours beside it as “Name (conflict 2026-12-29)”. If iCloud itself chose between two versions, both apps
+bring the hidden one out beside the note in the same way. Notes that are only in iCloud are fetched so that they can be searched.
 
 Not on the phone yet: tables and properties as boxes (they show as they are written), databases, the planner's page,
 marking up PDFs, and showing files inside notes (tap one to open it).
 
-`./phone.sh run` opens it in the Simulator. To put it on a phone, open `Phone/Ragstone.xcodeproj` and choose the phone.
+`./phone.sh run` opens it in the Simulator, and `./phone.sh touch` tries scrolling and tapping there with real touches. To put it on a phone, put `DEVELOPMENT_TEAM = ` and your Apple team's ID in
+`Phone/Local.xcconfig`, open `Phone/Ragstone.xcodeproj` and choose the phone.
 
 ### Building
 
@@ -258,7 +268,7 @@ code, with no interface. `Sources/Shared` has what looks the same on both, such 
 | Protection | How |
 |---|---|
 | No network | App Sandbox with no network entitlement, so macOS itself refuses connections in and out |
-| Only your folder | The sandbox allows the folder you choose and nothing else of yours; symbolic links are not listed or opened |
+| Only your folders | The sandbox allows the folders you open as Coffers, one at a time, and nothing else of yours; symbolic links are not listed or opened |
 | No debuggers or injected code | Hardened runtime with no exceptions, plus Apple's hardened-process options |
 | No key logging | Secure Keyboard Entry is on while Ragstone is in front (switch it off in the Ragstone menu if it blocks a text expander) |
 | No side doors | No Services, Look Up, Translate, Share, Writing Tools, dictation menu or AppleScript dictionary |
@@ -267,7 +277,7 @@ code, with no interface. `Sources/Shared` has what looks the same on both, such 
 | Embedded files | Only from inside your folder, whatever the note says. Media cannot pull in other files or web streams, and AirPlay, sharing and Now Playing are off |
 | Themes | Only data: colours, fonts and numbers, checked on import. No code, file paths or web addresses |
 | PDF markup | Written without your name |
-| Few leftovers | No logs or core files, and the window is left out of saved application state. The app remembers your folder, the names of open files and your settings, in its own container |
+| Few leftovers | No logs or core files, and the window is left out of saved application state. The app remembers where your Coffers are, the names of open files and your settings, in its own container |
 
 `test.sh` checks the network, folder and signing protections by giving a small program the app's own entitlements and
 having it try to connect, listen and read elsewhere, and by inspecting the finished app.

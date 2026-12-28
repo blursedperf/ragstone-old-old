@@ -21,7 +21,9 @@ extension Home {
             usage.record(.command, command.id)
             command.run(self)
         case .useTheme(let name): ThemeStore.shared.choose(name)
-        case .show, .showAll, .showFolder, .fold, .type, .change, .addTask, .useTaskView, .chooseDay, .addToDay, .carryOver, .moveTask, .openPlanner, .groupBy, .none: break
+        case .openCoffer(let place): openCoffer(at: place)
+        case .newCoffer: newCoffer()
+        case .show, .showAll, .showFolder, .fold, .type, .change, .addTask, .useTaskView, .chooseDay, .addToDay, .carryOver, .moveTask, .openPlanner, .groupBy, .forgetCoffer, .none: break
         }
     }
 

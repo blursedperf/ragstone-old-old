@@ -13,7 +13,7 @@ extension MainWindowController {
             guard let self, let indexer = self.indexer, let finder = self.tabs.finder else { return nil }
             excerpts.root = finder.root
             let editor = self.editor
-            return DrawbridgeSearch(root: finder.root, index: indexer.index, usage: self.usage, pins: self.pins, shortcuts: .shared,
+            return DrawbridgeSearch(root: finder.root, place: FolderAccess.place(of: finder.root), index: indexer.index, usage: self.usage, pins: self.pins, shortcuts: .shared,
                                commands: { [weak self] in self?.availableCommands() ?? [] },
                                current: self.content.file.map(self.path),
                                headings: { editor.note == nil ? [] : NoteFacts(Array(editor.textView.string.utf16)).headings },
@@ -27,6 +27,11 @@ extension MainWindowController {
             self?.showDrawbridgeButton()
         }
         drawbridge.setUp()
+        drawbridge.onForget = { [weak self] place in
+            // They are kept by the full path.
+            if let coffer = Coffers.all.first(where: { $0.place == place }) { self?.usage.forget(folder: FolderAccess.path(of: coffer.place)); Session.forget(folder: FolderAccess.path(of: coffer.place)) }
+            Coffers.forget(place)
+        }
         drawbridge.onPerform = { [weak self] in self?.perform($0) }
         drawbridge.onOutline = { [weak self] change, line in
             guard let self, self.editor.note != nil else { return nil }
@@ -87,7 +92,9 @@ extension MainWindowController {
             usage.record(.command, command.id)
             run(command)
         case .useTheme(let name): ThemeStore.shared.choose(name)
-        case .show, .showAll, .showFolder, .fold, .type, .change, .addTask, .useTaskView, .chooseDay, .addToDay, .carryOver, .moveTask, .none: break // The Drawbridge does these itself.
+        case .openCoffer(let place): openCoffer(at: place)
+        case .newCoffer: newCoffer(nil)
+        case .show, .showAll, .showFolder, .fold, .type, .change, .addTask, .useTaskView, .chooseDay, .addToDay, .carryOver, .moveTask, .forgetCoffer, .none: break // The Drawbridge does these itself.
         }
     }
 

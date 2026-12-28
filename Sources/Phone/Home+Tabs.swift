@@ -2,7 +2,7 @@ import UIKit
 
 /// Open files. Every file opens in its own tab, and one that is already open is brought forward.
 extension Home {
-    private static let key = "phoneTabs"
+    private static let key = "cofferTabs"
 
     func show(_ url: URL, isNew: Bool = true) {
         if !tabs.contains(url) { tabs.append(url) }
@@ -59,13 +59,22 @@ extension Home {
 
     // MARK: For next time
 
+    /// By where each Coffer is.
     func saveTabs() {
-        guard let finder else { return }
-        UserDefaults.standard.set(["folder": finder.root.path, "files": tabs.compactMap(path), "shown": shown.flatMap(path) ?? ""] as [String: Any], forKey: Self.key)
+        guard finder != nil else { return }
+        var all = UserDefaults.standard.dictionary(forKey: Self.key) ?? [:]
+        all[place] = ["files": tabs.compactMap(path), "shown": shown.flatMap(path) ?? ""] as [String: Any]
+        UserDefaults.standard.set(all, forKey: Self.key)
+    }
+
+    func forgetTabs(of place: String) {
+        var all = UserDefaults.standard.dictionary(forKey: Self.key) ?? [:]
+        all[place] = nil
+        UserDefaults.standard.set(all, forKey: Self.key)
     }
 
     func restoreTabs() {
-        guard let finder, let saved = UserDefaults.standard.dictionary(forKey: Self.key), saved["folder"] as? String == finder.root.path else { return }
+        guard let finder, let saved = UserDefaults.standard.dictionary(forKey: Self.key)?[place] as? [String: Any] else { return }
         tabs = (saved["files"] as? [String] ?? []).compactMap(finder.file)
         if let last = (saved["shown"] as? String).flatMap(finder.file), tabs.contains(last) { show(last) } else if let last = tabs.last { show(last) }
     }

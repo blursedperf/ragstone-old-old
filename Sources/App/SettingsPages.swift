@@ -70,7 +70,7 @@ final class DrawbridgePage: SettingsPage {
 
 final class FilesPage: SettingsPage {
     override func addRows() {
-        add("Folder", button("Choose Folder…") { NSApp.sendAction(#selector(AppDelegate.chooseFolder(_:)), to: nil, from: nil) }, about: "Ragstone can read and change only the folder you choose.")
+        add("Coffer", button("Open Folder as Coffer…") { NSApp.sendAction(#selector(AppDelegate.chooseFolder(_:)), to: nil, from: nil) }, about: "Ragstone can read and change only the folders you open as Coffers. To switch, click the Coffer’s name at the top of the window.")
         add("Templates folder", field(FolderSettings.current.templates, Template.folder) {
             guard let folder = FolderSettings.folder($0) else { return false }
             FolderSettings.change { $0.templates = folder.isEmpty ? Template.folder : folder }

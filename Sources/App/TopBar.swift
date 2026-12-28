@@ -1,19 +1,27 @@
 import AppKit
 
-/// The top of the window: the system's window buttons, and the Drawbridge's button in the middle.
+/// The top of the window: the system's window buttons, the open Coffer, and the Drawbridge's button in the middle.
 final class TopBar: NSView {
     static let height: CGFloat = 28
-    let button = DrawbridgeButton()
+    let button = DrawbridgeButton(), coffer = CofferButton()
 
     init() {
         super.init(frame: .zero)
         button.translatesAutoresizingMaskIntoConstraints = false
+        coffer.translatesAutoresizingMaskIntoConstraints = false
         addSubview(button)
+        addSubview(coffer)
         NSLayoutConstraint.activate([
             button.centerXAnchor.constraint(equalTo: centerXAnchor),
             button.centerYAnchor.constraint(equalTo: centerYAnchor),
             button.heightAnchor.constraint(equalToConstant: 20),
             button.widthAnchor.constraint(greaterThanOrEqualToConstant: 160),
+            // Clear of the window's own buttons.
+            coffer.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 78),
+            coffer.trailingAnchor.constraint(lessThanOrEqualTo: button.leadingAnchor, constant: -8),
+            coffer.widthAnchor.constraint(lessThanOrEqualToConstant: 240),
+            coffer.centerYAnchor.constraint(equalTo: centerYAnchor),
+            coffer.heightAnchor.constraint(equalToConstant: 20),
         ])
         NotificationCenter.default.addObserver(self, selector: #selector(themeChanged), name: ThemeStore.changed, object: nil)
     }
@@ -23,6 +31,7 @@ final class TopBar: NSView {
     @objc private func themeChanged() {
         needsDisplay = true
         button.needsDisplay = true
+        coffer.needsDisplay = true
     }
 
     override func draw(_ dirtyRect: NSRect) {

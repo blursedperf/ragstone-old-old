@@ -10,6 +10,9 @@
 		A00000000000000000000010 /* Core */ = {isa = PBXFileSystemSynchronizedRootGroup; name = Core; path = ../Sources/Core; sourceTree = "<group>"; };
 		A00000000000000000000011 /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; name = Shared; path = ../Sources/Shared; sourceTree = "<group>"; };
 		A00000000000000000000012 /* Phone */ = {isa = PBXFileSystemSynchronizedRootGroup; name = Phone; path = ../Sources/Phone; sourceTree = "<group>"; };
+		A00000000000000000000013 /* touch */ = {isa = PBXFileSystemSynchronizedRootGroup; name = touch; path = ../Tests/touch; sourceTree = "<group>"; };
+		A00000000000000000000024 /* Touch.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Touch.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A00000000000000000000025 /* Team.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Team.xcconfig; sourceTree = "<group>"; };
 		A00000000000000000000020 /* Ragstone.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Ragstone.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A00000000000000000000021 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A00000000000000000000022 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -22,7 +25,9 @@
 			children = (
 				A00000000000000000000010 /* Core */,
 				A00000000000000000000011 /* Shared */,
+				A00000000000000000000025 /* Team.xcconfig */,
 				A00000000000000000000012 /* Phone */,
+				A00000000000000000000013 /* touch */,
 				A00000000000000000000021 /* Info.plist */,
 				A00000000000000000000022 /* Assets.xcassets */,
 				A00000000000000000000023 /* Themes */,
@@ -34,6 +39,7 @@
 			isa = PBXGroup;
 			children = (
 				A00000000000000000000020 /* Ragstone.app */,
+				A00000000000000000000024 /* Touch.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -72,6 +78,29 @@
 			productType = "com.apple.product-type.application";
 		};
 
+		A00000000000000000000042 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000000043 /* PBXContainerItemProxy */ = {isa = PBXContainerItemProxy; containerPortal = A00000000000000000000001 /* Project object */; proxyType = 1; remoteGlobalIDString = A00000000000000000000006; remoteInfo = Ragstone; };
+		A00000000000000000000044 /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = A00000000000000000000006 /* Ragstone */; targetProxy = A00000000000000000000043 /* PBXContainerItemProxy */; };
+		A00000000000000000000007 /* Touch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A00000000000000000000052 /* Touch */;
+			buildPhases = (
+				A00000000000000000000042 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A00000000000000000000044 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A00000000000000000000013 /* touch */,
+			);
+			name = Touch;
+			productName = Touch;
+			productReference = A00000000000000000000024 /* Touch.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+
 		A00000000000000000000001 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
@@ -92,6 +121,7 @@
 			projectRoot = "";
 			targets = (
 				A00000000000000000000006 /* Ragstone */,
+				A00000000000000000000007 /* Touch */,
 			);
 		};
 
@@ -124,8 +154,10 @@
 		};
 		A00000000000000000000062 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A00000000000000000000025 /* Team.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Ragstone.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
@@ -137,8 +169,10 @@
 		};
 		A00000000000000000000063 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A00000000000000000000025 /* Team.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Ragstone.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
@@ -147,6 +181,41 @@
 				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
+		};
+		A00000000000000000000064 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A00000000000000000000025 /* Team.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.blursedperf.ragstone.touch;
+				PRODUCT_NAME = Touch;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Ragstone;
+			};
+			name = Debug;
+		};
+		A00000000000000000000065 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A00000000000000000000025 /* Team.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.blursedperf.ragstone.touch;
+				PRODUCT_NAME = Touch;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Ragstone;
+			};
+			name = Release;
+		};
+		A00000000000000000000052 /* Touch */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A00000000000000000000064 /* Debug */,
+				A00000000000000000000065 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
 		};
 		A00000000000000000000050 /* Target */ = {
 			isa = XCConfigurationList;

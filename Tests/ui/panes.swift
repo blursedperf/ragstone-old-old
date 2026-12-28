@@ -112,7 +112,7 @@ func testPanes() throws {
     check(panes.current === panes.inOrder[0] && window.firstResponder === main.editor.textView, "so does a click")
     panes.pressed(at: NSPoint(x: 100, y: box.bounds.maxY - 50))
     spin()
-    check(main.content.file == nil && window.firstResponder === window, "a click in an empty pane takes the keyboard from the other")
+    check(main.content.file == nil && window.firstResponder === main.editor.placeholder.list, "a click in an empty pane takes the keyboard from the other")
     main.closeTab(nil)
 
     // Moving tabs and panes

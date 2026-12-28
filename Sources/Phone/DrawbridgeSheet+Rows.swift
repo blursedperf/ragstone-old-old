@@ -98,6 +98,9 @@ extension DrawbridgeSheet: UITableViewDataSource, UITableViewDelegate, UITextFie
         case .moveFile:
             home.perform(action)
             back(toStart: true)
+        case .forgetCoffer(let place):
+            home.forgetCoffer(at: place)
+            back()
         default: dismiss(animated: UIView.areAnimationsEnabled) { [home] in home.perform(action) }
         }
     }

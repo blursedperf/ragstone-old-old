@@ -1,7 +1,7 @@
 import Foundation
 
 /// How often and how lately each note was opened and each command run, to put likely ones first.
-/// Only names and counts are kept, inside the app's own container, and only for the current folder.
+/// Only names and counts are kept, inside the app's own container.
 final class Usage {
     private struct Entry { var count: Int; var last: Date }
     enum Kind: String { case note, command }
@@ -11,25 +11,39 @@ final class Usage {
     private let defaults: UserDefaults
     private var folder = ""
     private var entries: [Kind: [String: Entry]] = [:]
+    /// The notes of the other folders, as they are saved.
+    private var others: [String: [String: [Double]]] = [:]
 
     init(_ defaults: UserDefaults) {
         self.defaults = defaults
         guard let saved = defaults.dictionary(forKey: Self.key) else { return }
         folder = saved["folder"] as? String ?? ""
-        for kind in [Kind.note, .command] {
-            let list = saved[kind.rawValue] as? [String: [Double]] ?? [:]
-            entries[kind] = list.compactMapValues { v in
-                guard v.count == 2, v[0] >= 1, v[0] < 1e9, v[1].isFinite else { return nil }
-                return Entry(count: Int(v[0]), last: Date(timeIntervalSinceReferenceDate: v[1]))
-            }
+        others = saved["others"] as? [String: [String: [Double]]] ?? [:]
+        for kind in [Kind.note, .command] { entries[kind] = Self.read(saved[kind.rawValue] as? [String: [Double]] ?? [:]) }
+    }
+
+    private static func read(_ list: [String: [Double]]) -> [String: Entry] {
+        list.compactMapValues { v in
+            guard v.count == 2, v[0] >= 1, v[0] < 1e9, v[1].isFinite else { return nil }
+            return Entry(count: Int(v[0]), last: Date(timeIntervalSinceReferenceDate: v[1]))
         }
     }
 
-    /// Forgets the notes of any other folder.
+    private static func written(_ list: [String: Entry]) -> [String: [Double]] { list.mapValues { [Double($0.count), $0.last.timeIntervalSinceReferenceDate] } }
+
+    /// Puts the last folder's notes away, and takes out this one's.
     func use(folder path: String) {
         guard path != folder else { return }
+        if !folder.isEmpty { others[folder] = Self.written(entries[.note] ?? [:]) }
         folder = path
-        entries[.note] = [:]
+        entries[.note] = Self.read(others.removeValue(forKey: path) ?? [:])
+        save()
+    }
+
+    /// Forgets which notes were opened in a folder.
+    func forget(folder path: String) {
+        others[path] = nil
+        if path == folder { entries[.note] = [:] }
         save()
     }
 
@@ -62,8 +76,8 @@ final class Usage {
     }
 
     private func save() {
-        var saved: [String: Any] = ["folder": folder]
-        for (kind, list) in entries { saved[kind.rawValue] = list.mapValues { [Double($0.count), $0.last.timeIntervalSinceReferenceDate] } }
+        var saved: [String: Any] = ["folder": folder, "others": others]
+        for (kind, list) in entries { saved[kind.rawValue] = Self.written(list) }
         defaults.set(saved, forKey: Self.key)
     }
 }

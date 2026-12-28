@@ -24,7 +24,7 @@ func testWindow() throws {
     top.button.performClick(nil)
     check(drawbridge.isOpen && !drawbridge.isDocked && top.button.symbol == "chevron.up", "it opens the Drawbridge")
     drawbridge.close()
-    check(bottom.folder.title == "Notes" && bottom.count.stringValue.contains("words") && bottom.due.title == "No tasks due", "bottom bar: \(bottom.count.stringValue)")
+    check(top.coffer.name == "Notes" && top.coffer.frame.minX >= 78 && top.coffer.frame.maxX < top.button.frame.minX && bottom.count.stringValue.contains("words") && bottom.due.title == "No tasks due", "bottom bar: \(bottom.count.stringValue)")
     check(bottom.settings.action == #selector(AppDelegate.showSettings(_:)) && frameView.hitTest(frameView.convert(NSPoint(x: 5, y: 5), from: bottom.settings)) === bottom.settings, "the cog")
     snap("22-window")
 

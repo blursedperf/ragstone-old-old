@@ -6,6 +6,8 @@ struct DrawbridgeSearch {
     static let mostInGroup = 200
 
     let root: URL
+    /// Where the notes folder is, in words.
+    let place: String
     let index: NoteIndex
     let usage: Usage
     let pins: Pins

@@ -5,6 +5,8 @@ import Foundation
 struct Session {
     static var defaults = UserDefaults.standard
     private static let key = "openTabs"
+    /// The same for the folders open before this one, by their paths.
+    private static let othersKey = "otherTabs"
 
     struct Pane {
         var items: [TabItem]
@@ -39,13 +41,28 @@ struct Session {
         }
         let saved = Saved(tree: tree, panes: panes.mapValues { Saved.Pane(files: $0.items.compactMap(path), selected: $0.selected.flatMap(path) ?? "", isLooseleaf: $0.isLooseleaf) }, active: active)
         guard let layout = try? JSONEncoder().encode(saved) else { return }
+        if let last = Self.defaults.dictionary(forKey: Self.key), let path = last["folder"] as? String, path != folder.path {
+            var others = Self.defaults.dictionary(forKey: Self.othersKey) ?? [:]
+            others[path] = last["layout"]
+            others[folder.path] = nil
+            Self.defaults.set(others, forKey: Self.othersKey)
+        }
         Self.defaults.set(["folder": folder.path, "layout": layout] as [String: Any], forKey: Self.key)
+    }
+
+    /// Forgets what was open in a folder that is not open now.
+    static func forget(folder path: String) {
+        var others = defaults.dictionary(forKey: othersKey) ?? [:]
+        others[path] = nil
+        defaults.set(others, forKey: othersKey)
     }
 
     /// What was open in this folder. Files that have gone, or are not inside it, are left out, and so
     /// are panes with none.
     static func load(_ finder: FileFinder) -> Session? {
-        guard let dictionary = defaults.dictionary(forKey: key), dictionary["folder"] as? String == finder.root.path else { return nil }
+        let path = finder.root.path, last = defaults.dictionary(forKey: key)
+        let other = defaults.dictionary(forKey: othersKey)?[path].map { ["layout": $0] }
+        guard let dictionary = last?["folder"] as? String == path ? last : other else { return nil }
         var saved: Saved
         if let layout = dictionary["layout"] as? Data {
             guard let read = try? JSONDecoder().decode(Saved.self, from: layout), read.tree.isSound else { return nil }

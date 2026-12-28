@@ -28,11 +28,14 @@ enum CommandList {
             Command("app:rename-note", "Rename…", "Change name", needsNote: true) { home in home.shown.flatMap(home.path).map { home.perform(.rename, $0) } },
             Command("app:toggle-pin-note", "Pin or Unpin in Coffer", needsNote: true) { home in home.shown.flatMap(home.path).map(home.pins.toggle) },
             Command("app:close-tab", "Close Tab", needsNote: true) { home in home.shown.map(home.close) },
-            Command("app:choose-folder", "Choose Folder…", "Open folder", "Switch folder") { $0.chooseFolder() },
+            Command("app:switch-coffer", "Switch Coffer…", "Change folder", "Recent Coffers") { $0.switchCoffer() },
+            Command("app:new-coffer", "New Coffer…", "Make a folder of notes") { $0.newCoffer() },
+            Command("app:choose-folder", "Open Folder as Coffer…", "Choose folder") { $0.chooseFolder() },
         ]]),
         Menu(title: "Go", groups: [[
             Command("daily:today", "Today’s Note", "Daily note", "Journal") { $0.open(.today()) },
             Command("daily:tomorrow", "Tomorrow’s Note") { $0.open(.today() + 1) },
+            Command("tasks:open", "Show Tasks", "To do") { $0.openDrawbridge(on: .tasks) },
             Command("app:tabs", "Open Tabs") { $0.showTabs() },
         ]]),
         Menu(title: "Edit", groups: [[
@@ -70,7 +73,7 @@ extension Home {
         return [
             UIMenu(options: .displayInline, children: [item("app:new-note", "square.and.pencil"), item("daily:today", "calendar")].compactMap { $0 }),
             UIMenu(options: .displayInline, children: [find, item("app:rename-note", "pencil"), pin, trash, item("app:close-tab", "xmark")].compactMap { $0 }),
-            UIMenu(options: .displayInline, children: [item("app:choose-folder", "folder"), item("app:settings", "gearshape")].compactMap { $0 }),
+            UIMenu(options: .displayInline, children: [item("app:switch-coffer", "house"), item("app:settings", "gearshape")].compactMap { $0 }),
         ]
     }
 

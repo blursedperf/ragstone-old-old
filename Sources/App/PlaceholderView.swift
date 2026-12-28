@@ -1,9 +1,10 @@
 import AppKit
 
-/// What an empty tab shows: a prompt to choose a folder, or a hint about opening files.
+/// What an empty tab shows: a prompt to choose a folder, or things to open and make.
 final class PlaceholderView: NSStackView {
     private let title = NSTextField(labelWithString: "")
     private let detail = NSTextField(wrappingLabelWithString: "")
+    let list = NewTabList()
     private let choose = PlannerButton("choose", "Choose Folder…", .prominent) { NSApp.sendAction(#selector(MainWindowController.chooseFolder(_:)), to: nil, from: nil) }
 
     init() {
@@ -15,7 +16,7 @@ final class PlaceholderView: NSStackView {
         choose.keyEquivalent = "\r"
         orientation = .vertical
         spacing = 10
-        setViews([title, detail, choose], in: .center)
+        setViews([title, detail, choose, list], in: .center)
         setCustomSpacing(18, after: detail)
     }
 
@@ -25,13 +26,14 @@ final class PlaceholderView: NSStackView {
         title.textColor = theme.color(.text)
         detail.textColor = theme.color(.secondary)
         choose.needsDisplay = true
+        list.needsDisplay = true
     }
 
     func show(hasFolder: Bool) {
-        title.stringValue = hasFolder ? "Nothing open" : "Choose a folder to work on"
-        detail.stringValue = hasFolder
-            ? "Press ⌘J for the Drawbridge, to find a file or anything else, or ⌘N to make a note."
-            : "Ragstone can read and change only the folder you choose. It has no network access."
-        choose.isHidden = hasFolder
+        title.stringValue = "Choose a folder to work on"
+        detail.stringValue = "Ragstone can read and change only the folders you open as Coffers. It has no network access."
+        for view in [title, detail, choose] { view.isHidden = hasFolder }
+        list.isHidden = !hasFolder
+        list.reset()
     }
 }

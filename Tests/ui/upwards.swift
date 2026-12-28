@@ -15,6 +15,23 @@ func testTabKeys() throws {
     var bar: TabBarView { main.tabs.bar }
     var text: EditorTextView { main.editor.textView }
     func isOnBar(_ n: Int) -> Bool { window.firstResponder === bar && bar.cursor == n }
+    // A new tab
+    let list = main.editor.placeholder.list
+    main.content.focus()
+    check(window.firstResponder === list && !list.isHidden && list.rows.map(\.title) == ["New Note", "New Database", "Today’s Note", "Planner", "Tasks", "Find a Note"], "a new tab offers: \(list.rows.map(\.title))")
+    snap("179-new-tab")
+    press(down); press(down); press(down); press("\r")
+    check(main.content.planner != nil && main.tabs.tabs.count == 1, "Return opens the planner in this tab")
+    main.tabs.newTab()
+    main.content.focus()
+    let tasks = main.editor.placeholder.list
+    for _ in 0..<4 { press(down) }
+    press("\r")
+    check(main.drawbridge.isOpen && main.drawbridge.slab == .tasks, "Tasks")
+    main.drawbridge.close()
+    check(window.firstResponder === tasks, "and back to the list")
+    main.use(notes)
+    main.content.focus()
     press(up)
     check(isOnBar(0), "up from an empty tab: \(String(describing: window.firstResponder))")
 

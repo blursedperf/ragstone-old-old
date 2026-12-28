@@ -13,6 +13,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     private(set) var layout: WindowLayout!
     private var folder: URL?
     private var watcher: FolderWatcher?
+    private var setAside: SetAsideWatch?
     let linkUpdater = LinkUpdater()
     private let plannerEditor = PrivateTextView.forFields()
     /// What the notes hold: their text, headings, tags, properties, links and tasks.
@@ -64,11 +65,6 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
 
     // MARK: Folder
 
-    @objc func chooseFolder(_ sender: Any?) {
-        guard panes.saveAll(), let window else { return }
-        FolderAccess.choose(in: window) { [weak self] in self?.use($0) }
-    }
-
     func reopenLastFolder() {
         if let url = FolderAccess.reopen() { use(url, restoringTabs: true); openAtLaunch() }
     }
@@ -94,10 +90,19 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             self?.updateBottomBar()
             self?.refreshPlanners()
             self?.refreshDatabases()
+            self?.lookForSetAside()
         }
         indexer.refresh()
+        let setAside = SetAsideWatch(root: url)
+        self.setAside = setAside
+        setAside.onFind = { [weak self] found in
+            let (title, text) = SetAsideWatch.words(found)
+            Dialog.tell(title, text, over: self?.window)
+            indexer.refresh()
+        }
         watcher = FolderWatcher(url) { [weak self] in
             indexer.refresh()
+            self?.lookForSetAside()
             self?.drawbridge.refresh()
             // Look for the files again first, so that links and embeds see what is there now.
             finder.refresh { self?.panes.diskChanged() }
@@ -107,6 +112,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             content.focus()
         }
     }
+
+    private func lookForSetAside() { setAside?.look(at: indexer.map { Array($0.index.notes.keys) } ?? []) }
 
     /// Matches the title, the Drawbridge and the bottom bar to the chosen tab.
     private func syncNote() {

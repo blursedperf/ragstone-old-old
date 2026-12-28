@@ -2,11 +2,20 @@
 # The iPhone app in a simulator of its own, called "Ragstone tests". Uses no network.
 #   ./phone.sh test    builds it with its tests and runs them; pictures go to build/phone/shots
 #   ./phone.sh run     builds it as it will be, and opens it in the Simulator
+#   ./phone.sh touch   scrolls and taps in it with real touches, through Xcode
 # To put it on a phone, open Phone/Ragstone.xcodeproj.
 set -euo pipefail
 cd "${0:A:h}"
 what=${1:-test}
 out=$PWD/build/phone; app=$out/$what/Ragstone.app; id=local.ragstone.$what
+
+device=$(xcrun simctl list devices available | awk -F '[()]' '/^ *Ragstone tests \(/ {print $2; exit}')
+[[ -n $device ]] || device=$(xcrun simctl create "Ragstone tests" "iPhone 17 Pro")
+if [[ $what == touch ]]; then
+  xcodebuild test -project Phone/Ragstone.xcodeproj -scheme Touch -destination id=$device -derivedDataPath build/xcode 2>&1 | grep -E "error:|Test Case|TEST"
+  exit
+fi
+
 rm -rf $app $out/shots; mkdir -p $app $out/shots
 own=(); [[ $what == test ]] && own=(-D TESTS Tests/check.swift Tests/phone/*.swift)
 
@@ -17,8 +26,6 @@ sed "s/\$(PRODUCT_BUNDLE_IDENTIFIER)/$id/" Phone/Info.plist > $app/Info.plist
 cp -R Resources/Themes $app/
 codesign --force --sign - --timestamp=none $app 2>/dev/null
 
-device=$(xcrun simctl list devices available | awk -F '[()]' '/^ *Ragstone tests \(/ {print $2; exit}')
-[[ -n $device ]] || device=$(xcrun simctl create "Ragstone tests" "iPhone 17 Pro")
 xcrun simctl bootstatus $device -b > /dev/null
 xcrun simctl install $device $app
 if [[ $what == run ]]; then
