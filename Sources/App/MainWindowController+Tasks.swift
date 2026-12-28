@@ -36,7 +36,7 @@ extension MainWindowController {
     /// Returns false if there was nothing to change.
     func edit(_ path: String, _ make: ([UInt16]) -> TextEdit?) throws -> Bool {
         guard let file = tabs.finder?.file(at: path) else { throw NoteError.missing }
-        if let editor = tabs.tabs.first(where: { $0.editor.note == file })?.editor {
+        if let editor = panes.allTabs.first(where: { $0.editor.note == file })?.editor {
             guard let change = make(Array(editor.textView.string.utf16)) else { return false }
             editor.apply([change])
             editor.save()

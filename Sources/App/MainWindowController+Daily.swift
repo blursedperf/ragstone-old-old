@@ -75,7 +75,7 @@ extension MainWindowController {
     /// has moved it off this Mac.
     func text(of path: String) -> String? {
         guard let file = tabs.finder?.file(at: path) else { return nil }
-        if let editor = tabs.tabs.first(where: { $0.editor.note == file })?.editor { return editor.textView.string }
+        if let editor = panes.allTabs.first(where: { $0.editor.note == file })?.editor { return editor.textView.string }
         if Fingerprint(file)?.isOffloaded == true { return nil }
         return try? NoteIO.read(file).text
     }

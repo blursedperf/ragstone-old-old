@@ -35,7 +35,7 @@ func testWindow() throws {
     if !drawbridge.isOpen { main.toggleDrawbridge(nil) }
     spin()
     check(field.window === window && drawbridge.isDocked && drawbridge.isOpen, "moves into the window")
-    check(drawbridge.dock.frame.minX == 0 && main.tabs.view.frame.minX == drawbridge.dock.frame.width && drawbridge.dock.frame.width == 260, "at the left: \(drawbridge.dock.frame) \(main.tabs.view.frame)")
+    check(drawbridge.dock.frame.minX == 0 && main.panes.view.frame.minX == drawbridge.dock.frame.width && drawbridge.dock.frame.width == 260, "at the left: \(drawbridge.dock.frame) \(main.panes.view.frame)")
     window.makeFirstResponder(main.editor.textView)
     main.toggleDrawbridge(nil)
     check(drawbridge.isOpen && drawbridge.hasKeyboard && field.currentEditor() === drawbridge.editor, "the shortcut goes to it first, in its hardened editor")
@@ -62,10 +62,10 @@ func testWindow() throws {
     check(drawbridge.isOpen && drawbridge.slab == .tasks, "a button on the strip opens its slab")
     drawbridge.move(to: .right)
     spin()
-    check(drawbridge.dock.frame.maxX == window.contentView!.bounds.maxX && main.tabs.view.frame.minX == 0, "at the right")
+    check(drawbridge.dock.frame.maxX == window.contentView!.bounds.maxX && main.panes.view.frame.minX == 0, "at the right")
     check(DrawbridgeController.savedPosition() == .right, "is remembered")
     drawbridge.move(to: .top)
-    check(!drawbridge.isDocked && field.window !== window && main.tabs.view.frame.width == window.contentView!.bounds.width || drawbridge.dock.superview == nil, "and back to a tray")
+    check(!drawbridge.isDocked && field.window !== window && main.panes.view.frame.width == window.contentView!.bounds.width || drawbridge.dock.superview == nil, "and back to a tray")
 
     // Files, from the Coffer
     drawbridge.show(.coffer)

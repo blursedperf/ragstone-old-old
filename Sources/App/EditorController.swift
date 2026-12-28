@@ -6,8 +6,6 @@ final class EditorController: NSViewController, NSTextViewDelegate {
     private let scroll = NSScrollView()
     private let placeholder = PlaceholderView()
 
-    /// Each note has its own undo history, so undo never reaches into another tab.
-    private let undo = UndoManager()
     private let renderer: NoteRenderer
     private let completer: LinkCompleter
     var embeds: EmbedCoordinator { renderer.embeds }
@@ -16,12 +14,11 @@ final class EditorController: NSViewController, NSTextViewDelegate {
     /// A link to a note was clicked.
     var onFollow: (NoteLink) -> Void = { _ in }
 
-    private(set) var note: URL?
-    private var savedData = Data()
-    private(set) var isDirty = false
-    /// Set when a save fails or is put off, so that autosave does not keep asking.
-    private var autosavePaused = false
-    private var autosave: Timer?
+    private(set) var document: NoteDocument?
+    var note: URL? { document?.url }
+    var isDirty: Bool { document?.isDirty ?? false }
+    /// The text is being set, not typed.
+    private var isFilling = false
 
     init() {
         // Not lazy: setting the renderer up makes the text view call back here.
@@ -47,6 +44,10 @@ final class EditorController: NSViewController, NSTextViewDelegate {
         completer.names = { [weak self] in self?.finder?.linkNames() ?? [] }
         scroll.contentView.postsBoundsChangedNotifications = true
         NotificationCenter.default.addObserver(self, selector: #selector(scrolled), name: NSView.boundsDidChangeNotification, object: scroll.contentView)
+        renderer.onEdit = { [weak self] range, delta in
+            guard let self, !self.isFilling else { return }
+            self.document?.edited(in: self, range, changeInLength: delta)
+        }
         textView.typingLineKind = { [weak self] in self?.renderer.kind(at: $0) ?? .paragraph }
         NotificationCenter.default.addObserver(self, selector: #selector(themeChanged), name: ThemeStore.changed, object: nil)
         themeChanged()
@@ -68,7 +69,8 @@ final class EditorController: NSViewController, NSTextViewDelegate {
         showPlaceholder(hasFolder: false)
     }
 
-    func undoManager(for view: NSTextView) -> UndoManager? { undo }
+    /// Each note has its own undo history, so undo never reaches into another tab.
+    func undoManager(for view: NSTextView) -> UndoManager? { document?.undo }
 
     @objc private func scrolled() {
         embeds.schedule()
@@ -91,32 +93,47 @@ final class EditorController: NSViewController, NSTextViewDelegate {
 
     // MARK: Opening and closing
 
-    func open(_ url: URL) throws {
-        let (text, data) = try NoteIO.read(url)
-        note = url
-        setText(text, data)
+    /// If the note is open in another pane, `shared` is what that pane has.
+    func open(_ url: URL, sharing shared: NoteDocument? = nil) throws {
+        let text: String, next: NoteDocument
+        if let shared {
+            (text, next) = (shared.text, shared)
+        } else {
+            let read = try NoteIO.read(url)
+            (text, next) = (read.0, NoteDocument(url, read.1))
+        }
+        document?.remove(self)
+        document = next
+        next.add(self)
+        setText(text)
         textView.scroll(.zero)
         placeholder.isHidden = true
         scroll.isHidden = false
     }
 
     func close(hasFolder: Bool) {
-        note = nil
-        setText("", Data())
+        document?.remove(self)
+        document = nil
+        setText("")
         showPlaceholder(hasFolder: hasFolder)
     }
 
     /// The note was renamed or moved, but its text is the same.
-    func noteMoved(to url: URL) { note = url }
+    func noteMoved(to url: URL) { document?.moved(to: url) }
 
-    private func setText(_ text: String, _ data: Data) {
-        autosave?.invalidate()
-        undo.removeAllActions()
+    /// The note was changed by another app.
+    func reload(_ text: String) {
+        let caret = textView.selectedRange().location, position = scroll.contentView.bounds.origin
+        setText(text)
+        textView.setSelectedRange(NSRange(location: min(caret, textView.string.utf16.count), length: 0))
+        textView.scroll(position)
+    }
+
+    private func setText(_ text: String) {
+        isFilling = true
         textView.string = text
+        isFilling = false
         textView.setSelectedRange(NSRange(location: 0, length: 0))
-        savedData = data
-        isDirty = false
-        autosavePaused = false
         completer.close()
         renderer.load(note: note, finder: finder)
     }
@@ -171,8 +188,7 @@ final class EditorController: NSViewController, NSTextViewDelegate {
     // MARK: Typing
 
     func textDidChange(_ notification: Notification) {
-        isDirty = true
-        scheduleAutosave()
+        document?.changed(in: self)
         renderer.textChanged()
         completer.typed()
     }
@@ -212,58 +228,40 @@ final class EditorController: NSViewController, NSTextViewDelegate {
 
     // MARK: Saving
 
-    private func scheduleAutosave() {
-        autosave?.invalidate()
-        guard !autosavePaused else { return }
-        autosave = Timer.scheduledTimer(withTimeInterval: 0.8, repeats: false) { [weak self] _ in self?.save() }
-    }
-
-    /// Returns false if the text is still unsaved.
     @discardableResult
-    func save() -> Bool {
-        autosave?.invalidate()
-        guard let note, isDirty else { return true }
-        let data = Data(textView.string.utf8)
-        do {
-            let onDisk: Data?
-            do { onDisk = try NoteIO.readData(note) } catch NoteError.missing { onDisk = nil }
-            if onDisk != savedData, onDisk != data {
-                switch SaveAlerts.conflict(note, missing: onDisk == nil) {
-                case .alertFirstButtonReturn: break
-                case .alertSecondButtonReturn:
-                    if onDisk == nil { close(hasFolder: true) } else { try open(note) }
-                    return true
-                default:
-                    autosavePaused = true
-                    return false
-                }
-            }
-            try NoteIO.write(data, to: note)
-            savedData = data
-            isDirty = false
-            autosavePaused = false
-            return true
-        } catch {
-            autosavePaused = true
-            SaveAlerts.failed(note, error)
-            return false
-        }
-    }
+    func save() -> Bool { document?.save() ?? true }
 
-    /// Called when something in the folder changed. Unsaved text is never touched here.
     func diskChanged() {
         renderer.diskChanged()
-        guard let note, !isDirty else { return }
-        do {
-            guard try NoteIO.readData(note, limit: NoteIO.maxBytes) != savedData else { return }
-            let (text, data) = try NoteIO.read(note)
-            let caret = textView.selectedRange().location
-            let position = scroll.contentView.bounds.origin
-            setText(text, data)
-            textView.setSelectedRange(NSRange(location: min(caret, textView.string.utf16.count), length: 0))
-            textView.scroll(position)
-        } catch {
-            close(hasFolder: true)
+        document?.diskChanged()
+    }
+
+    // MARK: The same note in another pane
+
+    /// Makes a change that was made in another pane. Its undo is kept there.
+    func mirror(_ range: NSRange, _ text: String, isUndo: Bool) {
+        isFilling = true
+        defer { isFilling = false }
+        textView.breakUndoCoalescing()
+        let old = textView.selectedRange(), delta = text.utf16.count - range.length
+        /// Stays beside the same text. In the middle of what was replaced, it goes to the end of it.
+        func moved(_ place: Int) -> Int { place <= range.location ? place : place >= NSMaxRange(range) ? place + delta : range.location + text.utf16.count }
+        textView.textStorage?.replaceCharacters(in: range, with: text)
+        let start = moved(old.location), end = moved(NSMaxRange(old))
+        let hasKeyboard = textView.window?.firstResponder === textView
+        textView.setSelectedRange(isUndo && hasKeyboard ? NSRange(location: range.location + text.utf16.count, length: 0) : NSRange(location: start, length: end - start))
+        renderer.textChanged()
+        completer.close()
+        if isUndo, hasKeyboard { textView.scrollRangeToVisible(textView.selectedRange()) }
+    }
+
+    /// The caret and how far down the note is scrolled, to show it the same way in a new pane.
+    var place: (selection: NSRange, top: NSPoint) {
+        get { (textView.selectedRange(), scroll.contentView.bounds.origin) }
+        set {
+            textView.setSelectedRange(newValue.selection)
+            textView.layoutManager?.ensureLayout(for: textView.textContainer!)
+            textView.scroll(newValue.top)
         }
     }
 }

@@ -5,10 +5,13 @@ final class TabItemView: NSView {
     var onSelect: () -> Void = {}
     var onClose: () -> Void = {}
     var onCloseOthers: () -> Void = {}
-    /// The left edge the tab should have while it is being dragged.
-    var onDrag: (CGFloat) -> Void = { _ in }
+    /// The left edge the tab should have while it is being dragged, and where the pointer is in the window.
+    var onDrag: (CGFloat, NSPoint) -> Void = { _, _ in }
     /// The drag ended. Gives the position the tab started from.
     var onDrop: (Int) -> Void = { _ in }
+    var onSplit: (PaneTree.Side) -> Void = { _ in }
+    /// Its pane is the one in use, which is shown when there are others.
+    var isInUse = true { didSet { if isInUse != oldValue { themeChanged() } } }
     var index: () -> Int = { 0 }
     /// The pointer came or went, which changes how the row is drawn.
     var onHover: () -> Void = {}
@@ -19,7 +22,7 @@ final class TabItemView: NSView {
     private var isSelected = false
     private(set) var isHovering = false
     /// Where a press began: the pointer, the tab's left edge, and its position.
-    private var press: (x: CGFloat, left: CGFloat, index: Int)?
+    private var press: (x: CGFloat, y: CGFloat, left: CGFloat, index: Int)?
     private var isDragging = false
 
     override init(frame: NSRect) {
@@ -69,8 +72,8 @@ final class TabItemView: NSView {
     }
 
     func themeChanged() {
-        title.textColor = Theme.current.color(isSelected ? .text : .secondary)
-        icon.contentTintColor = Theme.current.color(isSelected ? .accent : .secondary)
+        title.textColor = Theme.current.color(isSelected && isInUse ? .text : .secondary)
+        icon.contentTintColor = Theme.current.color(isSelected && isInUse ? .accent : .secondary)
         closeButton.contentTintColor = Theme.current.color(.secondary)
     }
 
@@ -96,16 +99,16 @@ final class TabItemView: NSView {
 
     override func mouseDown(with event: NSEvent) {
         onSelect()
-        press = (event.locationInWindow.x, frame.minX, index())
+        press = (event.locationInWindow.x, event.locationInWindow.y, frame.minX, index())
     }
 
     override func mouseDragged(with event: NSEvent) {
         guard let press else { return }
         let distance = event.locationInWindow.x - press.x
-        if !isDragging, abs(distance) < 5 { return }
+        if !isDragging, abs(distance) < 5, abs(event.locationInWindow.y - press.y) < 5 { return }
         if !isDragging { superview?.addSubview(self) } // Brings it in front of the others.
         isDragging = true
-        onDrag(press.left + distance)
+        onDrag(press.left + distance, event.locationInWindow)
     }
 
     override func mouseUp(with event: NSEvent) {
@@ -124,11 +127,16 @@ final class TabItemView: NSView {
         menu.allowsContextMenuPlugIns = false
         menu.addItem(withTitle: "Close Tab", action: #selector(closeTab), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Close Other Tabs", action: #selector(closeOthers), keyEquivalent: "").target = self
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Split Right", action: #selector(splitRight), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Split Down", action: #selector(splitDown), keyEquivalent: "").target = self
         return menu
     }
 
     @objc private func closeTab() { onClose() }
     @objc private func closeOthers() { onCloseOthers() }
+    @objc private func splitRight() { onSplit(.right) }
+    @objc private func splitDown() { onSplit(.down) }
 
     override func accessibilityPerformPress() -> Bool {
         onSelect()

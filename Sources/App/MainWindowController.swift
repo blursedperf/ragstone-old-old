@@ -1,8 +1,10 @@
 import AppKit
 
 final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuItemValidation {
-    let tabs = TabsController()
-    /// What the chosen tab holds.
+    let panes = PanesController()
+    /// The pane in use.
+    var tabs: TabsController { panes.current }
+    /// What its chosen tab holds.
     var content: ContentController { tabs.current }
     var editor: EditorController { content.editor }
     let drawbridge = DrawbridgeController()
@@ -20,7 +22,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
                               styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                               backing: .buffered, defer: false)
         super.init(window: window)
-        layout = WindowLayout(tabs: tabs, dock: drawbridge.dock)
+        layout = WindowLayout(panes: panes, dock: drawbridge.dock)
         window.contentViewController = layout
         window.setContentSize(NSSize(width: 1080, height: 720))
         window.title = "Ragstone"
@@ -34,15 +36,16 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         window.minSize = NSSize(width: 480, height: 320)
         window.center()
         window.setFrameAutosaveName("Main")
-        tabs.onChange = { [weak self] in self?.syncNote() }
+        panes.follow(window)
+        panes.onChange = { [weak self] in self?.syncNote() }
         // The note stays open beside the file it embeds.
-        tabs.onOpenEmbed = { [weak self] url in
+        panes.onOpenEmbed = { [weak self] url in
             guard let self, self.open(url) else { return }
             self.content.focus()
         }
         setUpDrawbridge()
         setUpBars()
-        tabs.onFollow = { [weak self] in self?.follow($0) }
+        panes.onFollow = { [weak self] in self?.follow($0) }
         NotificationCenter.default.addObserver(self, selector: #selector(themeChanged), name: ThemeStore.changed, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(shortcutsChanged), name: ShortcutStore.changed, object: nil)
         themeChanged()
@@ -56,7 +59,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     // MARK: Folder
 
     @objc func chooseFolder(_ sender: Any?) {
-        guard tabs.saveAll(), let window else { return }
+        guard panes.saveAll(), let window else { return }
         FolderAccess.choose(in: window) { [weak self] in self?.use($0) }
     }
 
@@ -70,7 +73,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         let session = restoringTabs ? Session.load(finder) : nil
         if let old = folder, old != url { old.stopAccessingSecurityScopedResource() }
         folder = url
-        tabs.reset(finder)
+        panes.reset(finder)
         let indexer = Indexer(root: url)
         self.indexer = indexer
         usage.use(folder: url.path)
@@ -84,10 +87,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             indexer.refresh()
             self?.drawbridge.refresh()
             // Look for the files again first, so that links and embeds see what is there now.
-            finder.refresh { self?.tabs.diskChanged() }
+            finder.refresh { self?.panes.diskChanged() }
         }
         if let session {
-            tabs.restore(session)
+            panes.restore(session)
             content.focus()
         }
     }
@@ -98,7 +101,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         window?.title = note.map(Self.title) ?? folder?.lastPathComponent ?? "Ragstone"
         drawbridge.refresh()
         updateBottomBar()
-        if let folder { tabs.session.save(for: folder) }
+        if let folder { panes.session.save(for: folder) }
     }
 
     private static func title(_ url: URL) -> String { FileNode(url: url, isFolder: false).title }
@@ -107,7 +110,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
 
     func open(_ url: URL) -> Bool {
         do {
-            try tabs.open(url)
+            try panes.open(url)
             if let folder { usage.record(.note, String(url.path.dropFirst(folder.path.count + 1))) }
             return true
         } catch {
@@ -121,7 +124,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
 
     /// Follows a file or folder to its new place.
     func moved(_ old: URL, to new: URL) {
-        tabs.moved(old, to: new)
+        panes.moved(old, to: new)
         if let folder {
             let path = { (url: URL) in String(url.path.dropFirst(folder.path.count + 1)) }
             let move = Move(old: path(old), new: path(new))
@@ -142,9 +145,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     /// The menu item's tag is the tab's number, from 1. As in browsers, 9 is always the last.
     @objc func selectTab(_ sender: NSMenuItem) { tabs.select(sender.tag == 9 ? tabs.tabs.count - 1 : sender.tag - 1) }
 
-    /// Closing the only tab when it is already empty closes the window.
+    /// Closing the only tab of a pane closes the pane. Closing the only tab of all when it is already empty closes the window.
     @objc func closeTab(_ sender: Any?) {
-        if tabs.tabs.count == 1, content.file == nil { window?.performClose(sender) } else { tabs.close(tabs.selected) }
+        if panes.panes.count == 1, tabs.tabs.count == 1, content.file == nil { window?.performClose(sender) } else { tabs.close(tabs.selected) }
     }
 
     @objc func embedFile(_ sender: Any?) {
@@ -154,7 +157,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
-        switch item.action {
+        if let isOn = validatePaneItem(item) { return isOn }
+        return switch item.action {
         case #selector(newNote(_:)), #selector(newFolder(_:)), #selector(newTab(_:)), #selector(toggleDrawbridge(_:)), #selector(showTasks(_:)), #selector(addTask(_:)),
              #selector(showDaily(_:)), #selector(openDay(_:)), #selector(openNextDay(_:)), #selector(carryOverToToday(_:)): folder != nil
         case #selector(nextTab(_:)), #selector(previousTab(_:)): tabs.tabs.count > 1

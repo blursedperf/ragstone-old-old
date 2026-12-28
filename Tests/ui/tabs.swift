@@ -64,9 +64,9 @@ func testTabs() throws {
     main.moved(file("Projects"), to: file("Work"))
     check(tabs.tabs[2].file == renamed && tabs.tabs[0].file == file("Work/Garden/Beds.md"), "renaming a folder updates every tab")
     try fm.removeItem(at: renamed)
-    tabs.diskChanged()
+    main.panes.diskChanged()
     check(names() == ["Beds.md", "Garden plan.md"] && tabs.current.file == plan, "a deleted file closes its tab: \(names())")
-    main.tabs.trashed( file("Work"))
+    main.panes.trashed( file("Work"))
     check(names() == ["Garden plan.md"], "trashing a folder closes its tabs")
 
     // Closing
@@ -125,10 +125,11 @@ func testReopening() throws {
     relaunch()
     check(names() == ["Many 5.md", "Many 3.md", "Many 4.md"] && tabs.selected == 0, "missing files are left out: \(names())")
     try fm.removeItem(at: files[2])
-    tabs.diskChanged()
+    main.panes.diskChanged()
     check(names() == ["Many 5.md", "Many 4.md"], "a waiting tab closes if its file goes: \(names())")
 
     var altered = saved
+    altered["layout"] = nil // As saved before there were panes.
     altered["files"] = ["../Secret.md", secret.path, "Many 4.md"]
     Session.defaults.set(altered, forKey: "openTabs")
     main.use(notes, restoringTabs: true)

@@ -32,11 +32,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     func applicationDidResignActive(_ notification: Notification) {
         updateSecureInput()
-        _ = main?.tabs.saveAll()
+        _ = main?.panes.saveAll()
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if main.tabs.saveAll() || SaveAlerts.discard(main.content.file, title: "Quit without saving?", button: "Quit Without Saving") {
+        if main.panes.saveAll() || SaveAlerts.discard(main.content.file, title: "Quit without saving?", button: "Quit Without Saving") {
             return .terminateNow
         }
         return .terminateCancel

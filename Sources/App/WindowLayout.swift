@@ -1,16 +1,16 @@
 import AppKit
 
-/// Arranges the window: a bar at the top and the bottom, and between them the tabs, with the
+/// Arranges the window: a bar at the top and the bottom, and between them the panes, with the
 /// Drawbridge at one side if that is where it is kept.
 final class WindowLayout: NSViewController {
     let top = TopBar()
     let bottom = BottomBar()
-    private let tabs: TabsController
+    private let panes: PanesController
     private let dock: DrawbridgeDock
     private let middle = NSStackView()
 
-    init(tabs: TabsController, dock: DrawbridgeDock) {
-        self.tabs = tabs
+    init(panes: PanesController, dock: DrawbridgeDock) {
+        self.panes = panes
         self.dock = dock
         super.init(nibName: nil, bundle: nil)
     }
@@ -19,11 +19,11 @@ final class WindowLayout: NSViewController {
 
     override func loadView() {
         view = NSView(frame: NSRect(x: 0, y: 0, width: 1080, height: 720))
-        addChild(tabs)
+        addChild(panes)
         middle.spacing = 0
         middle.distribution = .fill
         middle.alignment = .height
-        middle.addArrangedSubview(tabs.view)
+        middle.addArrangedSubview(panes.view)
         for v in [middle, top, bottom] {
             v.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(v)
@@ -42,7 +42,7 @@ final class WindowLayout: NSViewController {
             middle.bottomAnchor.constraint(equalTo: bottom.topAnchor),
             bottom.heightAnchor.constraint(equalToConstant: BottomBar.height),
             bottom.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            tabs.view.widthAnchor.constraint(greaterThanOrEqualToConstant: 380),
+            panes.view.widthAnchor.constraint(greaterThanOrEqualToConstant: 380),
         ])
     }
 

@@ -34,7 +34,7 @@ enum CommandList {
     static let all: [Command] = menus.flatMap { $0.groups.flatMap { $0 } }
 
     // No Services submenu: it exists to hand text to other apps.
-    static let menus = [
+    static let menus: [Menu] = [
         Menu(title: "Ragstone", groups: [
             [Command("app:about", "About Ragstone", #selector(NSApplication.orderFrontStandardAboutPanel(_:)))],
             [Command("app:settings", "Settings…", #selector(AppDelegate.showSettings(_:)), Shortcut(","), fixed: true, aliases: ["Preferences", "Options"])],
@@ -54,6 +54,8 @@ enum CommandList {
              Command("app:rename-note", "Rename…", #selector(MainWindowController.renameFile(_:)), aliases: ["Change name"]),
              Command("app:toggle-pin-note", "Pin or Unpin in Coffer", #selector(MainWindowController.togglePin(_:)))],
             [Command("app:close-tab", "Close Tab", #selector(MainWindowController.closeTab(_:)), Shortcut("w")),
+             Command("app:close-other-tabs", "Close Other Tabs", #selector(MainWindowController.closeOtherTabs(_:)), aliases: ["Close others"]),
+             Command("app:reopen-closed-tab", "Reopen Closed Tab", #selector(MainWindowController.reopenClosedTab(_:)), Shortcut("t", [.command, .shift])),
              Command("app:close-window", "Close Window", #selector(NSWindow.performClose(_:)), Shortcut("w", [.command, .shift]))],
         ]),
         Menu(title: "Edit", groups: [
@@ -90,6 +92,7 @@ enum CommandList {
              Command("daily-planner:open-next-daily", "Next Day’s Note", #selector(MainWindowController.openNextDay(_:)), tag: 1)],
             [Command("daily-planner:carry-over", "Carry Over Unfinished Tasks to Today", #selector(MainWindowController.carryOverToToday(_:)))],
         ]),
+        panes,
         Menu(title: "Window", groups: [
             [Command("app:minimize", "Minimize", #selector(NSWindow.performMiniaturize(_:)), Shortcut("m"), fixed: true),
              Command("app:zoom", "Zoom", #selector(NSWindow.performZoom(_:)))],

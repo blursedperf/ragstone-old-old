@@ -55,20 +55,20 @@ extension MainWindowController {
     func updateLinks(from old: URL, to new: URL) {
         guard let finder = tabs.finder else { return }
         let root = finder.root
-        let open = Set(tabs.tabs.compactMap(\.editor.note))
+        let open = Set(panes.allTabs.compactMap(\.editor.note))
         linkUpdater.update(root: root, from: old, to: new, open: open) { [weak self] rewriter, result in
             guard let self, self.tabs.finder === finder else { return }
             var failed = result.failed
             for note in open {
                 let path = String(note.path.dropFirst(root.path.count + 1))
-                if let editor = self.tabs.tabs.first(where: { $0.editor.note == note })?.editor {
+                if let editor = self.panes.allTabs.first(where: { $0.editor.note == note })?.editor {
                     if editor.updateLinks(rewriter, path: path) > 0 { failed.append(path) }
                 } else {
                     // Its tab was closed in the meantime.
                     self.linkUpdater.update(root: root, from: old, to: new, open: open.subtracting([note])) { _, _ in }
                 }
             }
-            finder.refresh { [weak self] in self?.tabs.diskChanged() }
+            finder.refresh { [weak self] in self?.panes.diskChanged() }
             if !failed.isEmpty { self.reportLinks(failed.sorted(), new) }
         }
     }

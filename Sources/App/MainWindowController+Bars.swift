@@ -34,7 +34,7 @@ extension MainWindowController {
         var count = ""
         if editor.note != nil {
             let length = WordCount(editor.textView.string)
-            count = "\(length.words.formatted()) word\(length.words == 1 ? "" : "s") · \(length.characters.formatted()) characters"
+            count = "\(length.words.formatted()) word\(length.words == 1 ? "" : "s") · \(length.characters.formatted()) character\(length.characters == 1 ? "" : "s")"
         }
         let today = Day.today()
         let due = indexer?.index.taskItems().filter { !$0.isClosed && ($0.fields.due.map { $0 <= today } ?? false) }.count ?? 0

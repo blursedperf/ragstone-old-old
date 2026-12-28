@@ -1,6 +1,6 @@
 import AppKit
 
-/// The right side of the window: a note, a PDF or a player, one at a time.
+/// What a tab holds: a note, a PDF or a player, one at a time.
 final class ContentController: NSViewController {
     let editor = EditorController()
     let pdf = PDFPaneController()
@@ -8,6 +8,8 @@ final class ContentController: NSViewController {
     private var mediaURL: URL?
     /// A file from the last session, not read until its tab is first shown.
     private var waiting: URL?
+    /// Another tab with the same file, in another pane.
+    var twin: (URL) -> ContentController? = { _ in nil }
 
     /// The file that is open, of any kind.
     var file: URL? { editor.note ?? pdf.url ?? mediaURL ?? waiting }
@@ -31,7 +33,7 @@ final class ContentController: NSViewController {
     func open(_ url: URL) throws {
         switch FileKind(url) {
         case .pdf:
-            try pdf.open(url)
+            try pdf.open(url, sharing: twin(url)?.pdf.file)
             closeMedia()
             editor.close(hasFolder: true)
             show(pdf)
@@ -42,7 +44,7 @@ final class ContentController: NSViewController {
             editor.close(hasFolder: true)
             show(media)
         case .note, nil:
-            try editor.open(url)
+            try editor.open(url, sharing: twin(url)?.editor.document)
             closeMedia()
             pdf.close()
             show(editor)
@@ -73,6 +75,16 @@ final class ContentController: NSViewController {
 
     func save() -> Bool { editor.save() && pdf.save() }
 
+    /// Whether it can be closed without losing anything, because another pane has it too.
+    var isShared: Bool { (editor.document?.editors.count ?? 0) > 1 || (pdf.file?.panes.count ?? 0) > 1 }
+
+    /// Shows the same place as another tab with the same file.
+    func match(_ other: ContentController) {
+        view.layoutSubtreeIfNeeded()
+        if editor.note != nil, editor.note == other.editor.note { editor.place = other.editor.place }
+        if pdf.url != nil, pdf.url == other.pdf.url { pdf.pageNumber = other.pdf.pageNumber }
+    }
+
     func moved(to url: URL) {
         if waiting != nil { waiting = url } else if editor.note != nil { editor.noteMoved(to: url) } else if pdf.url != nil { pdf.moved(to: url) } else { mediaURL = url }
     }
@@ -80,7 +92,10 @@ final class ContentController: NSViewController {
     func diskChanged() {
         if let waiting, Fingerprint(waiting) == nil { self.waiting = nil }
         editor.diskChanged()
-        if !pdf.diskChanged() { close() }
+        if pdf.url != nil {
+            pdf.diskChanged()
+            if pdf.url == nil { close() }
+        }
         if let mediaURL, Fingerprint(mediaURL) == nil { close() }
     }
 
@@ -88,6 +103,6 @@ final class ContentController: NSViewController {
     var focusView: NSView? { editor.note != nil ? editor.textView : pdf.url != nil ? pdf.pdfView : media.playerView }
 
     func focus() {
-        if let focusView { view.window?.makeFirstResponder(focusView) }
+        view.window?.makeFirstResponder(focusView)
     }
 }

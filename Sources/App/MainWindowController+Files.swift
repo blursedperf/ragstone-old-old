@@ -83,14 +83,14 @@ extension MainWindowController {
         guard readyToChangeFiles() else { return }
         attempt {
             try FileManager.default.trashItem(at: url, resultingItemURL: nil)
-            tabs.trashed(url)
+            panes.trashed(url)
         }
     }
 
     /// Everything is saved first, so that nothing is written to a file's old place.
     private func readyToChangeFiles() -> Bool {
         linkUpdater.wait()
-        return tabs.saveAll()
+        return panes.saveAll()
     }
 
     /// Looks at the folder again now, without waiting to be told.

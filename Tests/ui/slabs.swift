@@ -97,5 +97,5 @@ func testSlabs() throws {
     check(drawbridge.titles.isEmpty, "no note, no outline")
     drawbridge.show(.coffer)
     drawbridge.close()
-    check(main.tabs.saveAll(), "saves")
+    check(main.panes.saveAll(), "saves")
 }

@@ -4,6 +4,8 @@ import AppKit
 /// changed, and shows the lines at the caret as raw Markdown.
 final class NoteRenderer: NSObject, NSTextStorageDelegate {
     let embeds: EmbedCoordinator
+    /// Text was changed: where the new text is, and how much longer it is than the old.
+    var onEdit: (NSRange, Int) -> Void = { _, _ in }
     private unowned let textView: EditorTextView
     private var styler = Styler()
     private var units: [UInt16] = []
@@ -114,6 +116,7 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
         } else {
             pendingEdit = range
         }
+        onEdit(range, delta)
     }
 
     func textChanged() {

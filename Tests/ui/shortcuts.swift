@@ -16,7 +16,7 @@ func testShortcuts() throws {
     // The menu bar follows the store
     let menu = MainMenu(store)
     func item(_ c: Command) -> NSMenuItem { menu.bar.items.flatMap { $0.submenu!.items }.first { $0.identifier?.rawValue == c.id }! }
-    check(menu.bar.items.map(\.title) == ["Ragstone", "File", "Edit", "Insert", "Format", "View", "Day", "Window"], "menus")
+    check(menu.bar.items.map(\.title) == ["Ragstone", "File", "Edit", "Insert", "Format", "View", "Day", "Panes", "Window"], "menus")
     check(item(bold).keyEquivalent == "b" && item(bold).keyEquivalentModifierMask == .command && item(command("app:tab-3")).isHidden, "items")
     check(item(command("app:next-tab")).keyEquivalent == "\t" && item(command("editor:find-next")).tag == Int(NSFindPanelAction.next.rawValue), "keys and tags")
     store.set(Shortcut("k", [.command, .option]), for: zoom)
@@ -50,8 +50,8 @@ func testShortcuts() throws {
     check(panel.recording?.id == bold.id, "a letter alone is refused")
     panel.press(key(8, .command, "c"))
     check(panel.recording?.id == bold.id, "a fixed one is refused")
-    panel.press(key(24, [.command, .shift], "+"))
-    check(panel.recording == nil && store.shortcut(for: bold) == Shortcut("=", [.command, .shift]), "Shift does not change the key: \(store.shortcut(for: bold)?.symbols ?? "none")")
+    panel.press(key(47, [.command, .shift], ">"))
+    check(panel.recording == nil && store.shortcut(for: bold) == Shortcut(".", [.command, .shift]), "Shift does not change the key: \(store.shortcut(for: bold)?.symbols ?? "none")")
     panel.record(bold)
     panel.press(key(34, .command, "i"))
     check(asked == ["⌘I Italic"] && store.shortcut(for: italic) == Shortcut("i"), "asks before taking one: \(asked)")

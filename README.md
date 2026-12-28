@@ -11,8 +11,18 @@ drag it in, choose Insert > Embed File…, or give it a line of its own:
 Files from outside the folder are copied into `Attachments`. PDF markup (highlight, underline,
 strike through, draw, notes) is saved into the PDF itself as standard annotations.
 
-Each file opens in its own tab, and a file that is already open is brought forward. Drag tabs to
-reorder them. ⌘T makes a tab, ⌘W closes one, ⌃⇥ and ⌘1 to ⌘9 switch between them. Open tabs come back at the next launch.
+Each file opens in its own tab, and a file that is already open, in any pane, is brought forward. Drag tabs to
+reorder them. ⌘T makes a tab, ⌘W closes one, ⇧⌘T opens it again, ⌃⇥ and ⌘1 to ⌘9 switch between them. Open tabs come back at the next launch.
+
+### Panes
+
+⌘\ splits the window to the right and ⇧⌘\ splits it down, showing the same file in both, with one text and one undo
+history. Or drag a tab to the side of a pane to split it, into its middle or its tabs to move there, or to the edge of
+the window. Closing a pane's last tab closes the pane.
+
+⌥⌘ with an arrow goes to the pane that way, and with ⇧ as well it takes the tab along. ⌃⌘ with an arrow changes the
+pane's size, as dragging the line does, ⇧⌘= makes them equal, and ⇧⌘↩ shows one alone. The **Panes** menu has the rest.
+Panes come back at the next launch.
 
 ### Links
 

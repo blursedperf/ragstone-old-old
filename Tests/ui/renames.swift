@@ -36,5 +36,5 @@ func testRenames() throws {
     main.linkUpdater.wait()
     wait(2) { view.string.contains("Old") }
     check(disk(file("Closed.md")).contains("[[Old]]") && view.string == "Open [[Old|x]] and [[Old]] end", "quick renames follow on: \(view.string) \(disk(file("Closed.md")))")
-    check(main.tabs.saveAll(), "saves")
+    check(main.panes.saveAll(), "saves")
 }

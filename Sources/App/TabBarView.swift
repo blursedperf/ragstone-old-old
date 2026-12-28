@@ -11,6 +11,15 @@ final class TabBarView: NSView {
     var onCloseOthers: (Int) -> Void = { _ in }
     var onMove: (Int, Int) -> Void = { _, _ in }
     var onNew: () -> Void = {}
+    var onSplit: (Int, PaneTree.Side) -> Void = { _, _ in }
+    /// A tab is being dragged away from the bar, to a point in the window, or back again (nil).
+    var onCarry: (Int, NSPoint?) -> Void = { _, _ in }
+    /// It was let go there.
+    var onRelease: (Int, NSPoint) -> Void = { _, _ in }
+    /// Its pane is the one in use, which is shown when there are others.
+    var isInUse = true { didSet { for item in items { item.isInUse = isInUse } } }
+    /// Where a carried tab is, and the place it came from.
+    private var carried: (from: Int, point: NSPoint)?
 
     private(set) var items: [TabItemView] = []
     private var selected = 0
@@ -51,7 +60,10 @@ final class TabBarView: NSView {
     func show(_ labels: [TabLabel], selected: Int) {
         while items.count > labels.count { items.removeLast().removeFromSuperview() }
         while items.count < labels.count { items.append(makeItem()) }
-        for (i, item) in items.enumerated() { item.show(labels[i], isSelected: i == selected) }
+        for (i, item) in items.enumerated() {
+            item.isInUse = isInUse
+            item.show(labels[i], isSelected: i == selected)
+        }
         self.selected = selected
         add.contentTintColor = Theme.current.color(.secondary)
         needsLayout = true
@@ -66,8 +78,9 @@ final class TabBarView: NSView {
         item.onSelect = { [weak self] in index().map { self?.onSelect($0) } }
         item.onClose = { [weak self] in index().map { self?.onClose($0) } }
         item.onCloseOthers = { [weak self] in index().map { self?.onCloseOthers($0) } }
-        item.onDrag = { [weak self, weak item] x in item.map { self?.drag($0, toX: x) } }
+        item.onDrag = { [weak self, weak item] x, point in item.map { self?.drag($0, toX: x, point) } }
         item.onDrop = { [weak self] from in index().map { self?.drop(from, $0) } }
+        item.onSplit = { [weak self] side in index().map { self?.onSplit($0, side) } }
         item.index = { index() ?? 0 }
         item.onHover = { [weak self] in self?.drawRow() }
         row.addSubview(item)
@@ -111,7 +124,25 @@ final class TabBarView: NSView {
 
     // MARK: Dragging
 
-    private func drag(_ item: TabItemView, toX x: CGFloat) {
+    /// Which place a tab dropped at `x` would take, and where to mark it.
+    func gap(at x: CGFloat) -> (index: Int, x: CGFloat) {
+        let index = items.firstIndex { convert($0.bounds, from: $0).midX > x } ?? items.count
+        let edge = index < items.count ? convert(items[index].bounds, from: items[index]).minX : items.last.map { convert($0.bounds, from: $0).maxX } ?? 0
+        return (index, min(max(edge, 1), scroll.frame.maxX))
+    }
+
+    private func drag(_ item: TabItemView, toX x: CGFloat, _ point: NSPoint) {
+        guard let now = items.firstIndex(where: { $0 === item }) else { return }
+        // A drag along the bar may stray a little above or below it.
+        if !bounds.insetBy(dx: 0, dy: -bounds.height).contains(convert(point, from: nil)) {
+            carried = (now, point)
+            arrange()
+            return onCarry(now, point)
+        }
+        if carried != nil {
+            carried = nil
+            onCarry(now, nil)
+        }
         item.frame.origin.x = min(max(side, x), row.frame.width - side - itemWidth)
         let target = min(items.count - 1, max(0, Int((item.frame.midX - side) / itemWidth)))
         guard let from = items.firstIndex(where: { $0 === item }) else { return }
@@ -127,6 +158,15 @@ final class TabBarView: NSView {
     /// The items are already in their new order, so put them back first: the move itself
     /// belongs to whoever owns the tabs, who then calls `show`.
     private func drop(_ from: Int, _ to: Int) {
+        if let carried {
+            self.carried = nil
+            // It may have been dragged along the bar first, which no longer counts.
+            let chosen = items[selected]
+            items.insert(items.remove(at: carried.from), at: from)
+            selected = items.firstIndex { $0 === chosen } ?? selected
+            arrange()
+            return onRelease(from, carried.point)
+        }
         items.insert(items.remove(at: to), at: from)
         if from == to { arrange() } else { onMove(from, to) }
     }
