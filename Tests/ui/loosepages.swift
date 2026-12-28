@@ -120,8 +120,9 @@ func testLoosePages() throws {
         let page = back.current.view, at = page.convert(NSPoint(x: x, y: page.isFlipped ? y : page.bounds.height - y), to: nil), scale = CGFloat(rep.pixelsWide) / content.bounds.width
         return rep.colorAt(x: Int(at.x * scale), y: Int((content.bounds.height - at.y) * scale))
     }
-    // The same as the tabs' bar above it.
-    check(shade(6, 6) != nil && shade(6, 6) == shade(6, -12) && shade(6, 20) == shade(6, -12), "its toolbar hides what is under it: \(shade(6, 6) as Any), \(shade(6, -12) as Any)")
+    // The page's colour, as in the note beside it.
+    let beside = shade(-125, 300)
+    check(beside != nil && shade(6, 6) == beside && shade(6, 20) == beside, "its toolbar hides what is under it: \(shade(6, 6) as Any), \(beside as Any)")
     snap("104-pdf")
     ThemeStore.shared.choose("Reedlight Day", dark: false)
     window.appearance = NSAppearance(named: .aqua)

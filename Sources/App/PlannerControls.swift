@@ -35,8 +35,9 @@ enum PlannerLook {
         return NSAttributedString(string: string, attributes: attributes)
     }
 
-    static func draw(symbol: String, in box: NSRect, size: CGFloat, _ color: NSColor) {
-        let look = NSImage.SymbolConfiguration(pointSize: size, weight: .regular).applying(.init(hierarchicalColor: color))
+    /// Some symbols have fainter parts. `isEven` draws all of it alike, for buttons, where faint looks switched off.
+    static func draw(symbol: String, in box: NSRect, size: CGFloat, _ color: NSColor, isEven: Bool = false) {
+        let look = NSImage.SymbolConfiguration(pointSize: size, weight: .regular).applying(isEven ? .init(paletteColors: [color]) : .init(hierarchicalColor: color))
         guard let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(look) else { return }
         let place = NSRect(x: box.midX - image.size.width / 2, y: box.midY - image.size.height / 2, width: image.size.width, height: image.size.height)
         image.draw(in: place, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
@@ -127,7 +128,7 @@ final class PlannerButton: NSButton, PlannerStop {
         let color = ink, words = words
         var x = title.isEmpty ? 0 : ((bounds.width - (width - 2 * pad)) / 2).rounded()
         if let symbol {
-            PlannerLook.draw(symbol: symbol, in: NSRect(x: x, y: 0, width: title.isEmpty ? bounds.width : 12, height: bounds.height), size: 11, color)
+            PlannerLook.draw(symbol: symbol, in: NSRect(x: x, y: 0, width: title.isEmpty ? bounds.width : 12, height: bounds.height), size: 11, color, isEven: true)
             x += 18
         }
         if !title.isEmpty { words.draw(at: NSPoint(x: x, y: ((bounds.height - words.size().height) / 2).rounded())) }

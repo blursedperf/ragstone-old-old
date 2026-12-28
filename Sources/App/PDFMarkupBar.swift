@@ -64,10 +64,10 @@ final class PDFMarkupBar: NSStackView {
         for view in arrangedSubviews + [self] { view.needsDisplay = true }
     }
 
-    /// Like the tabs' bar, with a line under it.
+    /// The page's colour, so that the open tab runs into it, with a line under it.
     override func draw(_ dirtyRect: NSRect) {
         let theme = Theme.current
-        theme.color(.chrome).setFill()
+        theme.color(.background).setFill()
         bounds.fill()
         theme.color(.line).setFill()
         NSRect(x: 0, y: isFlipped ? bounds.height - 1 : 0, width: bounds.width, height: 1).fill()

@@ -104,6 +104,19 @@ func testMedia() throws {
     check(!markup().contains("Ink"), "redo the erase")
     window.firstResponder!.tryToPerform(Selector(("undo:")), with: nil)
     snap("6-markup")
+    // The open tab runs into the bar, in a theme whose bars are another colour than its page.
+    let themes = ThemeStore.shared
+    ThemeStore.shared = ThemeStore(defaults: Session.defaults, bundled: URL(fileURLWithPath: fm.currentDirectoryPath).appendingPathComponent("Resources/Themes"), imported: scratch.appendingPathComponent("Themes"))
+    ThemeStore.shared.choose("Reedlight Day", dark: false)
+    window.appearance = NSAppearance(named: .aqua)
+    snap("6-markup-day")
+    let strip = pane.view.subviews.compactMap { $0 as? PDFMarkupBar }.first!, barPicture = strip.bitmapImageRepForCachingDisplay(in: strip.bounds)!
+    strip.cacheDisplay(in: strip.bounds, to: barPicture)
+    let drawn = barPicture.colorAt(x: 3, y: 10)!.usingColorSpace(.sRGB)!, wanted = Theme.current.light![.background]!.usingColorSpace(.sRGB)!
+    check(abs(drawn.redComponent - wanted.redComponent) + abs(drawn.greenComponent - wanted.greenComponent) + abs(drawn.blueComponent - wanted.blueComponent) < 0.03, "the PDF bar is the colour of the open tab: \(drawn) \(wanted)")
+    window.appearance = nil
+    ThemeStore.shared = themes
+    NotificationCenter.default.post(name: ThemeStore.changed, object: nil)
     check(pane.save() && !pane.isDirty, "saves the PDF")
     let saved = PDFDocument(url: pdf)!
     let kinds = saved.page(at: 0)!.annotations.compactMap(\.type).sorted()
