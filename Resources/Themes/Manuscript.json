@@ -1,0 +1,16 @@
+{
+  "name": "Manuscript",
+  "font": { "body": "serif", "mono": "mono", "size": 17, "lineSpacing": 6, "columnWidth": 680 },
+  "light": {
+    "background": "#FBF6EA", "text": "#3A2F25", "secondary": "#74644F", "heading": "#5A2A20",
+    "link": "#8A3B22", "missingLink": "#7A6A55", "accent": "#A04A2C", "marks": "#B7A88F",
+    "codeText": "#4A3C2E", "codeBackground": "#F1E8D4", "highlight": "#F6DD8E", "line": "#E0D3B8",
+    "selection": "#EBD8B4", "chrome": "#F4ECDA", "sidebar": "#F0E7D2"
+  },
+  "dark": {
+    "background": "#26201A", "text": "#E6DAC6", "secondary": "#AF9F87", "heading": "#F0D9B5",
+    "link": "#E0A070", "missingLink": "#A8977D", "accent": "#D68F5E", "marks": "#786A56",
+    "codeText": "#DCCDB4", "codeBackground": "#312A22", "highlight": "#66521E", "line": "#453B2F",
+    "selection": "#544129", "chrome": "#2C251E", "sidebar": "#292219"
+  }
+}

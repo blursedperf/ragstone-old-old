@@ -19,14 +19,23 @@ struct InlineParser {
 
     private let u: [UInt16]
     private var out: [InlineStyle]
+    private var links: [Link] = []
     private var budget = 200_000
 
-    /// One style for each UTF-16 unit of `text`.
-    static func styles(for text: [UInt16]) -> [InlineStyle] {
+    /// A [[link]]: the units it covers, and what it names.
+    struct Link: Equatable {
+        var range: Range<Int>
+        var target: String
+    }
+
+    /// One style for each UTF-16 unit of `text`, and the links in it.
+    static func parse(_ text: [UInt16]) -> (styles: [InlineStyle], links: [Link]) {
         var parser = InlineParser(text)
         if text.count <= maxLength { parser.parse(0, text.count, 0) }
-        return parser.out
+        return (parser.out, parser.links)
     }
+
+    static func styles(for text: [UInt16]) -> [InlineStyle] { parse(text).styles }
 
     private init(_ text: [UInt16]) {
         u = text
@@ -171,7 +180,11 @@ struct InlineParser {
         // [[Note]] and [[Note|label]]
         if i + 1 < close, u[i + 1] == U.lbracket, u[close - 1] == U.rbracket, close - i > 3 {
             var labelStart = i + 2
-            if let bar = u[labelStart..<(close - 1)].firstIndex(of: U.pipe), bar + 1 < close - 1 { labelStart = bar + 1 }
+            let bar = u[labelStart..<(close - 1)].firstIndex(of: U.pipe)
+            if imageMark == nil {
+                links.append(Link(range: i..<(close + 1), target: String(decoding: u[labelStart..<(bar ?? close - 1)], as: UTF16.self)))
+            }
+            if let bar, bar + 1 < close - 1 { labelStart = bar + 1 }
             mark(first, labelStart, .syntax)
             mark(labelStart, close - 1, style)
             mark(close - 1, close + 1, .syntax)

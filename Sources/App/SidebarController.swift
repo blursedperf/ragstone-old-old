@@ -1,8 +1,8 @@
 import AppKit
 
 protocol SidebarDelegate: AnyObject {
-    /// Returns false if the note could not be opened, or the current one not saved.
-    func sidebar(open url: URL, inNewTab: Bool) -> Bool
+    /// Returns false if the file could not be opened.
+    func sidebar(open url: URL) -> Bool
     func sidebar(moved old: URL, to new: URL)
     func sidebarWillChangeFiles() -> Bool
     func sidebar(trashed url: URL)
@@ -38,6 +38,13 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
         scroll.hasVerticalScroller = true
         scroll.drawsBackground = false
         view = scroll
+    }
+
+    /// Nil leaves the system's translucent sidebar.
+    func setBackground(_ color: NSColor?) {
+        guard let scroll = view as? NSScrollView else { return }
+        scroll.drawsBackground = color != nil
+        if let color { scroll.backgroundColor = color }
     }
 
     // MARK: Contents
@@ -137,12 +144,7 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
         if outline.selectedRow < 0 { return selectOpenNote() }
         guard let node = outline.item(atRow: outline.selectedRow) as? FileNode,
               !node.isFolder, node.url != openNote else { return }
-        let inNewTab = NSApp.currentEvent?.modifierFlags.contains(.command) == true
-        if delegate?.sidebar(open: node.url, inNewTab: inNewTab) == true { openNote = node.url } else { selectOpenNote() }
-    }
-
-    @objc private func openInNewTab(_ sender: Any?) {
-        if let node = target, !node.isFolder { _ = delegate?.sidebar(open: node.url, inNewTab: true) }
+        if delegate?.sidebar(open: node.url) == true { openNote = node.url } else { selectOpenNote() }
     }
 
     // MARK: Making, renaming and removing
@@ -175,7 +177,7 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
         refresh()
         guard let node = node(for: url, reveal: true) else { return }
         if let holder = outline.parent(forItem: node) { outline.expandItem(holder) }
-        if !folder, delegate?.sidebar(open: url, inNewTab: false) == true { openNote = url }
+        if !folder, delegate?.sidebar(open: url) == true { openNote = url }
         let row = outline.row(forItem: node)
         guard row >= 0 else { return }
         isSettingSelection = true
@@ -273,10 +275,6 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
         menu.removeAllItems()
         guard root != nil else { return }
         func add(_ title: String, _ action: Selector) { menu.addItem(withTitle: title, action: action, keyEquivalent: "").target = self }
-        if target?.isFolder == false, outline.clickedRow >= 0 {
-            add("Open in New Tab", #selector(openInNewTab(_:)))
-            menu.addItem(.separator())
-        }
         add("New Note", #selector(newNote(_:)))
         add("New Folder", #selector(newFolder(_:)))
         if outline.clickedRow >= 0 {

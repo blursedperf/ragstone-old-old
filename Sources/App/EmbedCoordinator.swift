@@ -13,7 +13,7 @@ final class EmbedCoordinator {
     private struct Shown { var view: NSView; var url: URL?; var print: Fingerprint? }
 
     private unowned let textView: EditorTextView
-    private var resolver: EmbedResolver?
+    private var finder: FileFinder?
     private var note: URL?
     private var lines: [Line] = []
     private var items: [Item] = []
@@ -26,10 +26,10 @@ final class EmbedCoordinator {
 
     init(_ textView: EditorTextView) { self.textView = textView }
 
-    func reset(note: URL?, resolver: EmbedResolver?) {
+    func reset(note: URL?, finder: FileFinder?) {
         for key in shown.keys { remove(key) }
         self.note = note
-        self.resolver = resolver
+        self.finder = finder
         resolved = [:]
         items = []
         lines = []
@@ -38,7 +38,7 @@ final class EmbedCoordinator {
 
     private func url(_ embed: Embed) -> URL? {
         if let known = resolved[embed.target] { return known }
-        let url = note.flatMap { resolver?.resolve(embed.target, from: $0) }
+        let url = note.flatMap { finder?.resolve(embed.target, from: $0) }
         resolved[embed.target] = .some(url)
         return url
     }
@@ -71,7 +71,6 @@ final class EmbedCoordinator {
     func diskChanged() -> [Int] {
         guard !items.isEmpty else { return [] }
         let old = items.map { height($0.embed) }
-        resolver?.reset()
         resolved = [:]
         let changed = zip(items, old).filter { height($0.embed) != $1 }.map(\.0.line)
         for item in items {

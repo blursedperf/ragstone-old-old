@@ -1,0 +1,16 @@
+{
+  "name": "High Contrast",
+  "font": { "body": "system", "mono": "mono", "size": 16, "lineSpacing": 5, "columnWidth": 740 },
+  "light": {
+    "background": "#FFFFFF", "text": "#000000", "secondary": "#333333", "heading": "#000000",
+    "link": "#0000C8", "missingLink": "#A00000", "accent": "#0000C8", "marks": "#595959",
+    "codeText": "#000000", "codeBackground": "#EDEDED", "highlight": "#FFE95C", "line": "#595959",
+    "selection": "#B5D5FF", "chrome": "#F2F2F2", "sidebar": "#F2F2F2"
+  },
+  "dark": {
+    "background": "#000000", "text": "#FFFFFF", "secondary": "#D0D0D0", "heading": "#FFFFFF",
+    "link": "#8AB8FF", "missingLink": "#FF9C8A", "accent": "#8AB8FF", "marks": "#A6A6A6",
+    "codeText": "#FFFFFF", "codeBackground": "#1E1E1E", "highlight": "#5E5200", "line": "#A6A6A6",
+    "selection": "#1F4B82", "chrome": "#141414", "sidebar": "#141414"
+  }
+}

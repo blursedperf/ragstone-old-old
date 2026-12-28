@@ -11,10 +11,35 @@ drag it in, choose Insert > Embed File…, or give it a line of its own:
 Files from outside the folder are copied into `Attachments`. PDF markup (highlight, underline,
 strike through, draw, notes) is saved into the PDF itself as standard annotations.
 
-Files open in tabs. Click a file to open it in this tab, or Command-click for a new one. Drag tabs
-to reorder them. ⌘T makes a tab, ⌘W closes one, ⌃⇥ and ⌘1 to ⌘9 switch between them.
+Each file opens in its own tab, and a file that is already open is brought forward. Drag tabs to
+reorder them. ⌘T makes a tab, ⌘W closes one, ⌃⇥ and ⌘1 to ⌘9 switch between them. Open tabs come back at the next launch.
 
-To build:
+### Links
+
+`[[Note]]` links to a note by name. Typing `[[` suggests names. Click a link to follow it, or
+Command-click on the line you are editing. A link to a note that does not exist yet looks different,
+and clicking it offers to make the note.
+
+    [[Note]]   [[Folder/Note]]   [[Note|other words]]   [[Note#Heading]]   [[#Heading]]   [[Plan.pdf]]
+
+### Themes
+
+Choose one in View > Theme, along with light or dark mode. To make your own, choose Save a Copy to
+Edit…, change the file, and import it. A theme is a JSON file:
+
+    {
+      "name": "Mine",
+      "font": { "body": "serif", "mono": "mono", "size": 16, "lineSpacing": 4, "columnWidth": 700 },
+      "light": { "background": "#FFFFFF", "text": "#222222", "link": "#2F6655" },
+      "dark": { "background": "#1E1E1E", "text": "#DDDDDD", "link": "#8CC5B0" }
+    }
+
+A font is `system`, `serif`, `rounded`, `mono`, or a font family on your Mac. Only `background` and
+`text` are needed. The other colours are `secondary`, `heading`, `link`, `missingLink`, `accent`,
+`marks`, `codeText`, `codeBackground`, `highlight`, `line`, `selection`, `chrome` and `sidebar`.
+
+### Building
+
 
     ./build.sh    # makes build/Ragstone.app
     ./test.sh     # runs every check (or: ./test.sh core, ui or app)
@@ -36,8 +61,9 @@ code, with no interface. `Sources/App` has one file for each part of the window.
 | Copies stay on this Mac | Copy and Cut are marked as not for Universal Clipboard |
 | Hostile files | Notes: 5 MB limit, UTF-8 only, bounded parsing work, no HTML. Web links are never opened, in notes or PDFs |
 | Embedded files | Only from inside your folder, whatever the note says. Media cannot pull in other files or web streams, and AirPlay, sharing and Now Playing are off |
+| Themes | Only data: colours, fonts and numbers, checked on import. No code, file paths or web addresses |
 | PDF markup | Written without your name |
-| No leftovers | No logs or core files, and the window is left out of saved application state |
+| Few leftovers | No logs or core files, and the window is left out of saved application state. The app remembers your folder, the names of open files and your settings, in its own container |
 
 `test.sh` checks the network, folder and signing protections by giving a small program the app's own entitlements and
 having it try to connect, listen and read elsewhere, and by inspecting the finished app.
@@ -60,5 +86,5 @@ to open and close on the same line.
 
 - Password-protected PDFs, and form fields, can be read but not changed.
 - Saving markup rewrites the PDF, which invalidates a digital signature.
-- Renaming a file does not update the notes that embed it. Moving it within the folder is fine
+- Renaming a file does not update the notes that link to it or embed it. Moving it within the folder is fine
   while its name is unique.

@@ -57,13 +57,19 @@ final class TabItemView: NSView {
 
     func show(_ label: TabLabel, isSelected: Bool) {
         title.stringValue = label.title
-        title.textColor = isSelected ? .labelColor : .secondaryLabelColor
         icon.image = NSImage(systemSymbolName: label.symbol, accessibilityDescription: nil)
         toolTip = label.tip
         self.isSelected = isSelected
+        themeChanged()
         setAccessibilityLabel(label.title)
         setAccessibilityValue(isSelected)
         refresh()
+    }
+
+    func themeChanged() {
+        title.textColor = Theme.current.color(isSelected ? .text : .secondary)
+        icon.contentTintColor = Theme.current.color(.secondary)
+        needsDisplay = true
     }
 
     private func refresh() {

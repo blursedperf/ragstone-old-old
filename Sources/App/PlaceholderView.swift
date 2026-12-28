@@ -23,6 +23,11 @@ final class PlaceholderView: NSStackView {
 
     required init?(coder: NSCoder) { nil }
 
+    func apply(_ theme: Theme) {
+        title.textColor = theme.color(.text)
+        detail.textColor = theme.color(.secondary)
+    }
+
     func show(hasFolder: Bool) {
         title.stringValue = hasFolder ? "Nothing open" : "Choose a folder to work on"
         detail.stringValue = hasFolder

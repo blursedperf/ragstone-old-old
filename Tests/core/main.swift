@@ -78,6 +78,14 @@ let a = BlockParser.parse(Array("a\nb\nc".utf16)), b = BlockParser.parse(Array("
 check(LineDiff.common(a, b) == (1, 1), "diff")
 check(LineDiff.index(of: 2, in: a) == 1 && LineDiff.index(of: 5, in: a) == 2, "line index")
 
+// Links
+check(NoteLink("A/B#C d") == NoteLink(" A/B # C d ") && NoteLink("A").heading == nil && NoteLink("#H").name.isEmpty, "link parts")
+check(InlineParser.parse(Array("a [[N|l]] `[[no]]` ![[e.pdf]] [[M#h]]".utf16)).links.map(\.target) == ["N", "M#h"], "links in a line")
+func openLink(_ s: String) -> Int? { NoteLink.openLink(in: Array(s.utf16)) }
+check(openLink("see [[Gar") == 6 && openLink("[[") == 2, "a link being typed")
+check(openLink("[[a]] b") == nil && openLink("[a") == nil && openLink("[[a|b") == nil && openLink("") == nil, "no link being typed")
+check(NoteLink.matches("ga", in: ["Big garden", "Garden", "Notes/Gate", "Zoo"]) == ["Garden", "Notes/Gate", "Big garden"], "best matches first")
+
 // Embeds
 func embed(_ s: String) -> Embed? { Embed.parse(Array(s.utf16)[...]) }
 check(embed("![[a b.pdf]]") == Embed(target: "a b.pdf", page: nil, kind: .pdf), "wiki embed")
@@ -129,14 +137,14 @@ try fm.createDirectory(at: inner.appendingPathComponent("Deep"), withIntermediat
 try Data("x".utf8).write(to: inner.appendingPathComponent("Deep/in.pdf"))
 try fm.createSymbolicLink(at: inner.appendingPathComponent("link.pdf"), withDestinationURL: outside)
 try fm.createSymbolicLink(at: inner.appendingPathComponent("up"), withDestinationURL: dir.deletingLastPathComponent())
-let resolver = EmbedResolver(root: inner)
+let finder = FileFinder(root: inner)
 let from = inner.appendingPathComponent("n.md")
-check(resolver.resolve("Deep/in.pdf", from: from)?.path == inner.path + "/Deep/in.pdf", "resolve by path")
-check(resolver.resolve("IN.pdf", from: from)?.path == inner.path + "/Deep/in.pdf", "resolve by name")
+check(finder.resolve("Deep/in.pdf", from: from)?.path == inner.path + "/Deep/in.pdf", "resolve by path")
+check(finder.resolve("IN.pdf", from: from)?.path == inner.path + "/Deep/in.pdf", "resolve by name")
 for bad in ["../" + outside.lastPathComponent, "link.pdf", "up/" + outside.lastPathComponent, "none.pdf"] {
-    check(resolver.resolve(bad, from: from) == nil, "stays inside: \(bad)")
+    check(finder.resolve(bad, from: from) == nil, "stays inside: \(bad)")
 }
-check(resolver.relativePath(outside) == nil && resolver.relativePath(inner.appendingPathComponent("Deep/in.pdf")) == "Deep/in.pdf", "relative path")
+check(finder.relativePath(outside) == nil && finder.relativePath(inner.appendingPathComponent("Deep/in.pdf")) == "Deep/in.pdf", "relative path")
 try fm.removeItem(at: inner)
 try fm.removeItem(at: outside)
 let root = FileNode(url: dir, isFolder: true)

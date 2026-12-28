@@ -64,6 +64,8 @@ enum MainMenu {
             add(m, "Italic", #selector(EditorTextView.toggleItalic(_:)), "i")
         }
         menu("View") { m in
+            m.addItem(withTitle: "Theme", action: nil, keyEquivalent: "").submenu = ThemeMenu.make()
+            m.addItem(.separator())
             add(m, "Toggle Sidebar", #selector(MainWindowController.toggleSidebar(_:)), "s", [.command, .control])
             add(m, "Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control])
         }

@@ -1,0 +1,16 @@
+{
+  "name": "Ragstone",
+  "font": { "body": "system", "mono": "mono", "size": 15, "lineSpacing": 4, "columnWidth": 720 },
+  "light": {
+    "background": "#F7F6F2", "text": "#2B2D2A", "secondary": "#5F635C", "heading": "#23362F",
+    "link": "#2F6655", "missingLink": "#9A5B2E", "accent": "#3B7A66", "marks": "#A3A69C",
+    "codeText": "#3C4A3F", "codeBackground": "#EBEAE2", "highlight": "#F3DF9B", "line": "#D8D6CB",
+    "selection": "#CFE0D6", "chrome": "#EFEEE7", "sidebar": "#E9E8E0"
+  },
+  "dark": {
+    "background": "#1F2221", "text": "#DDDED8", "secondary": "#A0A49B", "heading": "#EDEEE8",
+    "link": "#8CC5B0", "missingLink": "#DDA377", "accent": "#7DB8A2", "marks": "#6A6F68",
+    "codeText": "#CBD6CC", "codeBackground": "#292D2B", "highlight": "#5C5226", "line": "#3A3F3C",
+    "selection": "#35514A", "chrome": "#262A28", "sidebar": "#232625"
+  }
+}

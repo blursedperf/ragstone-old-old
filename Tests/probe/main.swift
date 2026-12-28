@@ -52,6 +52,6 @@ for url in [audio, video] {
     while player.currentTime().seconds < 0.2, Date() < end { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }
     check(player.currentTime().seconds >= 0.2, "\(url.pathExtension) plays in the sandbox: \(String(describing: player.currentItem?.error))")
 }
-let resolver = EmbedResolver(root: tmp)
-check(resolver.resolve("p.pdf", from: tmp.appendingPathComponent("n.md")) != nil, "embeds resolve in the sandbox")
+let finder = FileFinder(root: tmp)
+check(finder.resolve("p.pdf", from: tmp.appendingPathComponent("n.md")) != nil, "embeds resolve in the sandbox")
 finish("sandbox probe")

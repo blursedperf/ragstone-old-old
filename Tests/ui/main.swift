@@ -1,7 +1,7 @@
 import AppKit
 
 // Drives the real window off screen, on a folder of sample notes, and saves pictures of it.
-// The second argument picks a part, "notes", "media" or "tabs", so that all can run at once.
+// The second argument picks a part, such as "notes" or "tabs", so that all can run at once.
 let part = CommandLine.arguments[2]
 let scratch = URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent("ui-" + part)
 let fm = FileManager.default
@@ -77,9 +77,10 @@ if part == "media" {
     finish("ui media")
 }
 
-if part == "tabs" {
-    try testTabs()
-    finish("ui tabs")
+let parts = ["tabs": testTabs, "links": testLinks, "themes": testThemes]
+if let test = parts[part] {
+    try test()
+    finish("ui " + part)
 }
 
 snap("1-start")
@@ -151,6 +152,7 @@ check(view.string.hasSuffix("- [x] t\n- [ ] "), "task continues unticked")
 // Check box
 caret("Garden plan")
 let boxAt = (view.string as NSString).range(of: "[ ] Buy").location + 1
+layout.ensureLayout(for: view.textContainer!)
 let g = layout.glyphIndexForCharacter(at: boxAt)
 let box = layout.boundingRect(forGlyphRange: NSRange(location: g, length: 1), in: view.textContainer!)
 check(view.toggleCheckbox(at: NSPoint(x: box.midX + view.textContainerOrigin.x, y: box.midY + view.textContainerOrigin.y)), "check box hit")
@@ -179,17 +181,17 @@ check(sidebar.outline.numberOfRows == 6, "new file appears, folders stay open: \
 
 // New note, then rename
 sidebar.newNote(nil)
-check(editor.note?.lastPathComponent == "Untitled.md", "new note opens")
+check(main.editor.note?.lastPathComponent == "Untitled.md" && editor.note == plan, "new note opens in its own tab")
 snap("4-rename")
 let field = (sidebar.outline.view(atColumn: 0, row: sidebar.outline.selectedRow, makeIfNecessary: false) as! NSTableCellView).textField!
 check(field.currentEditor() != nil, "name is being edited")
 field.currentEditor()?.string = "Seeds"
 window.makeFirstResponder(sidebar.outline)
 spin()
-check(editor.note?.lastPathComponent == "Seeds.md" && fm.fileExists(atPath: notes.appendingPathComponent("Seeds.md").path), "rename follows: \(editor.note?.lastPathComponent ?? "-")")
-window.makeFirstResponder(view)
-view.insertText("- a\n", replacementRange: view.selectedRange())
-check(editor.save() && disk(notes.appendingPathComponent("Seeds.md")) == "- a\n", "saves under the new name")
+check(main.editor.note?.lastPathComponent == "Seeds.md" && fm.fileExists(atPath: notes.appendingPathComponent("Seeds.md").path), "rename follows: \(main.editor.note?.lastPathComponent ?? "-")")
+window.makeFirstResponder(main.editor.textView)
+main.editor.textView.insertText("- a\n", replacementRange: main.editor.textView.selectedRange())
+check(main.editor.save() && disk(notes.appendingPathComponent("Seeds.md")) == "- a\n", "saves under the new name")
 check(SidebarController.path(URL(fileURLWithPath: "/a/bc/d"), movedFrom: URL(fileURLWithPath: "/a/b"), to: URL(fileURLWithPath: "/z")) == nil, "prefix is not a parent")
 
 // Speed on a large note

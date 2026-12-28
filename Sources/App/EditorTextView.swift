@@ -1,11 +1,11 @@
 import AppKit
 
 final class EditorTextView: PrivateTextView {
-    static let columnWidth: CGFloat = 720
-
     var onFocusOrMouseUp: () -> Void = {}
     /// Files dropped on the text, and where.
     var onDropFiles: ([URL], Int) -> Void = { _, _ in }
+    /// A link was clicked.
+    var onFollow: (String) -> Void = { _ in }
     var onResize: () -> Void = {}
     private(set) var isTrackingMouse = false
 
@@ -35,9 +35,22 @@ final class EditorTextView: PrivateTextView {
 
     override func setFrameSize(_ size: NSSize) {
         super.setFrameSize(size)
-        let inset = NSSize(width: max(28, ((size.width - Self.columnWidth) / 2).rounded()), height: 28)
-        if textContainerInset != inset { textContainerInset = inset }
+        centerColumn()
         onResize()
+    }
+
+    private func centerColumn() {
+        let side = ((frame.width - Theme.current.columnWidth) / 2).rounded()
+        let inset = NSSize(width: max(28, side), height: 28)
+        if textContainerInset != inset { textContainerInset = inset }
+    }
+
+    func apply(_ theme: Theme) {
+        backgroundColor = theme.color(.background)
+        insertionPointColor = theme.color(.text)
+        selectedTextAttributes = [.backgroundColor: theme.color(.selection)]
+        centerColumn()
+        needsDisplay = true
     }
 
     override func viewDidUnhide() {
@@ -82,13 +95,38 @@ final class EditorTextView: PrivateTextView {
     // MARK: Mouse and focus
 
     override func mouseDown(with event: NSEvent) {
-        if toggleCheckbox(at: convert(event.locationInWindow, from: nil)) { return }
+        let point = convert(event.locationInWindow, from: nil)
+        if toggleCheckbox(at: point) { return }
+        let link = link(at: point, command: event.modifierFlags.contains(.command))
+        let before = selectedRange()
         // Hold the raw view back until the button is released, so text does not
         // move under the pointer while selecting.
         isTrackingMouse = true
         super.mouseDown(with: event)
         isTrackingMouse = false
-        onFocusOrMouseUp()
+        // A drag that starts on a link selects text. Only a click follows it.
+        if let link, selectedRange().length == 0 {
+            setSelectedRange(before)
+            onFollow(link)
+        } else {
+            onFocusOrMouseUp()
+        }
+    }
+
+    /// The link a click at `point` should follow.
+    func link(at point: NSPoint, command: Bool) -> String? {
+        guard let c = character(at: point), let mark = textStorage?.attribute(.mdLink, at: c, effectiveRange: nil) as? LinkMark else { return nil }
+        return mark.needsCommand && !command ? nil : mark.target
+    }
+
+    private func character(at point: NSPoint) -> Int? {
+        guard let layoutManager, let textContainer, let storage = textStorage, storage.length > 0 else { return nil }
+        let p = NSPoint(x: point.x - textContainerOrigin.x, y: point.y - textContainerOrigin.y)
+        let glyph = layoutManager.glyphIndex(for: p, in: textContainer)
+        guard layoutManager.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: textContainer)
+            .insetBy(dx: -2, dy: -2).contains(p) else { return nil }
+        let c = layoutManager.characterIndexForGlyph(at: glyph)
+        return c < storage.length ? c : nil
     }
 
     override func becomeFirstResponder() -> Bool {
@@ -104,13 +142,7 @@ final class EditorTextView: PrivateTextView {
     }
 
     func toggleCheckbox(at point: NSPoint) -> Bool {
-        guard let layoutManager, let textContainer, let storage = textStorage, storage.length > 0 else { return false }
-        let p = NSPoint(x: point.x - textContainerOrigin.x, y: point.y - textContainerOrigin.y)
-        let glyph = layoutManager.glyphIndex(for: p, in: textContainer)
-        guard layoutManager.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: textContainer)
-            .insetBy(dx: -2, dy: -2).contains(p) else { return false }
-        let c = layoutManager.characterIndexForGlyph(at: glyph)
-        guard c < storage.length, storage.attribute(.mdCheckbox, at: c, effectiveRange: nil) != nil else { return false }
+        guard let c = character(at: point), textStorage?.attribute(.mdCheckbox, at: c, effectiveRange: nil) != nil else { return false }
         let range = NSRange(location: c, length: 1)
         let selection = selectedRange()
         replace(range, with: (string as NSString).substring(with: range) == " " ? "x" : " ")

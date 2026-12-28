@@ -38,13 +38,24 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         tabs.onChange = { [weak self] in self?.syncNote() }
         // The note stays open beside the file it embeds.
         tabs.onOpenEmbed = { [weak self] url in
-            guard let self, self.sidebar(open: url, inNewTab: true) else { return }
+            guard let self, self.sidebar(open: url) else { return }
             self.sidebar.setOpenNote(url, reveal: true)
             self.content.focus()
         }
+        tabs.onFollow = { [weak self] in self?.follow($0) }
+        NotificationCenter.default.addObserver(self, selector: #selector(themeChanged), name: ThemeStore.changed, object: nil)
+        themeChanged()
     }
 
     required init?(coder: NSCoder) { nil }
+
+    /// The title bar and sidebar. Everything else listens for itself.
+    @objc private func themeChanged() {
+        let theme = Theme.current
+        window?.titlebarAppearsTransparent = theme.hasOwnChrome
+        window?.backgroundColor = theme.color(.chrome)
+        sidebar.setBackground(theme.hasOwnChrome ? theme.color(.sidebar) : nil)
+    }
 
     // MARK: Folder
 
@@ -54,19 +65,28 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     }
 
     func reopenLastFolder() {
-        if let url = FolderAccess.reopen() { use(url) }
+        if let url = FolderAccess.reopen() { use(url, restoringTabs: true) }
     }
 
-    func use(_ url: URL) {
+    func use(_ url: URL, restoringTabs: Bool = false) {
+        let finder = FileFinder(root: url)
+        // Read this first, because resetting the tabs records that none are open.
+        let session = restoringTabs ? Session.load(finder) : nil
         if let old = folder, old != url { old.stopAccessingSecurityScopedResource() }
         folder = url
         sidebar.show(url)
-        tabs.reset(EmbedResolver(root: url))
+        tabs.reset(finder)
         watcher = FolderWatcher(url) { [weak self] in
             self?.sidebar.refresh()
-            self?.tabs.diskChanged()
+            // Look for the files again first, so that links and embeds see what is there now.
+            finder.refresh { self?.tabs.diskChanged() }
         }
         window?.makeFirstResponder(sidebar.outline)
+        if let session {
+            tabs.restore(session)
+            sidebar.setOpenNote(content.file, reveal: true)
+            content.focus()
+        }
     }
 
     /// Matches the title and the sidebar to the chosen tab.
@@ -75,15 +95,17 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         window?.title = note.map(Self.title) ?? folder?.lastPathComponent ?? "Ragstone"
         window?.subtitle = note == nil ? "" : folder?.lastPathComponent ?? ""
         sidebar.setOpenNote(note)
+        if let folder { tabs.session.save(for: folder) }
     }
 
     private static func title(_ url: URL) -> String { FileNode(url: url, isFolder: false).title }
 
     // MARK: Sidebar
 
-    func sidebar(open url: URL, inNewTab: Bool) -> Bool {
+    func sidebar(open url: URL) -> Bool {
         do {
-            return try tabs.open(url, inNewTab: inNewTab)
+            try tabs.open(url)
+            return true
         } catch {
             let alert = NSAlert(error: error)
             alert.messageText = "“\(url.lastPathComponent)” could not be opened"

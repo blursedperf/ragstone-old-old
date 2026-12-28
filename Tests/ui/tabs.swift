@@ -5,7 +5,7 @@ func testTabs() throws {
     func file(_ path: String) -> URL { notes.appendingPathComponent(path) }
     let tools = file("Projects/Tools.md"), beds = file("Projects/Garden/Beds.md"), twin = file("Tools.md")
     func names() -> [String] { tabs.tabs.map { $0.file?.lastPathComponent ?? "-" } }
-    func open(_ url: URL, new: Bool = false) -> Bool { main.sidebar(open: url, inNewTab: new) }
+    func open(_ url: URL) -> Bool { main.sidebar(open: url) }
     func type(_ text: String) {
         let v = main.editor.textView
         window.makeFirstResponder(v)
@@ -17,9 +17,8 @@ func testTabs() throws {
     sidebar.outline.expandItem(nil, expandChildren: true)
 
     // Opening
-    check(open(plan) && names() == ["Garden plan.md"], "opens in the empty tab")
-    check(open(tools) && names() == ["Tools.md"], "opens in the same tab")
-    check(open(plan, new: true) && open(beds, new: true), "opens new tabs")
+    check(open(tools) && names() == ["Tools.md"], "opens in the empty tab")
+    check(open(plan) && open(beds), "opens more")
     check(names() == ["Tools.md", "Garden plan.md", "Beds.md"] && tabs.selected == 2, "new tabs follow this one: \(names())")
     check(open(tools) && tabs.selected == 0 && tabs.tabs.count == 3, "goes to the tab that has the file")
     check(window.title == "Tools" && sidebar.outline.item(atRow: sidebar.outline.selectedRow).map { ($0 as! FileNode).url } == tools, "title and sidebar follow the tab")
@@ -85,13 +84,60 @@ func testTabs() throws {
     check(names() == ["-"], "closing the last tab leaves it empty")
 
     // Many tabs
-    for n in 1...14 { try Data("\(n)".utf8).write(to: file("Many \(n).md")); _ = open(file("Many \(n).md"), new: true) }
+    for n in 1...14 { try Data("\(n)".utf8).write(to: file("Many \(n).md")); _ = open(file("Many \(n).md")) }
     spin()
     let shown = bar.items[13].convert(bar.items[13].bounds, to: bar)
     check(tabs.tabs.count == 14 && bar.bounds.insetBy(dx: -1, dy: -1).contains(shown), "scrolls to the chosen tab: \(shown) in \(bar.bounds)")
     snap("10-many-tabs")
     main.use(notes)
     check(names() == ["-"], "a new folder starts afresh")
+    try testReopening()
+}
+
+/// Quitting and launching again, as far as the window can tell.
+func testReopening() throws {
+    let tabs = main.tabs, suite = "ragstone-tests-\(getpid())"
+    Session.defaults = UserDefaults(suiteName: suite)!
+    defer { Session.defaults.removePersistentDomain(forName: suite) }
+    func names() -> [String] { tabs.tabs.map { $0.file?.lastPathComponent ?? "-" } }
+    let files = (1...5).map { notes.appendingPathComponent("Many \($0).md") }
+    let secret = scratch.appendingPathComponent("Secret.md")
+    try Data("secret".utf8).write(to: secret)
+    for f in files { _ = main.sidebar(open: f) }
+    tabs.move(4, to: 0)
+    tabs.select(2)
+    check(tabs.current.file == files[1], "chosen file")
+    let saved = Session.defaults.dictionary(forKey: "openTabs")!
+
+    func relaunch() {
+        main.use(notes) // Closes every tab, and records that.
+        Session.defaults.set(saved, forKey: "openTabs")
+        main.use(notes, restoringTabs: true)
+    }
+    relaunch()
+    check(names() == ["Many 5.md", "Many 1.md", "Many 2.md", "Many 3.md", "Many 4.md"] && tabs.selected == 2, "tabs come back in order: \(names())")
+    check(main.editor.textView.string == "2" && window.title == "Many 2", "the chosen file is shown")
+    check(tabs.tabs.filter { $0.editor.note != nil }.count == 1, "other files are not read yet")
+    tabs.select(4)
+    check(main.editor.textView.string == "4", "a waiting tab is read when chosen")
+
+    try fm.removeItem(at: files[0])
+    try fm.removeItem(at: files[1])
+    relaunch()
+    check(names() == ["Many 5.md", "Many 3.md", "Many 4.md"] && tabs.selected == 0, "missing files are left out: \(names())")
+    try fm.removeItem(at: files[2])
+    tabs.diskChanged()
+    check(names() == ["Many 5.md", "Many 4.md"], "a waiting tab closes if its file goes: \(names())")
+
+    var altered = saved
+    altered["files"] = ["../Secret.md", secret.path, "Many 4.md"]
+    Session.defaults.set(altered, forKey: "openTabs")
+    main.use(notes, restoringTabs: true)
+    check(names() == ["Many 4.md"], "nothing outside the folder is opened: \(names())")
+    altered["folder"] = "/elsewhere"
+    Session.defaults.set(altered, forKey: "openTabs")
+    main.use(notes, restoringTabs: true)
+    check(names() == ["-"], "another folder's tabs are not used")
 }
 
 extension NSView {

@@ -11,6 +11,8 @@ extension NSAttributedString.Key {
     static let mdDecoration = NSAttributedString.Key("md.decoration")
     /// Marks a check box that can be clicked.
     static let mdCheckbox = NSAttributedString.Key("md.checkbox")
+    /// A LinkMark on text that leads to another note.
+    static let mdLink = NSAttributedString.Key("md.link")
 }
 
 final class Decoration: NSObject {
@@ -27,11 +29,21 @@ final class Decoration: NSObject {
     override var hash: Int { quoteDepth * 4 + (code ? 1 : 0) + (rule ? 2 : 0) }
 }
 
+final class LinkMark: NSObject {
+    let target: String
+    /// On the line being edited a plain click places the caret, so following needs Command.
+    let needsCommand: Bool
+    init(_ target: String, needsCommand: Bool) {
+        self.target = target
+        self.needsCommand = needsCommand
+    }
+}
+
 /// Turns parsed lines into text attributes.
 final class Styler {
-    static let bodySize: CGFloat = 15
     static let quoteStep: CGFloat = 18
-    private static let headingSizes: [CGFloat] = [28, 23, 19, 17, 15, 15]
+    /// Heading sizes, as multiples of the body size.
+    private static let headingScale: [CGFloat] = [1.87, 1.53, 1.27, 1.13, 1, 1]
     private static let indentUnit: CGFloat = 8
 
     /// Space to leave under a line for the file embedded there.
@@ -42,30 +54,28 @@ final class Styler {
         return Embed.parse(u[(line.start + line.shape.markerStart)..<(line.start + line.shape.contentLength)])
     }
 
+    var linkExists: (String) -> Bool = { _ in true }
+    private let theme = Theme.current
+
     private struct FontKey: Hashable { var size: CGFloat; var mono, bold, italic: Bool }
     private var fonts: [FontKey: NSFont] = [:]
     private let boxFont = NSFont(name: "Apple Symbols", size: 20) ?? .systemFont(ofSize: 18)
 
     var baseAttributes: [NSAttributedString.Key: Any] {
-        [.font: font(Self.bodySize), .foregroundColor: NSColor.textColor, .paragraphStyle: paragraph()]
+        [.font: font(theme.size), .foregroundColor: theme.color(.text), .paragraphStyle: paragraph()]
     }
 
     private func font(_ size: CGFloat, mono: Bool = false, bold: Bool = false, italic: Bool = false) -> NSFont {
         let key = FontKey(size: size, mono: mono, bold: bold, italic: italic)
         if let hit = fonts[key] { return hit }
-        var f = mono ? NSFont.monospacedSystemFont(ofSize: size, weight: bold ? .bold : .regular)
-                     : NSFont.systemFont(ofSize: size, weight: bold ? .bold : .regular)
-        if italic {
-            let d = f.fontDescriptor.withSymbolicTraits(f.fontDescriptor.symbolicTraits.union(.italic))
-            f = NSFont(descriptor: d, size: size) ?? f
-        }
+        let f = theme.font(size, mono: mono, bold: bold, italic: italic)
         fonts[key] = f
         return f
     }
 
     private func paragraph(before: CGFloat = 0, after: CGFloat = 5, first: CGFloat = 0, head: CGFloat = 0) -> NSParagraphStyle {
         let p = NSMutableParagraphStyle()
-        p.lineSpacing = 3
+        p.lineSpacing = theme.lineSpacing
         p.paragraphSpacingBefore = before
         p.paragraphSpacing = after
         p.firstLineHeadIndent = first
@@ -89,7 +99,7 @@ final class Styler {
         func syntax(_ lo: Int, _ hi: Int) {
             guard hi > lo else { return }
             if active {
-                storage.addAttribute(.foregroundColor, value: NSColor.tertiaryLabelColor, range: range(lo, hi))
+                storage.addAttribute(.foregroundColor, value: theme.color(.marks), range: range(lo, hi))
             } else if lo == leading {
                 storage.addAttribute(.mdCollapsed, value: true, range: range(lo, hi))
                 leading = hi
@@ -98,9 +108,9 @@ final class Styler {
             }
         }
 
-        var size = Self.bodySize
+        var size = theme.size
         var bold = false, mono = false
-        var color = s.quoteDepth > 0 ? NSColor.secondaryLabelColor : NSColor.textColor
+        var color = theme.color(s.quoteDepth > 0 ? .secondary : .text)
         let quoteIndent = CGFloat(s.quoteDepth) * Self.quoteStep
         var style = paragraph(after: s.quoteDepth > 0 ? 0 : 5, first: quoteIndent, head: quoteIndent)
         var inline = true
@@ -108,9 +118,9 @@ final class Styler {
 
         switch s.kind {
         case .heading(let level):
-            size = Self.headingSizes[level - 1]
+            size = (theme.size * Self.headingScale[level - 1]).rounded()
             bold = true
-            if level == 6 { color = .secondaryLabelColor }
+            color = theme.color(level == 6 ? .secondary : .heading)
             style = paragraph(before: line.start == 0 ? 0 : size * 0.3, after: 6, first: quoteIndent, head: quoteIndent)
         case .bullet, .ordered, .task:
             let marker = String(decoding: u[(line.start + s.markerStart)..<(line.start + s.bodyStart)], as: UTF16.self)
@@ -124,11 +134,12 @@ final class Styler {
             mono = true
             inline = false
             code = true
+            color = theme.color(.codeText)
             style = paragraph(after: 0, first: quoteIndent + 10, head: quoteIndent + 10)
         case .frontMatter:
             mono = true
             inline = false
-            color = .secondaryLabelColor
+            color = theme.color(.secondary)
             style = paragraph(after: 0)
         case .tableRow, .tableDelimiter:
             mono = true
@@ -157,12 +168,12 @@ final class Styler {
             if s.bodyStart < s.contentLength { syntax(s.markerStart, s.bodyStart) }
         case .rule, .fence:
             if active {
-                storage.addAttribute(.foregroundColor, value: NSColor.tertiaryLabelColor, range: range(s.quoteLength, s.contentLength))
+                storage.addAttribute(.foregroundColor, value: theme.color(.marks), range: range(s.quoteLength, s.contentLength))
             } else {
                 storage.addAttribute(.mdCollapsed, value: true, range: range(s.quoteLength, s.contentLength))
             }
         case .tableDelimiter:
-            storage.addAttribute(.foregroundColor, value: NSColor.tertiaryLabelColor, range: range(s.quoteLength, s.contentLength))
+            storage.addAttribute(.foregroundColor, value: theme.color(.marks), range: range(s.quoteLength, s.contentLength))
             inline = false
         case .bullet, .ordered, .task:
             // Widen the indent so that nested lists are easy to see. Tabs are already wide.
@@ -171,7 +182,7 @@ final class Styler {
                 storage.addAttribute(.kern, value: gap, range: range(i, i + 1))
             }
             let m = s.markerStart
-            storage.addAttribute(.foregroundColor, value: active ? NSColor.tertiaryLabelColor : .secondaryLabelColor, range: range(m, s.bodyStart))
+            storage.addAttribute(.foregroundColor, value: theme.color(active ? .marks : .secondary), range: range(m, s.bodyStart))
             if !active, s.kind == .bullet {
                 storage.addAttribute(.mdSubstitute, value: "•", range: range(m, m + 1))
             }
@@ -179,7 +190,7 @@ final class Styler {
                 syntax(m, m + 3)
                 storage.addAttributes([.mdSubstitute: done ? "☑" : "☐", .mdCheckbox: true, .font: boxFont,
                                        .baselineOffset: -1.5,
-                                       .foregroundColor: done ? NSColor.secondaryLabelColor : NSColor.controlAccentColor],
+                                       .foregroundColor: theme.color(done ? .secondary : .accent)],
                                       range: range(m + 3, m + 4))
                 syntax(m + 4, m + 5)
             }
@@ -188,7 +199,7 @@ final class Styler {
         }
 
         guard inline, s.bodyStart < s.contentLength else { return }
-        let styles = InlineParser.styles(for: Array(u[(line.start + s.bodyStart)..<(line.start + s.contentLength)]))
+        let (styles, links) = InlineParser.parse(Array(u[(line.start + s.bodyStart)..<(line.start + s.contentLength)]))
         let done = s.kind == .task(done: true)
         var i = 0
         while i < styles.count {
@@ -201,16 +212,27 @@ final class Styler {
                 let isMono = mono || r.contains(.code)
                 a[.font] = font(r.contains(.code) && !mono ? size - 1.5 : textSize, mono: isMono,
                                 bold: bold || r.contains(.bold), italic: r.contains(.italic) || r.contains(.image))
-                if done { a[.foregroundColor] = NSColor.secondaryLabelColor }
-                if r.contains(.link) { a[.foregroundColor] = NSColor.linkColor }
-                if r.contains(.image) { a[.foregroundColor] = NSColor.secondaryLabelColor }
+                if done { a[.foregroundColor] = theme.color(.secondary) }
+                if r.contains(.link) { a[.foregroundColor] = theme.color(.link) }
+                if r.contains(.image) { a[.foregroundColor] = theme.color(.secondary) }
                 if r.contains(.strike) || done { a[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
-                if r.contains(.code) { a[.backgroundColor] = NSColor.quaternarySystemFill }
-                if r.contains(.highlight) { a[.backgroundColor] = NSColor.systemYellow.withAlphaComponent(0.35) }
+                if r.contains(.code) { a[.backgroundColor] = theme.color(.codeBackground) }
+                if r.contains(.highlight) { a[.backgroundColor] = theme.color(.highlight) }
                 storage.addAttributes(a, range: range(lo, hi))
                 if r.contains(.syntax) { syntax(lo, hi) }
             }
             i = j
+        }
+        for link in links {
+            let r = range(s.bodyStart + link.range.lowerBound, s.bodyStart + link.range.upperBound)
+            storage.addAttribute(.mdLink, value: LinkMark(link.target, needsCommand: active), range: r)
+            if !active { storage.addAttribute(.cursor, value: NSCursor.pointingHand, range: r) }
+            guard !linkExists(link.target) else { continue }
+            // Only the label: the brackets keep their own colour.
+            for i in link.range where !styles[i].contains(.syntax) {
+                storage.addAttributes([.foregroundColor: theme.color(.missingLink),
+                                       .underlineStyle: NSUnderlineStyle([.single, .patternDot]).rawValue], range: range(s.bodyStart + i, s.bodyStart + i + 1))
+            }
         }
     }
 }

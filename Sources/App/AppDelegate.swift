@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        ThemeStore.shared.applyMode()
         main = MainWindowController()
         main.showWindow(nil)
         main.reopenLastFolder()

@@ -31,12 +31,18 @@ final class TabBarView: NSView {
         add.action = #selector(addTab)
         addSubview(scroll)
         addSubview(add)
+        NotificationCenter.default.addObserver(self, selector: #selector(themeChanged), name: ThemeStore.changed, object: nil)
         setAccessibilityElement(true)
         setAccessibilityRole(.tabGroup)
         setAccessibilityLabel("Open files")
     }
 
     required init?(coder: NSCoder) { nil }
+
+    @objc private func themeChanged() {
+        needsDisplay = true
+        for item in items { item.themeChanged() }
+    }
 
     @objc private func addTab() { onNew() }
 
@@ -88,9 +94,9 @@ final class TabBarView: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        NSColor.windowBackgroundColor.setFill()
+        Theme.current.color(.chrome).setFill()
         bounds.fill()
-        NSColor.separatorColor.setFill()
+        Theme.current.color(.line).setFill()
         NSRect(x: 0, y: 0, width: bounds.width, height: 1).fill()
     }
 

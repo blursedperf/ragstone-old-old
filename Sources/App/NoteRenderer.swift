@@ -1,0 +1,171 @@
+import AppKit
+
+/// Keeps a note's styling in step with its text: restyles only the lines that an edit
+/// changed, and shows the lines at the caret as raw Markdown.
+final class NoteRenderer: NSObject, NSTextStorageDelegate {
+    let embeds: EmbedCoordinator
+    private unowned let textView: EditorTextView
+    private var styler = Styler()
+    private var units: [UInt16] = []
+    private var lines: [Line] = []
+    private var active: Set<Int> = []
+    /// The range typed in since the last restyle.
+    private var pendingEdit: NSRange?
+
+    private var note: URL?
+    private var finder: FileFinder?
+    /// Whether each link leads anywhere, so that each is looked up once.
+    private var linkExists: [String: Bool] = [:]
+    private static let linkLimit = 2_000
+
+    init(_ textView: EditorTextView) {
+        self.textView = textView
+        embeds = EmbedCoordinator(textView)
+        super.init()
+        textView.textStorage?.delegate = self
+        setUpStyler()
+    }
+
+    private func setUpStyler() {
+        styler.embedHeight = { [weak self] in self?.embeds.height($0) ?? 0 }
+        styler.linkExists = { [weak self] in self?.exists($0) ?? true }
+        textView.typingAttributes = styler.baseAttributes
+    }
+
+    // MARK: Whole note
+
+    /// Call after the text view has been given the text of another note.
+    func load(note: URL?, finder: FileFinder?) {
+        self.note = note
+        self.finder = finder
+        textView.typingAttributes = styler.baseAttributes
+        pendingEdit = nil
+        active = []
+        linkExists = [:]
+        embeds.reset(note: note, finder: finder)
+        units = Self.units(of: textView.string)
+        lines = BlockParser.parse(units)
+        embeds.update(lines, units)
+        restyle(Array(lines.indices))
+        updateActiveLines()
+    }
+
+    func themeChanged() {
+        styler = Styler()
+        setUpStyler()
+        restyle(Array(lines.indices))
+    }
+
+    /// Files may have come or gone, which changes embeds and the look of links.
+    func diskChanged() {
+        guard !textView.hasMarkedText(), pendingEdit == nil else { return }
+        restyle(embeds.diskChanged())
+        let old = linkExists
+        linkExists = [:]
+        if old.contains(where: { exists($0.key) != $0.value }) {
+            restyle(lines.indices.filter { i in units[lines[i].range.lowerBound..<lines[i].range.upperBound].contains(U.lbracket) })
+        }
+    }
+
+    private func exists(_ target: String) -> Bool {
+        if let known = linkExists[target] { return known }
+        guard linkExists.count < Self.linkLimit, let note, let finder else { return true }
+        let name = NoteLink(target).name
+        let found = name.isEmpty || finder.resolveLink(name, from: note) != nil
+        linkExists[target] = found
+        return found
+    }
+
+    private static func units(of string: String) -> [UInt16] {
+        let ns = string as NSString
+        return Array(unsafeUninitializedCapacity: ns.length) { buffer, count in
+            if let base = buffer.baseAddress { ns.getCharacters(base, range: NSRange(location: 0, length: ns.length)) }
+            count = ns.length
+        }
+    }
+
+    // MARK: Asking about lines
+
+    func kind(at location: Int) -> LineKind {
+        lines.isEmpty ? .paragraph : lines[LineDiff.index(of: location, in: lines)].shape.kind
+    }
+
+    /// Where a heading is, by its text without marks, ignoring case.
+    func location(ofHeading heading: String) -> Int? {
+        lines.first { line in
+            guard case .heading = line.shape.kind else { return false }
+            let body = Array(units[(line.start + line.shape.bodyStart)..<(line.start + line.shape.contentLength)])
+            let styles = InlineParser.styles(for: body)
+            let shown = String(decoding: body.indices.filter { !styles[$0].contains(.syntax) }.map { body[$0] }, as: UTF16.self)
+            return shown.trimmingCharacters(in: .whitespaces).caseInsensitiveCompare(heading) == .orderedSame
+        }?.start
+    }
+
+    // MARK: Edits
+
+    func textStorage(_ storage: NSTextStorage, didProcessEditing mask: NSTextStorageEditActions,
+                     range: NSRange, changeInLength delta: Int) {
+        guard mask.contains(.editedCharacters) else { return }
+        if let p = pendingEdit {
+            let lo = min(p.location, range.location)
+            let hi = min(max(NSMaxRange(p) + delta, NSMaxRange(range)), storage.length)
+            pendingEdit = NSRange(location: lo, length: max(0, hi - lo))
+        } else {
+            pendingEdit = range
+        }
+    }
+
+    func textChanged() {
+        // Restyling would break text that an input method is still composing.
+        guard !textView.hasMarkedText() else { return }
+        let old = lines
+        units = Self.units(of: textView.string)
+        lines = BlockParser.parse(units)
+        embeds.update(lines, units)
+        let (prefix, suffix) = LineDiff.common(old, lines)
+        var dirty = Set(prefix..<(lines.count - suffix))
+        if let edit = pendingEdit {
+            dirty.formUnion(LineDiff.index(of: edit.location, in: lines)...LineDiff.index(of: NSMaxRange(edit), in: lines))
+        }
+        pendingEdit = nil
+
+        let shift = lines.count - old.count
+        let before = Set(active.compactMap { i -> Int? in
+            if i < prefix { return i }
+            return i >= old.count - suffix ? i + shift : nil
+        })
+        active = linesAtSelection()
+        restyle(Array(dirty.union(before.symmetricDifference(active))))
+        textView.typingAttributes = styler.baseAttributes
+    }
+
+    func selectionChanged() {
+        if !textView.isTrackingMouse { updateActiveLines() }
+        textView.typingAttributes = styler.baseAttributes
+    }
+
+    func updateActiveLines() {
+        // While an edit is pending, `lines` is out of date. textChanged follows.
+        guard pendingEdit == nil, !textView.hasMarkedText() else { return }
+        let now = linesAtSelection()
+        guard now != active else { return }
+        let changed = now.symmetricDifference(active)
+        active = now
+        restyle(Array(changed))
+    }
+
+    /// The lines shown as raw Markdown: those holding either end of the selection.
+    private func linesAtSelection() -> Set<Int> {
+        guard !lines.isEmpty, textView.window?.firstResponder === textView else { return [] }
+        let r = textView.selectedRange()
+        return [LineDiff.index(of: r.location, in: lines), LineDiff.index(of: NSMaxRange(r), in: lines)]
+    }
+
+    private func restyle(_ indexes: [Int]) {
+        guard let storage = textView.textStorage, !indexes.isEmpty else { return }
+        storage.beginEditing()
+        for i in indexes { styler.apply(lines[i], text: units, active: active.contains(i), to: storage) }
+        storage.endEditing()
+        embeds.schedule()
+    }
+}

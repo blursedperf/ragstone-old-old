@@ -68,14 +68,14 @@ final class MarkdownLayoutManager: NSLayoutManager, NSLayoutManagerDelegate {
                 let left = CGFloat(d.quoteDepth) * Styler.quoteStep
                 let box = NSRect(x: origin.x + rect.minX, y: origin.y + rect.minY, width: container.size.width, height: rect.height)
                 if d.code {
-                    NSColor.quaternarySystemFill.setFill()
+                    Theme.current.color(.codeBackground).setFill()
                     NSRect(x: box.minX + left, y: box.minY, width: box.width - left, height: box.height).fill()
                 }
                 if d.rule {
-                    NSColor.separatorColor.setFill()
+                    Theme.current.color(.line).setFill()
                     NSRect(x: box.minX + left, y: box.midY.rounded(), width: box.width - left, height: 1).fill()
                 }
-                NSColor.tertiaryLabelColor.setFill()
+                Theme.current.color(.marks).setFill()
                 for level in 0..<d.quoteDepth {
                     NSRect(x: box.minX + CGFloat(level) * Styler.quoteStep + 3, y: box.minY, width: 3, height: box.height).fill()
                 }

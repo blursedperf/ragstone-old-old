@@ -6,9 +6,11 @@ final class ContentController: NSViewController {
     let pdf = PDFPaneController()
     let media = MediaPaneController()
     private var mediaURL: URL?
+    /// A file from the last session, not read until its tab is first shown.
+    private var waiting: URL?
 
     /// The file that is open, of any kind.
-    var file: URL? { editor.note ?? pdf.url ?? mediaURL }
+    var file: URL? { editor.note ?? pdf.url ?? mediaURL ?? waiting }
 
     override func loadView() {
         view = NSView(frame: NSRect(x: 0, y: 0, width: 760, height: 640))
@@ -45,9 +47,19 @@ final class ContentController: NSViewController {
             pdf.close()
             show(editor)
         }
+        waiting = nil
+    }
+
+    func openLater(_ url: URL) { waiting = url }
+
+    /// Reads the waiting file, now that its tab is showing. If it can't be read, the tab is left empty.
+    func wake() {
+        guard let url = waiting else { return }
+        do { try open(url) } catch { close() }
     }
 
     func close() {
+        waiting = nil
         closeMedia()
         pdf.close()
         editor.close(hasFolder: true)
@@ -62,10 +74,11 @@ final class ContentController: NSViewController {
     func save() -> Bool { editor.save() && pdf.save() }
 
     func moved(to url: URL) {
-        if editor.note != nil { editor.noteMoved(to: url) } else if pdf.url != nil { pdf.moved(to: url) } else { mediaURL = url }
+        if waiting != nil { waiting = url } else if editor.note != nil { editor.noteMoved(to: url) } else if pdf.url != nil { pdf.moved(to: url) } else { mediaURL = url }
     }
 
     func diskChanged() {
+        if let waiting, Fingerprint(waiting) == nil { self.waiting = nil }
         editor.diskChanged()
         if !pdf.diskChanged() { close() }
         if let mediaURL, Fingerprint(mediaURL) == nil { close() }

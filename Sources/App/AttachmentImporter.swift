@@ -24,25 +24,25 @@ enum AttachmentImporter {
     }
 
     /// Gives back each file's path from the notes folder. Copies off the main thread, as files can be large.
-    static func bringIn(_ files: [URL], _ resolver: EmbedResolver, then done: @escaping ([String], Error?) -> Void) {
+    static func bringIn(_ files: [URL], _ finder: FileFinder, then done: @escaping ([String], Error?) -> Void) {
         DispatchQueue.global(qos: .userInitiated).async {
             var paths: [String] = []
             var problem: Error?
             for file in files {
-                do { paths.append(try resolver.relativePath(file) ?? copy(file, resolver)) } catch { problem = error }
+                do { paths.append(try finder.relativePath(file) ?? copy(file, finder)) } catch { problem = error }
             }
             DispatchQueue.main.async { done(paths, problem) }
         }
     }
 
-    private static func copy(_ file: URL, _ resolver: EmbedResolver) throws -> String {
+    private static func copy(_ file: URL, _ finder: FileFinder) throws -> String {
         var info = stat()
         guard lstat(file.path, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { throw NoteError.notRegularFile }
-        let folder = resolver.root.appendingPathComponent("Attachments", isDirectory: true)
+        let folder = finder.root.appendingPathComponent("Attachments", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let copy = NoteIO.freeURL(in: folder, base: file.deletingPathExtension().lastPathComponent, ext: file.pathExtension)
         try FileManager.default.copyItem(at: file, to: copy)
-        guard let path = resolver.relativePath(copy) else { throw NoteError.missing }
+        guard let path = finder.relativePath(copy) else { throw NoteError.missing }
         return path
     }
 }

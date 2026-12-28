@@ -8,12 +8,14 @@ final class TabsController: NSViewController {
     private let bar = TabBarView()
     private let area = NSView()
     private var barHeight: NSLayoutConstraint!
-    private var resolver: EmbedResolver?
+    private(set) var finder: FileFinder?
 
     /// The chosen tab, or its file, is now a different one.
     var onChange: () -> Void = {}
     /// The button on an embedded PDF was clicked.
     var onOpenEmbed: (URL) -> Void = { _ in }
+    /// A [[link]] was clicked.
+    var onFollow: (String) -> Void = { _ in }
 
     var current: ContentController { tabs[selected] }
 
@@ -52,52 +54,65 @@ final class TabsController: NSViewController {
         tab.view.autoresizingMask = [.width, .height]
         tab.view.isHidden = true
         area.addSubview(tab.view)
-        tab.editor.resolver = resolver
+        tab.editor.finder = finder
         tab.editor.embeds.onOpen = { [weak self] in self?.onOpenEmbed($0) }
-        if resolver != nil, tab.file == nil { tab.close() } // Shows the hint about opening files.
+        tab.editor.onFollow = { [weak self] in self?.onFollow($0) }
+        if finder != nil, tab.file == nil { tab.close() } // Shows the hint about opening files.
         tabs.insert(tab, at: index)
     }
 
     /// Shows the chosen tab and redraws the bar.
     private func update() {
+        current.wake()
         for (i, tab) in tabs.enumerated() { tab.view.isHidden = i != selected }
-        barHeight.constant = resolver == nil ? 0 : TabBarView.height
-        bar.isHidden = resolver == nil
-        bar.show(TabLabel.labels(for: tabs.map(\.file), root: resolver?.root), selected: selected)
+        barHeight.constant = finder == nil ? 0 : TabBarView.height
+        bar.isHidden = finder == nil
+        bar.show(TabLabel.labels(for: tabs.map(\.file), root: finder?.root), selected: selected)
         onChange()
     }
 
     // MARK: Opening and choosing
 
+    var session: Session { Session(files: tabs.compactMap(\.file), selected: current.file) }
+
+    /// Brings back the tabs of the last session, in place of the one empty tab.
+    /// Only the chosen file is read now, so many tabs do not slow the launch.
+    func restore(_ session: Session) {
+        for file in session.files {
+            let tab = tabs[0].file == nil ? tabs[0] : ContentController()
+            if tab !== tabs[0] { insert(tab, at: tabs.count) }
+            tab.openLater(file)
+        }
+        selected = tabs.firstIndex { $0.file == session.selected } ?? 0
+        update()
+    }
+
     /// Starts again with one empty tab, for a new folder. Everything must have been saved.
-    func reset(_ resolver: EmbedResolver) {
-        self.resolver = resolver
+    func reset(_ finder: FileFinder) {
+        self.finder = finder
         for tab in tabs.dropFirst() { discard(tab) }
         tabs = [tabs[0]]
         selected = 0
-        tabs[0].editor.resolver = resolver
+        tabs[0].editor.finder = finder
         tabs[0].close()
         update()
     }
 
-    /// Opens a file in this tab or a new one, or goes to the tab that already has it.
-    /// Returns false if the file in this tab could not be saved to make way.
-    func open(_ url: URL, inNewTab: Bool) throws -> Bool {
+    /// Goes to the tab that has the file, or opens it in a new one. An empty tab is used first.
+    func open(_ url: URL) throws {
         if let index = tabs.firstIndex(where: { $0.file == url }) {
             selected = index
-        } else if inNewTab, current.file != nil {
+        } else if current.file == nil {
+            try current.open(url)
+        } else {
             let tab = ContentController()
             tab.loadViewIfNeeded()
-            tab.editor.resolver = resolver
+            tab.editor.finder = finder
             try tab.open(url)
             insert(tab, at: selected + 1)
             selected += 1
-        } else {
-            guard current.save() else { return false }
-            try current.open(url)
         }
         update()
-        return true
     }
 
     func newTab() {
@@ -150,7 +165,8 @@ final class TabsController: NSViewController {
         for tab in gone {
             guard tabs.count > 1, let index = tabs.firstIndex(where: { $0 === tab }) else { tab.close(); continue }
             tabs.remove(at: index)
-            if index < selected || selected == tabs.count { selected -= 1 }
+            // Go left, which is usually the file this one was opened from.
+            if index <= selected { selected = max(0, selected - 1) }
             discard(tab)
         }
         update()
