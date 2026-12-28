@@ -16,6 +16,7 @@ struct DrawbridgeSearch {
     let current: String?
     let headings: () -> [NoteFacts.Heading]
     let excerpts: ExcerptReader
+    var taskView = TaskView()
 
     /// `only` shows the whole of one group.
     func groups(for typed: String, only: String? = nil) -> [DrawbridgeGroup] {
@@ -24,6 +25,7 @@ struct DrawbridgeSearch {
         case .all: text.isEmpty ? [] : everything(text)
         case .commands: commandGroups(text)
         case .newNote: [("New note", newNote(text))]
+        case .newTask: [("New task", newTask(text))]
         case .tags: [("Tags", tags(text)), ("Folders", folders(text))]
         case .headings: [("Headings", headingsHere(text))]
         case .shortcuts: shortcutGroups(text)
@@ -182,7 +184,7 @@ struct DrawbridgeSearch {
     }
 
     private func shortcutGroups(_ text: String) -> [(String, [DrawbridgeResult])] {
-        let keys = [("↑ ↓", "Move through the results"), ("↩", "Open, or do it"), ("⇧↩", "Insert as a link in your note"), ("← →", "Other slabs, or close and open a folder"), ("⌘1 ⌘2", "Go to a slab"), ("⎋", "Go back a step, or close")]
+        let keys = [("↑ ↓", "Move through the results"), ("↩", "Open, or do it"), ("⇧↩", "Insert as a link in your note"), ("← →", "Other slabs, or close and open a folder"), ("⌘1 ⌘2 ⌘3", "Go to a slab"), ("Space", "Check off a task"), ("⎋", "Go back a step, or close")]
             .map { DrawbridgeResult(title: $0.1, icon: "keyboard", keys: $0.0, action: .none) }
         let prefixes = DrawbridgeMode.allCases.filter { $0 != .all && $0 != .shortcuts }.map { DrawbridgeResult(title: $0.title, icon: "keyboard", keys: $0.rawValue, action: .type($0.rawValue)) }
         let menus = CommandList.menus.map { menu in

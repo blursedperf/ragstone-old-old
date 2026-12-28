@@ -28,6 +28,8 @@ func testMedia() throws {
         let g = layout.glyphIndexForCharacter(at: (view.string as NSString).range(of: needle).location)
         return layout.lineFragmentUsedRect(forGlyphAt: g, effectiveRange: nil).offsetBy(dx: view.textContainerOrigin.x, dy: view.textContainerOrigin.y)
     }
+    // A busy Mac takes longer to lay the note out and put each view in its place.
+    wait(5) { embeds.views.count == 5 && !embeds.views.contains { v in ["Text after", "![Tone", "End"].contains { v.frame.intersects(rect($0)) } } }
     check(embeds.views.count == 5, "one view for each embed: \(embeds.views.count)")
     check(embeds.views.filter { $0 is AVPlayerView }.count == 3, "three players")
     for v in embeds.views {

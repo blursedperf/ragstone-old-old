@@ -6,6 +6,15 @@ final class DrawbridgePanel: NSPanel {
     /// Command with a number, which would otherwise choose a tab. Returns false to leave it alone.
     var onNumber: (Int) -> Bool = { _ in false }
 
+    /// Space, which is only typed when it does nothing else. Returns false to leave it alone.
+    var onSpace: () -> Bool = { false }
+
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .keyDown, event.charactersIgnoringModifiers == " ",
+           event.modifierFlags.isDisjoint(with: [.command, .option, .control]), onSpace() { return }
+        super.sendEvent(event)
+    }
+
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         if event.type == .keyDown, event.modifierFlags.intersection([.command, .shift, .option, .control]) == .command,
            let n = event.charactersIgnoringModifiers.flatMap(Int.init), onNumber(n) { return true }
@@ -38,7 +47,7 @@ final class DrawbridgeView: NSView {
         field.drawsBackground = false
         field.focusRingType = .none
         field.font = .systemFont(ofSize: 18)
-        field.placeholderString = "Search, or type > + # / ?"
+        field.placeholderString = "Search, or type > + ! # / ?"
         field.cell?.usesSingleLineMode = true
         field.cell?.isScrollable = true
         field.setAccessibilityLabel("Search the Drawbridge")
@@ -95,7 +104,7 @@ final class DrawbridgeView: NSView {
     func show(mode title: String, slab: Slab?, empty message: String?) {
         mode.stringValue = title
         tabs.show(slab)
-        hints.stringValue = slab?.hints ?? "> commands    + new note    # tags    / headings here    ? shortcuts"
+        hints.stringValue = slab?.hints ?? "> commands    + new note    ! new task    # tags    / headings here    ? shortcuts"
         empty.stringValue = message ?? ""
     }
 

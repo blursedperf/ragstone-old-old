@@ -37,7 +37,7 @@ func testFacts() {
     check(f.tags == ["one", "two", "Tag", "three/x", "1a", "é"], "tags: \(f.tags)")
     check(f.tasks == [.init(mark: " ", text: "do #two (#three/x) [[N#H|l]]", line: 7, indent: 0), .init(mark: "/", text: "half", line: 8, indent: 2),
                       .init(mark: "-", text: "off", line: 9, indent: 0)], "tasks: \(f.tasks)")
-    check(f.links == [.init(name: "N", heading: "H", line: 7, isEmbed: false), .init(name: "p.pdf", heading: "page=2", line: 11, isEmbed: true)], "links: \(f.links)")
+    check(f.links == [.init(name: "N", heading: "H", line: 7, isEmbed: false), .init(name: "b", heading: nil, line: 10, isEmbed: false), .init(name: "p.pdf", heading: "page=2", line: 11, isEmbed: true)], "links: \(f.links)")
     for odd in ["", "---\n---", "---\n:\n: a\n\"\n'a\n[\n-\nk: [\nk: \"\nk: '\n---", "# ", "- [ ] ", "- [x]", "#"] { _ = facts(odd) }
 }
 

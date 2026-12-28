@@ -16,7 +16,7 @@ reorder them. ⌘T makes a tab, ⌘W closes one, ⌃⇥ and ⌘1 to ⌘9 switch 
 
 ### Links
 
-`[[Note]]` links to a note by name. Typing `[[` suggests names. Click a link to follow it, or
+`[[Note]]` links to a note by name, and `[label](Folder/Note.md)` by its place. Typing `[[` suggests names. Click a link to follow it, or
 Command-click on the line you are editing. A link to a note that does not exist yet looks different,
 and clicking it offers to make the note. Renaming a file or folder in the sidebar updates the links
 and embeds that lead to it, in every note.
@@ -34,6 +34,11 @@ With nothing typed it shows a **slab**: **Coffer** has your pinned notes, recent
 this note's headings and its links in both directions. ← and → change slabs, and ↓ goes into the list, where ← and →
 close and open folders. On the Outline, ⌥↑ and ⌥↓ move a whole section, and ⌥← and ⌥→ change its level.
 **File > Pin or Unpin in Coffer** pins the open file.
+
+**Tasks** has every task in your notes: a line such as `- [ ] Read Mabo 📅 2026-12-28 ⏰ 14:30 ⏫`, or the same with
+`[due:: 2026-12-28T14:30] [priority:: high]`. `[/]` is in progress, `[x]` done and `[-]` cancelled. Space checks a task
+off and writes the day, ↩ goes to it, and → offers its dates and priorities. The first row chooses which tasks show and
+how they are grouped. Type `!` and a task to add it to `Tasks.md`.
 
 To put likely notes first, Ragstone remembers how often and when you opened each note in the current folder. It keeps only
 file names and counts, in its own sandbox folder.

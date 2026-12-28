@@ -30,10 +30,10 @@ final class Decoration: NSObject {
 }
 
 final class LinkMark: NSObject {
-    let target: String
+    let target: NoteLink
     /// On the line being edited a plain click places the caret, so following needs Command.
     let needsCommand: Bool
-    init(_ target: String, needsCommand: Bool) {
+    init(_ target: NoteLink, needsCommand: Bool) {
         self.target = target
         self.needsCommand = needsCommand
     }
@@ -49,11 +49,21 @@ final class Styler {
     /// Space to leave under a line for the file embedded there.
     var embedHeight: (Embed) -> CGFloat = { _ in 0 }
 
+    private static func box(_ state: TaskState) -> String {
+        switch state {
+        case .open: "☐"
+        case .inProgress: "⧄"
+        case .done: "☑"
+        case .cancelled: "☒"
+        }
+    }
+
     static func embed(_ line: Line, _ u: [UInt16]) -> Embed? {
         guard line.shape.kind == .paragraph, line.shape.quoteDepth == 0 else { return nil }
         return Embed.parse(u[(line.start + line.shape.markerStart)..<(line.start + line.shape.contentLength)])
     }
 
+    /// Given the name a link is written with.
     var linkExists: (String) -> Bool = { _ in true }
     private let theme = Theme.current
 
@@ -127,7 +137,10 @@ final class Styler {
             var w = width(marker, font(size))
             if !active {
                 if s.kind == .bullet { w = width("• ", font(size)) }
-                if case .task = s.kind { w = width("☐", boxFont) + width(" ", font(size)) }
+                if case .task = s.kind {
+                    let number = String(marker.dropLast(4))
+                    w = (number.count > 2 ? width(number, font(size)) : 0) + width("☐", boxFont) + width(" ", font(size))
+                }
             }
             style = paragraph(after: 3, first: quoteIndent, head: quoteIndent + CGFloat(s.indentColumns) * Self.indentUnit + w)
         case .code, .fence:
@@ -186,13 +199,15 @@ final class Styler {
             if !active, s.kind == .bullet {
                 storage.addAttribute(.mdSubstitute, value: "•", range: range(m, m + 1))
             }
-            if !active, case .task(let done) = s.kind {
-                syntax(m, m + 3)
-                storage.addAttributes([.mdSubstitute: done ? "☑" : "☐", .mdCheckbox: true, .font: boxFont,
+            if !active, case .task(let state) = s.kind {
+                let mark = s.bodyStart - 3
+                // A numbered task keeps its number.
+                syntax(s.markerLength > 6 ? mark - 1 : m, mark)
+                storage.addAttributes([.mdSubstitute: Self.box(state), .mdCheckbox: true, .font: boxFont,
                                        .baselineOffset: -1.5,
-                                       .foregroundColor: theme.color(done ? .secondary : .accent)],
-                                      range: range(m + 3, m + 4))
-                syntax(m + 4, m + 5)
+                                       .foregroundColor: theme.color(state.isClosed ? .secondary : .accent)],
+                                      range: range(mark, mark + 1))
+                syntax(mark + 1, mark + 2)
             }
         default:
             break
@@ -200,7 +215,7 @@ final class Styler {
 
         guard inline, s.bodyStart < s.contentLength else { return }
         let (styles, links) = InlineParser.parse(Array(u[(line.start + s.bodyStart)..<(line.start + s.contentLength)]))
-        let done = s.kind == .task(done: true)
+        let done = if case .task(let state) = s.kind { state.isClosed } else { false }
         var i = 0
         while i < styles.count {
             var j = i + 1
@@ -225,9 +240,9 @@ final class Styler {
         }
         for link in links where !link.isEmbed {
             let r = range(s.bodyStart + link.range.lowerBound, s.bodyStart + link.range.upperBound)
-            storage.addAttribute(.mdLink, value: LinkMark(link.target, needsCommand: active), range: r)
+            storage.addAttribute(.mdLink, value: LinkMark(link.note, needsCommand: active), range: r)
             if !active { storage.addAttribute(.cursor, value: NSCursor.pointingHand, range: r) }
-            guard !linkExists(link.target) else { continue }
+            guard !linkExists(link.name) else { continue }
             // Only the label: the brackets keep their own colour.
             for i in link.range where !styles[i].contains(.syntax) {
                 storage.addAttributes([.foregroundColor: theme.color(.missingLink),

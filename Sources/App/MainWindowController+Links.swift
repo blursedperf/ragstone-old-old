@@ -1,10 +1,9 @@
 import AppKit
 
-/// Following [[links]].
+/// Following links to notes.
 extension MainWindowController {
-    func follow(_ text: String) {
+    func follow(_ link: NoteLink) {
         guard let note = editor.note, let finder = tabs.finder else { return }
-        let link = NoteLink(text)
         if link.name.isEmpty {
             if let heading = link.heading { editor.show(heading: heading) }
             return

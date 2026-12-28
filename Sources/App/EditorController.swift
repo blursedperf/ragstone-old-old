@@ -13,8 +13,8 @@ final class EditorController: NSViewController, NSTextViewDelegate {
     var embeds: EmbedCoordinator { renderer.embeds }
     /// Set when a folder is chosen.
     var finder: FileFinder?
-    /// A [[link]] was clicked.
-    var onFollow: (String) -> Void = { _ in }
+    /// A link to a note was clicked.
+    var onFollow: (NoteLink) -> Void = { _ in }
 
     private(set) var note: URL?
     private var savedData = Data()
@@ -154,12 +154,18 @@ final class EditorController: NSViewController, NSTextViewDelegate {
     /// Updates links after a file they lead to has moved. Returns how many could not be updated.
     func updateLinks(_ rewriter: LinkRewriter, path: String) -> Int {
         let (edits, failed) = rewriter.edits(for: Array(textView.string.utf16), note: path)
+        apply(edits)
+        return failed
+    }
+
+    /// Makes changes that did not come from typing.
+    func apply(_ edits: [TextEdit]) {
+        textView.breakUndoCoalescing()
         let selection = textView.selectedRange()
         for edit in edits.reversed() { textView.replace(edit.range, with: edit.text) }
         // Keep the caret where it was in the text around it.
         let shift = edits.filter { NSMaxRange($0.range) <= selection.location }.reduce(0) { $0 + $1.text.utf16.count - $1.range.length }
         if !edits.isEmpty { textView.setSelectedRange(NSRange(location: selection.location + shift, length: 0)) }
-        return failed
     }
 
     // MARK: Typing

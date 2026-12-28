@@ -5,7 +5,7 @@ final class EditorTextView: PrivateTextView {
     /// Files dropped on the text, and where.
     var onDropFiles: ([URL], Int) -> Void = { _, _ in }
     /// A link was clicked.
-    var onFollow: (String) -> Void = { _ in }
+    var onFollow: (NoteLink) -> Void = { _ in }
     var onResize: () -> Void = {}
     private(set) var isTrackingMouse = false
 
@@ -114,7 +114,7 @@ final class EditorTextView: PrivateTextView {
     }
 
     /// The link a click at `point` should follow.
-    func link(at point: NSPoint, command: Bool) -> String? {
+    func link(at point: NSPoint, command: Bool) -> NoteLink? {
         guard let c = character(at: point), let mark = textStorage?.attribute(.mdLink, at: c, effectiveRange: nil) as? LinkMark else { return nil }
         return mark.needsCommand && !command ? nil : mark.target
     }
@@ -143,10 +143,16 @@ final class EditorTextView: PrivateTextView {
 
     func toggleCheckbox(at point: NSPoint) -> Bool {
         guard let c = character(at: point), textStorage?.attribute(.mdCheckbox, at: c, effectiveRange: nil) != nil else { return false }
-        let range = NSRange(location: c, length: 1)
+        let text = string as NSString
+        var end = 0
+        var range = NSRange(location: 0, length: 0)
+        text.getLineStart(&range.location, end: nil, contentsEnd: &end, for: NSRange(location: c, length: 0))
+        range.length = end - range.location
+        guard let new = TaskLine.changed(text.substring(with: range), .toggle(stamp: nil)) else { return false }
         let selection = selectedRange()
-        replace(range, with: (string as NSString).substring(with: range) == " " ? "x" : " ")
-        setSelectedRange(selection)
+        replace(range, with: new)
+        let length = string.utf16.count, start = min(selection.location, length)
+        setSelectedRange(NSRange(location: start, length: min(selection.length, length - start)))
         return true
     }
 
@@ -172,10 +178,10 @@ final class EditorTextView: PrivateTextView {
         var marker = String(decoding: line[shape.markerStart..<shape.bodyStart], as: UTF16.self)
         switch shape.kind {
         case .bullet: break
-        case .task: marker = String(marker.prefix(1)) + " [ ] "
-        case .ordered:
+        case .ordered, .task:
+            if case .task = shape.kind { marker = marker.dropLast(4) + "[ ] " }
             let digits = marker.prefix(while: \.isNumber)
-            marker = "\((Int(digits) ?? 0) + 1)" + marker.dropFirst(digits.count)
+            if !digits.isEmpty { marker = "\((Int(digits) ?? 0) + 1)" + marker.dropFirst(digits.count) }
         case .paragraph, .blank:
             guard shape.quoteDepth > 0 else { return super.insertNewline(sender) }
             marker = ""

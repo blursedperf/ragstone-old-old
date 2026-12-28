@@ -40,7 +40,7 @@ final class LinkUpdater {
         do {
             // Leave the note alone if something else changed it just now.
             guard try NoteIO.readData(url) == data else { throw NoteError.exists }
-            try NoteIO.write(Data(String(decoding: LinkRewriter.apply(edits, to: units), as: UTF16.self).utf8), to: url)
+            try NoteIO.write(Data(String(decoding: TextEdit.apply(edits, to: units), as: UTF16.self).utf8), to: url)
             result.links += edits.count
         } catch { result.failed.append(path) }
     }

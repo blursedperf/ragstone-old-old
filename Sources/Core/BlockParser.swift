@@ -133,13 +133,7 @@ enum BlockParser {
         if c == U.dash || c == U.star || c == U.plus, p + 1 < hi, U.isBlank(u[p + 1]) {
             s.kind = .bullet
             s.markerLength = 2
-            if p + 5 < hi, u[p + 2] == U.lbracket, u[p + 4] == U.rbracket, U.isBlank(u[p + 5]) {
-                let mark = u[p + 3]
-                if mark == U.space || mark == 120 || mark == 88 {
-                    s.kind = .task(done: mark != U.space)
-                    s.markerLength = 6
-                }
-            }
+            findBox(u, p + 2, hi, &s)
             return
         }
         if U.isDigit(c) {
@@ -148,10 +142,18 @@ enum BlockParser {
             if q + 1 < hi, u[q] == U.dot || u[q] == U.rparen, U.isBlank(u[q + 1]) {
                 s.kind = .ordered
                 s.markerLength = q + 2 - p
+                findBox(u, q + 2, hi, &s)
                 return
             }
         }
         s.kind = .paragraph
+    }
+
+    /// Makes a list item a task if a box such as "[ ] " comes next.
+    private static func findBox(_ u: [UInt16], _ p: Int, _ hi: Int, _ s: inout LineShape) {
+        guard p + 3 < hi, u[p] == U.lbracket, u[p + 2] == U.rbracket, U.isBlank(u[p + 3]), let state = TaskState(u[p + 1]) else { return }
+        s.kind = .task(state)
+        s.markerLength += 4
     }
 
     private static func runLength(_ u: [UInt16], _ p: Int, _ hi: Int, _ c: UInt16) -> Int {

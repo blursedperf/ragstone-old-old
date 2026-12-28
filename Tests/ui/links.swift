@@ -34,6 +34,14 @@ func testLinks() throws {
     check(start.textView.link(at: point("label"), command: false) == nil && start.textView.link(at: point("label"), command: true) != nil, "needs Command on the line being edited")
     snap("11-links")
 
+    // Markdown links
+    start.textView.setSelectedRange(NSRange(location: at("last"), length: 0))
+    start.textView.insertText("[deep](Sub/Deep%20note.md#the-end) [none](No.md) [web](https://a.b) ", replacementRange: NSRange(location: at("Line 1"), length: 0))
+    start.textView.setSelectedRange(NSRange(location: at("last"), length: 0))
+    spin()
+    check(start.textView.link(at: point("deep]("), command: false) == NoteLink(name: "Sub/Deep note.md", heading: "the-end"), "a Markdown link can be clicked")
+    check(attribute(.underlineStyle, "none](") != nil && attribute(.underlineStyle, "deep](") == nil && attribute(.mdLink, "web](") == nil, "missing notes look different, and web addresses are left alone")
+
     // Following
     main.follow("deep note")
     check(main.content.file == file("Sub/Deep note.md") && tabs.tabs.count == 2, "opens a note in another folder, in its own tab")

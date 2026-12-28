@@ -53,7 +53,7 @@ func testSlabs() throws {
     // Changing slabs
     key(right)
     check(drawbridge.slab == .outline, "right goes to the next")
-    key(right)
+    key(right); key(right)
     check(drawbridge.slab == .coffer, "and round the end")
     check(field.window!.performKeyEquivalent(with: number(2, 19)) && drawbridge.slab == .outline, "Command-2")
     drawbridge.type("x")
@@ -98,13 +98,4 @@ func testSlabs() throws {
     drawbridge.show(.coffer)
     drawbridge.close()
     check(main.tabs.saveAll(), "saves")
-}
-
-private func shot(_ panel: NSWindow, _ name: String) {
-    spin(0.1)
-    let content = panel.contentView!
-    content.layoutSubtreeIfNeeded()
-    let rep = content.bitmapImageRepForCachingDisplay(in: content.bounds)!
-    content.cacheDisplay(in: content.bounds, to: rep)
-    try! rep.representation(using: .png, properties: [:])!.write(to: scratch.appendingPathComponent(name + ".png"))
 }

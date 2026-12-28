@@ -6,7 +6,7 @@ private func after(_ old: String, _ new: String, _ files: [String], in note: Str
     let move = Move(old: old, new: new)
     let units = Array(text.utf16)
     let edits = LinkRewriter(move, paths: files.map(move.after)).edits(for: units, note: move.after(note)).edits
-    return String(decoding: LinkRewriter.apply(edits, to: units), as: UTF16.self)
+    return String(decoding: TextEdit.apply(edits, to: units), as: UTF16.self)
 }
 
 func testRewriting() throws {
@@ -19,6 +19,8 @@ func testRewriting() throws {
     check(start("Files/Plan.pdf", "Files/A b.pdf", "![[Plan.pdf#page=2]]\n![[Files/Plan.pdf|l]]\n![](Files/Plan.pdf)\n![x](<Files/Plan.pdf> \"T\")\n[[Plan.pdf]]")
         == "![[A b.pdf#page=2]]\n![[Files/A b.pdf|l]]\n![](Files/A%20b.pdf)\n![x](<Files/A%20b.pdf> \"T\")\n[[A b.pdf]]", "embeds")
     check(start("Files/my clip.mp4", "Files/c.mp4", "![](Files/my%20clip.mp4) ![](https://a.b/my%20clip.mp4)") == "![](Files/c.mp4) ![](https://a.b/my%20clip.mp4)", "encoded names, and never web addresses")
+    check(start("Old.md", "A #1.md", "[x](Old.md) [y](old.md#h \"T\") [z](<Old.md>) [w](Old) [v](https://a.b/Old.md)") == "[x](A%20%231.md) [y](A%20%231.md#h \"T\") [z](<A%20%231.md>) [w](A%20%231) [v](https://a.b/Old.md)", "Markdown links: \(start("Old.md", "A #1.md", "[x](Old.md) [w](Old)"))")
+    check(after("Old.md", "Sub/In/New.md", files, in: "Sub/Deep.md", "[a](../Old.md)") == "[a](In/New.md)" && after("Old.md", "Files/New.md", files, in: "Sub/Deep.md", "[a](../Old.md) [[../Old]]") == "[a](../Files/New.md) [[../Files/New]]", "keeps going up from the note's folder")
     // The note itself moves with its folder.
     check(after("Sub", "Dir", files, in: "Sub/Deep.md", "[[Other]] [[Sub/Other]] [[../Old]]") == "[[Other]] [[Dir/Other]] [[../Old]]", "a note inside the folder")
     // A new name can come between a link and the file it used to find.

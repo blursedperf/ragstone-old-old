@@ -23,7 +23,9 @@ check(kinds("# A\n") == [.heading(1), .blank], "heading")
 check(kinds("#tag") == [.paragraph], "a tag is not a heading")
 check(kinds("####### x") == [.paragraph], "seven hashes")
 check(kinds("- a\n* b\n+ c\n1. d\n12) e") == [.bullet, .bullet, .bullet, .ordered, .ordered], "lists")
-check(kinds("- [ ] a\n- [x] b\n- [y] c") == [.task(done: false), .task(done: true), .bullet], "tasks")
+check(kinds("- [ ] a\n- [x] b\n- [y] c") == [.task(.open), .task(.done), .bullet], "tasks")
+check(kinds("- [/] a\n1. [-] b\n2) [X] c\n1. [ ]\n[ ] d") == [.task(.inProgress), .task(.cancelled), .task(.done), .ordered, .paragraph], "marks and numbered tasks")
+check(shape("  12. [ ] a").bodyStart == 10, "the length of a numbered box")
 check(kinds("a\n---\n* * *") == [.paragraph, .rule, .rule], "rules")
 check(kinds("```swift\n# no\n```\n# yes") == [.fence, .code, .fence, .heading(1)], "fence")
 check(kinds("````\n```\n````") == [.fence, .code, .fence], "longer fence")
@@ -80,7 +82,14 @@ check(LineDiff.index(of: 2, in: a) == 1 && LineDiff.index(of: 5, in: a) == 2, "l
 
 // Links
 check(NoteLink("A/B#C d") == NoteLink(" A/B # C d ") && NoteLink("A").heading == nil && NoteLink("#H").name.isEmpty, "link parts")
-check(InlineParser.parse(Array("a [[N|l]] `[[no]]` ![[e.pdf]] [[M#h]]".utf16)).links.filter { !$0.isEmbed }.map(\.target) == ["N", "M#h"], "links in a line")
+check(InlineParser.parse(Array("a [[N|l]] `[[no]]` ![[e.pdf]] [[M#h]]".utf16)).links.filter { !$0.isEmbed }.map(\.note) == ["N", "M#h"], "links in a line")
+func links(_ s: String) -> [NoteLink] { InlineParser.parse(Array(s.utf16)).links.map(\.note) }
+check(links("[a](My%20Note.md) [b](<../My Note.md> \"T\") [c](x/N.md#The%20end) [d](#Here) [e](Case%20v1.2) [f](N)") == ["My Note", "../My Note", "x/N#The end", "#Here", "Case v1.2", "N"].map { (l: NoteLink) in
+    var l = l; if !l.name.isEmpty, !["Case v1.2", "N"].contains(l.name) { l.name += ".md" }; return l }, "Markdown links to notes: \(links("[a](My%20Note.md) [b](<../My Note.md> \"T\")"))")
+check(links("[a](https://x.y/N.md) [b](mailto:a@b.c) [c](www.x.com) [d](pic.png) [e](x/) [f]() [g][N] [](A.md) [z](N.md#) [h]( )").map(\.name) == ["N.md"], "nothing on the web, and no other files")
+check(links("[a](A%231.md#b%20c)") == [NoteLink(name: "A#1.md", heading: "b c")], "a name with a hash")
+check(links("[see [[Inner]] now](Outer.md)").map(\.name) == ["Inner", "Outer.md"], "links in the order of their names")
+check(NoteLink.matches(heading: "the-end-2", "The End: 2") && NoteLink.matches(heading: "THE END", " The end ") && !NoteLink.matches(heading: "end", "The end"), "headings")
 func openLink(_ s: String) -> Int? { NoteLink.openLink(in: Array(s.utf16)) }
 check(openLink("see [[Gar") == 6 && openLink("[[") == 2, "a link being typed")
 check(openLink("[[a]] b") == nil && openLink("[a") == nil && openLink("[[a|b") == nil && openLink("") == nil, "no link being typed")
@@ -104,6 +113,7 @@ testFacts()
 testSearch()
 testDrawbridgeParts()
 testOutline()
+testTasks()
 try testIndexer()
 testShortcuts()
 

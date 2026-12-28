@@ -10,6 +10,11 @@ struct DrawbridgeResult {
         /// Opens or closes a folder.
         case fold(String)
         case create(String)
+        /// Puts the caret at the end of a task.
+        case openTask(TaskItem)
+        case change(TaskItem, TaskChange)
+        case addTask(String, due: Day?)
+        case useTaskView(TaskView)
         case run(Command)
         case useTheme(String)
         /// Puts this in the search box.
@@ -34,12 +39,15 @@ struct DrawbridgeResult {
     var indent = 0
     /// For a folder.
     var isOpen: Bool?
-    /// The file in the tab that is showing.
-    var isCurrent = false
+    var iconColor = ThemeColor.secondary
+    /// Set if the row is a task, whose icon is its box.
+    var task: TaskItem?
+    /// Drawn with a line through it.
+    var isStruck = false
 }
 
 /// A list opened from a result, in its place. Escape goes back.
-enum DrawbridgeList: Equatable { case tag(String), linksTo(String), linksFrom(String) }
+enum DrawbridgeList: Equatable { case tag(String), linksTo(String), linksFrom(String), task(TaskItem), dueDates(TaskItem), taskView }
 
 struct DrawbridgeGroup {
     /// Empty if the group needs no name.
@@ -47,17 +55,21 @@ struct DrawbridgeGroup {
     var results: [DrawbridgeResult]
     /// How many there are, if not all are shown.
     var total: Int?
+    var showsCount = false
+
+    var heading: String { showsCount ? "\(title)  \(total ?? results.count)" : title }
 }
 
 /// The character that picks what to search.
 enum DrawbridgeMode: String, CaseIterable {
-    case all = "", commands = ">", newNote = "+", tags = "#", headings = "/", shortcuts = "?"
+    case all = "", commands = ">", newNote = "+", newTask = "!", tags = "#", headings = "/", shortcuts = "?"
 
     var title: String {
         switch self {
         case .all: "All"
         case .commands: "Commands"
         case .newNote: "New note"
+        case .newTask: "New task"
         case .tags: "Tags and folders"
         case .headings: "Headings here"
         case .shortcuts: "Shortcuts"

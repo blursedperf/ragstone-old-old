@@ -46,6 +46,7 @@ enum CommandList {
         Menu(title: "File", groups: [
             [Command("app:new-note", "New Note", #selector(MainWindowController.newNote(_:)), Shortcut("n"), aliases: ["New file"]),
              Command("app:new-folder", "New Folder", #selector(MainWindowController.newFolder(_:)), Shortcut("n", [.command, .shift])),
+             Command("tasks:add-task", "New Task", #selector(MainWindowController.addTask(_:)), aliases: ["Add task", "To do"]),
              Command("app:new-tab", "New Tab", #selector(MainWindowController.newTab(_:)), Shortcut("t"))],
             [Command("app:choose-folder", "Choose Folder…", #selector(MainWindowController.chooseFolder(_:)), Shortcut("o"), aliases: ["Open folder", "Switch folder"])],
             [Command("app:save", "Save", #selector(MainWindowController.saveNote(_:)), Shortcut("s")),
@@ -73,7 +74,8 @@ enum CommandList {
              Command("editor:toggle-italic", "Italic", #selector(EditorTextView.toggleItalic(_:)), Shortcut("i"))],
         ]),
         Menu(title: "View", groups: [
-            [Command("app:drawbridge", "Open or Close the Drawbridge", #selector(MainWindowController.toggleDrawbridge(_:)), Shortcut("j"), aliases: ["Search"])],
+            [Command("app:drawbridge", "Open or Close the Drawbridge", #selector(MainWindowController.toggleDrawbridge(_:)), Shortcut("j"), aliases: ["Search"]),
+             Command("tasks:open", "Show Tasks", #selector(MainWindowController.showTasks(_:)), aliases: ["To do"])],
             [Command("app:toggle-sidebar", "Toggle Sidebar", #selector(MainWindowController.toggleSidebar(_:)), Shortcut("s", [.command, .control])),
              Command("app:full-screen", "Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), Shortcut("f", [.command, .control]))],
         ]),

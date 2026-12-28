@@ -2,12 +2,13 @@ import AppKit
 
 /// What the Drawbridge shows when nothing is typed. Each has a tab.
 enum Slab: String, CaseIterable {
-    case coffer, outline
+    case coffer, outline, tasks
 
     var title: String {
         switch self {
         case .coffer: "Coffer"
         case .outline: "Outline"
+        case .tasks: "Tasks"
         }
     }
 
@@ -15,6 +16,7 @@ enum Slab: String, CaseIterable {
         switch self {
         case .coffer: "house"
         case .outline: "list.bullet.indent"
+        case .tasks: "checklist"
         }
     }
 
@@ -23,6 +25,7 @@ enum Slab: String, CaseIterable {
         switch self {
         case .coffer: "← → other slabs    ↓ into the list, where ← → close and open folders"
         case .outline: "↩ go to a heading    ⌥↑ ⌥↓ move its section    ⌥← ⌥→ change its level"
+        case .tasks: "Space checks a task off    ↩ goes to it in its note    → more to do with it"
         }
     }
 }
@@ -32,11 +35,12 @@ extension DrawbridgeSearch {
     /// Stands for the list of recent notes among the folders that are open. No path has a colon.
     static let recentFold = ":recent"
 
-    /// `open` holds the paths of the folders that are open.
+    /// `open` holds the paths of the folders that are open, or the task groups shown whole.
     func groups(on slab: Slab, open: Set<String>) -> [DrawbridgeGroup] {
         switch slab {
         case .coffer: coffer(open)
         case .outline: outline()
+        case .tasks: tasks(whole: open)
         }
     }
 
@@ -70,7 +74,7 @@ extension DrawbridgeSearch {
             guard node.isFolder else {
                 var row = note(path)
                 row.title = node.title
-                (row.detail, row.indent, row.isCurrent) = ("", level, path == current)
+                (row.detail, row.indent, row.iconColor) = ("", level, path == current ? .accent : .secondary)
                 rows.append(row)
                 continue
             }
@@ -98,29 +102,41 @@ extension DrawbridgeSearch {
 
     // MARK: Lists opened from a row
 
-    func group(_ list: DrawbridgeList) -> DrawbridgeGroup {
+    func groups(_ list: DrawbridgeList) -> [DrawbridgeGroup] {
         switch list {
-        case .tag(let tag):
-            let results = index.notes(tagged: tag).map { note($0) }.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
-            return DrawbridgeGroup(title: "Notes tagged #\(tag)", results: results)
-        case .linksTo(let path):
-            return DrawbridgeGroup(title: "Links to \(title(path))", results: index.backlinks(to: path).prefix(Self.mostInGroup).map { link in
-                var row = note(link.note, line: link.line)
-                row.excerpt = excerpts.excerpt(link.note, link.line, "")
-                return row
-            })
-        case .linksFrom(let path):
-            return DrawbridgeGroup(title: "Links from \(title(path))", results: index.links(from: path).prefix(Self.mostInGroup).map { link, target in
-                if let target {
-                    var row = note(target)
-                    if let heading = link.heading { row.detail = "# " + heading }
-                    return row
-                }
-                // Embedded files that are missing can't be made.
-                let isNote = !link.isEmbed && FileKind(ext: (link.name as NSString).pathExtension) == nil && !link.name.contains("/")
-                return DrawbridgeResult(title: link.name, detail: isNote ? "not made yet · ↩ makes it" : "missing", icon: "questionmark.circle", action: isNote ? .create(link.name) : .none)
-            })
+        case .tag(let tag): [notes(tagged: tag)]
+        case .linksTo(let path): [links(to: path)]
+        case .linksFrom(let path): [links(from: path)]
+        case .task(let item): [actions(for: item)]
+        case .dueDates(let item): [dueDates(for: item)]
+        case .taskView: taskOptions()
         }
+    }
+
+    private func notes(tagged tag: String) -> DrawbridgeGroup {
+        let results = index.notes(tagged: tag).map { note($0) }.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+        return DrawbridgeGroup(title: "Notes tagged #\(tag)", results: results)
+    }
+
+    private func links(to path: String) -> DrawbridgeGroup {
+        DrawbridgeGroup(title: "Links to \(title(path))", results: index.backlinks(to: path).prefix(Self.mostInGroup).map { link in
+            var row = note(link.note, line: link.line)
+            row.excerpt = excerpts.excerpt(link.note, link.line, "")
+            return row
+        })
+    }
+
+    private func links(from path: String) -> DrawbridgeGroup {
+        DrawbridgeGroup(title: "Links from \(title(path))", results: index.links(from: path).prefix(Self.mostInGroup).map { link, target in
+            if let target {
+                var row = note(target)
+                if let heading = link.heading { row.detail = "# " + heading }
+                return row
+            }
+            // Embedded files that are missing can't be made.
+            let isNote = !link.isEmbed && FileKind(ext: (link.name as NSString).pathExtension) == nil && !link.name.contains("/")
+            return DrawbridgeResult(title: link.name, detail: isNote ? "not made yet · ↩ makes it" : "missing", icon: "questionmark.circle", action: isNote ? .create(link.name) : .none)
+        })
     }
 
     private func title(_ path: String) -> String { index.notes[path]?.title ?? FolderMap.name(path) }

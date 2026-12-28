@@ -3,12 +3,6 @@ import Foundation
 /// Works out how the links in a note must change after a file or folder moves, so that each
 /// still leads to the same file. Links that still do, or never led anywhere, are left alone.
 struct LinkRewriter {
-    struct Edit: Equatable {
-        /// In UTF-16 units of the note's text.
-        var range: NSRange
-        var text: String
-    }
-
     private let move: Move
     private let now: FolderMap
     private let before: FolderMap
@@ -22,8 +16,8 @@ struct LinkRewriter {
 
     /// `note` is the note's path after the move. Edits are in order. `failed` counts links that
     /// cannot be written, because the new name has a character that links use themselves.
-    func edits(for units: [UInt16], note: String) -> (edits: [Edit], failed: Int) {
-        var edits: [Edit] = []
+    func edits(for units: [UInt16], note: String) -> (edits: [TextEdit], failed: Int) {
+        var edits: [TextEdit] = []
         var failed = 0
         for line in BlockParser.parse(units) {
             switch line.shape.kind {
@@ -36,16 +30,10 @@ struct LinkRewriter {
             for link in InlineParser.parse(Array(body)).links {
                 guard let name = newName(for: link, in: note) else { continue }
                 guard let text = Self.write(name, for: link) else { failed += 1; continue }
-                edits.append(Edit(range: NSRange(location: start + link.nameRange.lowerBound, length: link.nameRange.count), text: text))
+                edits.append(TextEdit(range: NSRange(location: start + link.nameRange.lowerBound, length: link.nameRange.count), text: text))
             }
         }
         return (edits, failed)
-    }
-
-    static func apply(_ edits: [Edit], to units: [UInt16]) -> [UInt16] {
-        var units = units
-        for e in edits.reversed() { units.replaceSubrange(e.range.lowerBound..<e.range.upperBound, with: Array(e.text.utf16)) }
-        return units
     }
 
     // MARK: Choosing a name
@@ -75,6 +63,7 @@ struct LinkRewriter {
             let wasFromTop = was.lowercased().hasPrefix(old.lowercased())
             choices.insert(String(path.dropFirst(folder.count + 1)), at: wasFromTop ? 1 : 0)
         }
+        if old.hasPrefix("../") { choices.insert(FolderMap.relative(path, from: folder), at: 0) }
         if !old.contains("/") { choices.insert(FolderMap.name(path), at: 0) }
         // With the extension too, in case notes of two kinds share a name.
         return (choices + [wanted]).first { find(now, $0, link, note) == wanted }

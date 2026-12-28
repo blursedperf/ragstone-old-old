@@ -67,12 +67,11 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
         }
     }
 
-    private func exists(_ target: String) -> Bool {
-        if let known = linkExists[target] { return known }
+    private func exists(_ name: String) -> Bool {
+        if let known = linkExists[name] { return known }
         guard linkExists.count < Self.linkLimit, let note, let finder else { return true }
-        let name = NoteLink(target).name
         let found = name.isEmpty || finder.resolveLink(name, from: note) != nil
-        linkExists[target] = found
+        linkExists[name] = found
         return found
     }
 
@@ -97,7 +96,7 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
             let body = Array(units[(line.start + line.shape.bodyStart)..<(line.start + line.shape.contentLength)])
             let styles = InlineParser.styles(for: body)
             let shown = String(decoding: body.indices.filter { !styles[$0].contains(.syntax) }.map { body[$0] }, as: UTF16.self)
-            return shown.trimmingCharacters(in: .whitespaces).caseInsensitiveCompare(heading) == .orderedSame
+            return NoteLink.matches(heading: heading, shown)
         }?.start
     }
 

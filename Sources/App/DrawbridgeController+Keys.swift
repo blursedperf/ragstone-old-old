@@ -1,0 +1,140 @@
+import AppKit
+
+/// Keys and clicks in the Drawbridge.
+extension DrawbridgeController {
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy command: Selector) -> Bool {
+        if isOnSlab, slabKey(command) { return true }
+        if !trail.isEmpty, view.field.stringValue.isEmpty, command == #selector(NSResponder.moveLeft(_:)) { back(); return true }
+        switch command {
+        case #selector(NSResponder.moveDown(_:)): select(view.table.selectedRow + 1, step: 1)
+        case #selector(NSResponder.moveUp(_:)): select(view.table.selectedRow - 1, step: -1)
+        case #selector(NSResponder.moveToEndOfDocument(_:)), #selector(NSResponder.scrollToEndOfDocument(_:)): select(rows.count - 1, step: -1)
+        case #selector(NSResponder.moveToBeginningOfDocument(_:)), #selector(NSResponder.scrollToBeginningOfDocument(_:)): select(0, step: 1)
+        case #selector(NSResponder.pageDown(_:)), #selector(NSResponder.scrollPageDown(_:)): select(min(view.table.selectedRow + 10, rows.count - 1), step: -1)
+        case #selector(NSResponder.pageUp(_:)), #selector(NSResponder.scrollPageUp(_:)): select(max(view.table.selectedRow - 10, 0), step: 1)
+        case #selector(NSResponder.insertNewline(_:)): accept(inserting: NSApp.currentEvent?.modifierFlags.contains(.shift) == true)
+        case #selector(NSResponder.cancelOperation(_:)): back()
+        case #selector(NSResponder.insertTab(_:)), #selector(NSResponder.insertBacktab(_:)): break
+        default: return false
+        }
+        return true
+    }
+
+    /// Left and right, which are free because nothing is typed, and Option with the arrows.
+    private func slabKey(_ command: Selector) -> Bool {
+        switch command {
+        case #selector(NSResponder.moveLeft(_:)): if selected == nil { step(-1) } else { closeFolder() }
+        case #selector(NSResponder.moveRight(_:)): if selected == nil { step(1) } else { goIn() }
+        case #selector(NSResponder.moveWordLeft(_:)): change(.promote)
+        case #selector(NSResponder.moveWordRight(_:)): change(.demote)
+        case #selector(NSResponder.moveToBeginningOfParagraph(_:)): change(.moveUp)
+        case #selector(NSResponder.moveToEndOfParagraph(_:)): change(.moveDown)
+        // Option-Up and Option-Down send these first.
+        case #selector(NSResponder.moveBackward(_:)), #selector(NSResponder.moveForward(_:)): break
+        default: return false
+        }
+        return true
+    }
+
+    private func step(_ offset: Int) {
+        let all = Slab.allCases
+        show(all[(all.firstIndex(of: slab)! + offset + all.count) % all.count])
+    }
+
+    /// Opens a folder, a list, or what can be done with a task.
+    private func goIn() {
+        if let task = selected?.task { return open(.task(task)) }
+        if case .show(let list) = selected?.action { return open(list) }
+        guard let result = selected, let isOpen = result.isOpen, case .fold(let path) = result.action else { return }
+        if isOpen { select(view.table.selectedRow + 1, step: 1) } else { fold(path) }
+    }
+
+    /// Closes a folder, or goes from something in a folder to the folder.
+    private func closeFolder() {
+        guard let result = selected else { return }
+        if result.isOpen == true, case .fold(let path) = result.action { return fold(path) }
+        let above = (0..<view.table.selectedRow).last { self.result(at: $0).map { $0.isOpen != nil && $0.indent < result.indent } == true }
+        if let above, slab == .coffer { select(above, step: 1) }
+    }
+
+    private func open(_ list: DrawbridgeList) {
+        trail.append((list, view.table.selectedRow))
+        show(keeping: 0)
+    }
+
+    private func fold(_ path: String) {
+        openFolders.formSymmetricDifference([path])
+        show(keeping: view.table.selectedRow)
+    }
+
+    /// Moves a section or changes its level, and stays on its heading.
+    private func change(_ change: Outline.Change) {
+        guard slab == .outline, case .open(_, let line?) = selected?.action else { return }
+        guard let now = onOutline(change, line) else { return NSSound.beep() }
+        show(keeping: view.table.selectedRow)
+        let row = rows.firstIndex { if case .result(let r) = $0, case .open(_, now) = r.action { true } else { false } }
+        if let row { select(row, step: 1) }
+    }
+
+    /// One step back: out of a list, then an empty search box, then the note.
+    func back() {
+        if let last = trail.popLast() { show(keeping: last.row) } else if only != nil { typed() } else if isOnSlab, selected != nil { leaveList() } else if isOnSlab { close() } else { type("") }
+    }
+
+    /// Checks off the chosen task, or opens it again. Returns false if there is none.
+    func space() -> Bool {
+        guard isOnSlab, let task = selected?.task else { return false }
+        if NSApp.currentEvent?.type != .keyDown || NSApp.currentEvent?.isARepeat != true { onChangeTask(task, .toggle(stamp: .today())) }
+        return true
+    }
+
+    @objc func clicked() {
+        guard view.table.clickedRow >= 0 else { return }
+        // A click on a task's box is not a click on the task.
+        if let event = NSApp.currentEvent, view.table.convert(event.locationInWindow, from: nil).x < DrawbridgeRowView.textEdge, space() { return }
+        accept(inserting: NSApp.currentEvent?.modifierFlags.contains(.shift) == true)
+    }
+
+    func accept(inserting: Bool = false) {
+        guard let result = selected else { return }
+        if inserting {
+            guard let text = result.insert else { return NSSound.beep() }
+            close()
+            if !onInsert(text) { NSSound.beep() }
+            return
+        }
+        switch result.action {
+        case .none: break
+        case .type(let text):
+            type(text)
+            view.field.currentEditor()?.selectedRange = NSRange(location: text.utf16.count, length: 0)
+        case .show(let list): open(list)
+        case .showAll(let group):
+            if isOnSlab {
+                wholeGroups.insert(group)
+                show(keeping: view.table.selectedRow)
+            } else {
+                only = group
+                show()
+            }
+        case .change(let task, let change):
+            // Back to where the task was in the list.
+            let row = trail.first?.row ?? view.table.selectedRow
+            trail = []
+            onChangeTask(task, change)
+            show(keeping: row)
+        case .useTaskView(let new):
+            taskView = new
+            wholeGroups = []
+            trail = []
+            show(keeping: 0)
+        case .addTask(let text, let due):
+            onAddTask(text, due)
+            show(.tasks)
+        case .fold(let path): fold(path)
+        default:
+            close()
+            onPerform(result.action)
+        }
+    }
+}

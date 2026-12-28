@@ -10,10 +10,29 @@ enum LineKind: Equatable {
     case blank, paragraph, rule
     case heading(Int)
     case bullet, ordered
-    case task(done: Bool)
+    case task(TaskState)
     case fence, code
     case tableRow, tableDelimiter
     case frontMatter
+}
+
+/// What the mark in a task's box means.
+enum TaskState: Equatable {
+    case open, inProgress, done, cancelled
+
+    /// Nil for a mark with no agreed meaning.
+    init?(_ mark: UInt16) {
+        switch mark {
+        case U.space: self = .open
+        case 47: self = .inProgress // "/"
+        case 120, 88: self = .done // "x" and "X"
+        case U.dash: self = .cancelled
+        default: return nil
+        }
+    }
+
+    /// Whether there is nothing left to do.
+    var isClosed: Bool { self == .done || self == .cancelled }
 }
 
 /// Everything about a line except its position, so that lines can be compared
@@ -25,7 +44,7 @@ struct LineShape: Equatable {
     var quoteLength = 0     // units taken by the leading "> > "
     var indentLength = 0    // units of white space after the quote prefix
     var indentColumns = 0
-    var markerLength = 0    // "## ", "- ", "12. ", "- [ ] "
+    var markerLength = 0    // "## ", "- ", "12. ", "- [ ] ", "1. [ ] "
     var kind = LineKind.blank
 
     var markerStart: Int { quoteLength + indentLength }

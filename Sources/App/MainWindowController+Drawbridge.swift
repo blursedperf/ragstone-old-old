@@ -25,6 +25,8 @@ extension MainWindowController {
             guard let self, self.editor.note != nil else { return nil }
             return self.editor.changeOutline(change, line: line)
         }
+        drawbridge.onChangeTask = { [weak self] in self?.change($0, $1) }
+        drawbridge.onAddTask = { [weak self] in self?.addTask($0, due: $1) }
         drawbridge.onInsert = { [weak self] text in
             guard let self, self.editor.note != nil else { return false }
             let view = self.editor.textView
@@ -47,6 +49,11 @@ extension MainWindowController {
             guard let file = finder.file(at: path) else { return NSSound.beep() }
             show(file)
             if let line { editor.show(line: line) }
+        case .openTask(let item):
+            guard let file = finder.file(at: item.note) else { return NSSound.beep() }
+            show(file)
+            editor.show(line: item.task.line)
+            editor.textView.moveToEndOfParagraph(nil)
         case .showFolder(let path):
             showSidebar()
             sidebar.reveal(finder.root.appendingPathComponent(path, isDirectory: true))
@@ -64,7 +71,7 @@ extension MainWindowController {
             usage.record(.command, command.id)
             run(command)
         case .useTheme(let name): ThemeStore.shared.choose(name)
-        case .show, .showAll, .fold, .type, .none: break // The Drawbridge does these itself.
+        case .show, .showAll, .fold, .type, .change, .addTask, .useTaskView, .none: break // The Drawbridge does these itself.
         }
     }
 

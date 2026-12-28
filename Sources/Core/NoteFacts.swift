@@ -12,6 +12,8 @@ struct NoteFacts: Equatable {
         var text: String
         var line: Int
         var indent: Int
+
+        var state: TaskState { mark.utf16.first.flatMap(TaskState.init) ?? .open }
     }
 
     private(set) var properties: [Property] = []
@@ -39,14 +41,14 @@ struct NoteFacts: Equatable {
             default: break
             }
             let body = Array(units[(line.start + s.bodyStart)..<(line.start + s.contentLength)])
-            if let task = Self.task(units, line, body, n) { tasks.append(task) }
+            if let task = Self.task(units, line, n) { tasks.append(task) }
             if case .heading(let level) = s.kind {
                 headings.append(Heading(level: level, text: Self.headingText(body), line: n))
             }
             guard body.contains(U.lbracket) || body.contains(U.hash) else { continue }
             let (styles, found) = InlineParser.parse(body)
             for link in found {
-                links.append(Link(name: link.name, heading: NoteLink(link.target).heading, line: n, isEmbed: link.isEmbed))
+                links.append(Link(name: link.name, heading: link.heading, line: n, isEmbed: link.isEmbed))
             }
             Self.tags(in: body, styles).forEach(add)
         }
@@ -61,16 +63,10 @@ struct NoteFacts: Equatable {
         return plain.replacing(#/(^|[ \t]+)\#+[ \t]*$/#, with: "").trimmingCharacters(in: .whitespaces)
     }
 
-    private static func task(_ u: [UInt16], _ line: Line, _ body: [UInt16], _ n: Int) -> Task? {
-        let s = line.shape
-        if case .task = s.kind {
-            let mark = Character(Unicode.Scalar(u[line.start + s.markerStart + 3]) ?? " ")
-            return Task(mark: mark, text: String(decoding: body, as: UTF16.self), line: n, indent: s.indentColumns)
-        }
-        // Marks the editor does not draw as a box yet, such as [/] and [-], and numbered tasks.
-        guard s.kind == .bullet || s.kind == .ordered, body.count >= 3, body[0] == U.lbracket, body[2] == U.rbracket,
-              body.count == 3 || U.isBlank(body[3]), let mark = Unicode.Scalar(body[1]) else { return nil }
-        return Task(mark: Character(mark), text: String(decoding: body.dropFirst(4), as: UTF16.self), line: n, indent: s.indentColumns)
+    private static func task(_ u: [UInt16], _ line: Line, _ n: Int) -> Task? {
+        guard let at = TaskLine.markOffset(u, line), let mark = Unicode.Scalar(u[line.start + at]) else { return nil }
+        let end = line.shape.contentLength
+        return Task(mark: Character(mark), text: text(u, line.start + min(at + 3, end), line.start + end), line: n, indent: line.shape.indentColumns)
     }
 
     // MARK: Tags

@@ -15,7 +15,7 @@ final class TabsController: NSViewController {
     /// The button on an embedded PDF was clicked.
     var onOpenEmbed: (URL) -> Void = { _ in }
     /// A [[link]] was clicked.
-    var onFollow: (String) -> Void = { _ in }
+    var onFollow: (NoteLink) -> Void = { _ in }
 
     var current: ContentController { tabs[selected] }
 

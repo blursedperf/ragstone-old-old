@@ -1,0 +1,65 @@
+import Foundation
+
+/// A day of the calendar, with no time or time zone.
+struct Day: Hashable, Comparable {
+    private static let calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        return calendar
+    }()
+
+    /// Days since 1 January 2001.
+    private let number: Int
+    private init(number: Int) { self.number = number }
+
+    private init?(_ parts: DateComponents) {
+        guard let date = Self.calendar.date(from: DateComponents(year: parts.year, month: parts.month, day: parts.day)) else { return nil }
+        number = Int((date.timeIntervalSinceReferenceDate / 86_400).rounded(.down))
+    }
+
+    /// Reads 2026-12-28. Nil if there is no such day.
+    init?(_ text: String) {
+        let parts = text.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        self.init(DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+        guard self.text == text else { return nil }
+    }
+
+    /// Today where the user is.
+    static func today(_ now: Date = Date()) -> Day {
+        Day(Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: now)) ?? Day(number: 0)
+    }
+
+    static func < (a: Day, b: Day) -> Bool { a.number < b.number }
+    static func + (day: Day, days: Int) -> Day { Day(number: day.number + days) }
+    static func - (a: Day, b: Day) -> Int { a.number - b.number }
+
+    /// As it is written in notes.
+    var text: String {
+        let parts = Self.calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
+    }
+
+    private var date: Date { Date(timeIntervalSinceReferenceDate: Double(number) * 86_400) }
+    private func shown(_ style: Date.FormatStyle) -> String {
+        var style = style
+        style.timeZone = .gmt
+        return date.formatted(style)
+    }
+
+    var weekday: String { shown(.dateTime.weekday(.wide)) }
+    /// "28 Dec 2026", in the order used where the user is.
+    var name: String { shown(.dateTime.day().month(.abbreviated).year()) }
+
+    /// How a due date reads next to today.
+    func name(from today: Day) -> String {
+        switch self - today {
+        case 0: "Today"
+        case 1: "Tomorrow"
+        case -1: "Yesterday"
+        case ..<0: "\(today - self) days overdue"
+        case ..<7: weekday
+        default: name
+        }
+    }
+}

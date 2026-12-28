@@ -35,6 +35,13 @@ struct FolderMap {
         return parts.joined(separator: "/")
     }
 
+    /// The way from a folder to a file, going up with ".." where it must.
+    static func relative(_ path: String, from folder: String) -> String {
+        let from = folder.split(separator: "/"), to = path.split(separator: "/")
+        let shared = zip(from, to).prefix { $0 == $1 }.count
+        return (Array(repeating: "..", count: from.count - shared) + to.dropFirst(shared)).joined(separator: "/")
+    }
+
     /// The file an embed names. `byPath` leaves out searching other folders for the name.
     func resolve(_ target: String, from note: String, byPath: Bool = false) -> String? {
         for folder in [Self.folder(note), ""] {
