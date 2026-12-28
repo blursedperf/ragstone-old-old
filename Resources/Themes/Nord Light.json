@@ -1,0 +1,13 @@
+{
+  "name": "Nord Light",
+  "light": {
+    "background": "#E5E9F0", "text": "#2E3440", "secondary": "#3D4556", "faint": "#525E72", "heading": "#355D8C",
+    "heading2": "#97365B", "heading3": "#842879", "heading4": "#A14328", "heading5": "#426947", "heading6": "#2B6873",
+    "strong": "#A14328", "emphasis": "#426947", "link": "#355D8C", "missingLink": "#3D4556", "accent": "#355D8C",
+    "fill": "#3B6EA8", "onFill": "#FFFFFF", "marks": "#525E72", "codeText": "#2B6873", "codeBackground": "#E3EAF5",
+    "highlight": "#D2CBB2", "line": "#80858F", "hairline": "#A5AAB2", "selection": "#B2C4DA", "chrome": "#D3D7DE",
+    "sidebar": "#D8DEE9", "topBar": "#D3D7DE", "button": "#E5E9F0", "buttonText": "#3D4556", "buttonLine": "#80858F",
+    "buttonKey": "#3D4556"
+  },
+  "tabs": { "style": "joined", "corner": 6, "width": 200, "height": 34 }
+}

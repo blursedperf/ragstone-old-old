@@ -21,7 +21,7 @@ func testTasks() throws {
     wait(4) { main.indexer!.index.tasks().count == 12 }
 
     // Boxes in a note
-    _ = main.sidebar(open: file("Marks.md"))
+    _ = main.open(file("Marks.md"))
     let view = main.editor.textView
     view.setSelectedRange(NSRange(location: marks.utf16.count, length: 0))
     spin()

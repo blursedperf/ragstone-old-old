@@ -16,7 +16,7 @@ func testSlabs() throws {
     main.usage.use(folder: "none")
     main.usage.use(folder: notes.path)
     wait(4) { main.indexer!.index.notes.count == 4 }
-    for path in ["Projects/Garden/Beds.md", "Projects/Tools.md", "Projects/Plan.md"] { _ = main.sidebar(open: file(path)) }
+    for path in ["Projects/Garden/Beds.md", "Projects/Tools.md", "Projects/Plan.md"] { _ = main.open(file(path)) }
 
     // Coffer
     main.toggleDrawbridge(nil)
@@ -86,7 +86,7 @@ func testSlabs() throws {
     key(escape)
     check(drawbridge.titles.first == "[Headings in Plan]", "back to the slab")
     drawbridge.close()
-    _ = main.sidebar(open: file("Projects/Tools.md"))
+    _ = main.open(file("Projects/Tools.md"))
     drawbridge.open(over: window)
     for _ in 0..<2 { key(down) }
     drawbridge.accept()

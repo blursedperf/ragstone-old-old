@@ -1,0 +1,13 @@
+{
+  "name": "Gruvbox Light",
+  "light": {
+    "background": "#FBF1C7", "text": "#3C3836", "secondary": "#48423E", "faint": "#695F56", "heading": "#0B5B6A",
+    "heading2": "#8F3F71", "heading3": "#864F69", "heading4": "#9B4914", "heading5": "#676312", "heading6": "#3B6B4E",
+    "strong": "#9B4914", "emphasis": "#676312", "link": "#0B5B6A", "missingLink": "#48423E", "accent": "#0B5B6A",
+    "fill": "#076678", "onFill": "#FFFFFF", "marks": "#695F56", "codeText": "#3B6B4E", "codeBackground": "#EBDBB2",
+    "highlight": "#E9D198", "line": "#908976", "hairline": "#B8B094", "selection": "#B2C7AF", "chrome": "#E8DFB9",
+    "sidebar": "#EBDBB2", "topBar": "#E8DFB9", "button": "#FBF1C7", "buttonText": "#48423E", "buttonLine": "#908976",
+    "buttonKey": "#48423E"
+  },
+  "tabs": { "style": "joined", "corner": 6, "width": 200, "height": 34 }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "Reedlight Night",
+  "dark": {
+    "background": "#0B1622", "text": "#EEF4FB", "secondary": "#C9D8E8", "faint": "#8EA5BD", "heading": "#8CC4F7",
+    "heading2": "#9CC3E6", "heading3": "#C4A0F5", "heading4": "#E2B659", "heading5": "#6EE7A0", "heading6": "#94A3B8",
+    "strong": "#FB923C", "emphasis": "#4ADE80", "link": "#8CC4F7", "missingLink": "#C9D8E8", "accent": "#8CC4F7",
+    "fill": "#7AB8F5", "onFill": "#07121D", "marks": "#8EA5BD", "codeText": "#2DD4BF", "codeBackground": "#13212F",
+    "highlight": "#3D3518", "line": "#5A646E", "hairline": "#3D4752", "selection": "#2C4761", "chrome": "#16273A",
+    "sidebar": "#0E1A28", "topBar": "#16273A", "button": "#3B2A1D", "buttonText": "#F7EFE4", "buttonLine": "#87705D",
+    "buttonKey": "#E2B659"
+  },
+  "drawbridge": {
+    "dark": {
+      "background": "#2C1F15", "text": "#F7EFE4", "secondary": "#E2D2BF", "faint": "#C4AB8F", "accent": "#E2B659",
+      "fill": "#E2B659", "line": "#87705D", "hairline": "#56402F", "chrome": "#3B2A1D", "sidebar": "#302218",
+      "selection": "#544025"
+    }
+  },
+  "tabs": { "style": "joined", "corner": 6, "width": 200, "height": 34 }
+}

@@ -26,7 +26,6 @@ extension MainWindowController {
         do {
             if finder.file(at: DrawbridgeSearch.inbox) == nil {
                 try Data().write(to: finder.root.appendingPathComponent(DrawbridgeSearch.inbox), options: .withoutOverwriting)
-                sidebar.refresh()
             }
             _ = try edit(DrawbridgeSearch.inbox) { TaskEditor.add(text, due: due, to: $0) }
         } catch { report(error, DrawbridgeSearch.inbox) }

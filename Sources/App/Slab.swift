@@ -25,7 +25,7 @@ enum Slab: String, CaseIterable {
     /// The keys that do something here.
     var hints: String {
         switch self {
-        case .coffer: "← → other slabs    ↓ into the list, where ← → close and open folders"
+        case .coffer: "← → other slabs    ↓ into the list    ← → close and open folders    ⇥ rename, move and more"
         case .outline: "↩ go to a heading    ⌥↑ ⌥↓ move its section    ⌥← ⌥→ change its level"
         case .tasks: "Space checks a task off    ↩ goes to it in its note    → more to do with it"
         case .daily: "↓ then ← → choose a day    ⌥← ⌥→ other weeks    Space checks off    ! adds"
@@ -54,10 +54,11 @@ extension DrawbridgeSearch {
         let known = Set(index.paths), counts = folderCounts()
         var head = DrawbridgeResult(title: root.lastPathComponent, icon: "house", action: .run(CommandList.all.first { $0.id == "app:choose-folder" }!))
         head.detail = [Self.count(index.notes.count), Self.count(counts.count, "folder"), "↩ chooses another"].joined(separator: " · ")
+        head.path = ""
         var groups = [DrawbridgeGroup(title: "", results: [head])]
 
         let pinned = pins.paths.filter(known.contains)
-        if !pinned.isEmpty { groups.append(DrawbridgeGroup(title: "Pinned", results: pinned.map { note($0) })) }
+        if !pinned.isEmpty { groups.append(DrawbridgeGroup(title: "Pinned", results: pinned.map { path in var row = note(path); row.path = path; return row })) }
 
         let recent = recent().filter { if case .open(let path, _) = $0.action { !pinned.contains(path) } else { true } }.prefix(5)
         if !recent.isEmpty {
@@ -65,7 +66,7 @@ extension DrawbridgeSearch {
             let fold = DrawbridgeResult(title: "Recent", detail: "\(recent.count)", icon: isOpen ? "chevron.down" : "chevron.right", action: .fold(Self.recentFold), isOpen: isOpen)
             groups.append(DrawbridgeGroup(title: "", results: [fold] + (isOpen ? recent.map { var r = $0; r.indent = 1; return r } : [])))
         }
-        // Read from disk as the sidebar is, so that empty folders show too.
+        // Read from disk, so that empty folders show too.
         var files: [DrawbridgeResult] = []
         add(FileNode(url: root, isFolder: true), 0, open, counts, to: &files)
         groups.append(DrawbridgeGroup(title: "Files", results: files))
@@ -79,12 +80,13 @@ extension DrawbridgeSearch {
                 var row = note(path)
                 row.title = node.title
                 (row.detail, row.indent, row.iconColor) = ("", level, path == current ? .accent : .secondary)
+                row.path = path
                 rows.append(row)
                 continue
             }
             let isOpen = open.contains(path)
             rows.append(DrawbridgeResult(title: node.name, detail: "\(counts[path] ?? 0)", icon: isOpen ? "chevron.down" : "chevron.right",
-                                         action: .fold(path), indent: level, isOpen: isOpen))
+                                         action: .fold(path), indent: level, isOpen: isOpen, path: path))
             if isOpen { add(node, level + 1, open, counts, to: &rows) }
         }
     }
@@ -114,6 +116,8 @@ extension DrawbridgeSearch {
         case .task(let item): [actions(for: item)]
         case .dueDates(let item): [dueDates(for: item)]
         case .taskView: taskOptions()
+        case .file(let path): [actions(forFile: path)]
+        case .moveFile(let path): [destinations(for: path)]
         }
     }
 

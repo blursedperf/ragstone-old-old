@@ -1,0 +1,13 @@
+{
+  "name": "Doom One Light",
+  "light": {
+    "background": "#FAFAFA", "text": "#383A42", "secondary": "#4A4D54", "faint": "#646870", "heading": "#355FB8",
+    "heading2": "#A626A4", "heading3": "#99489B", "heading4": "#8C5C3B", "heading5": "#3D7341", "heading6": "#367077",
+    "strong": "#8C5C3B", "emphasis": "#3D7341", "link": "#355FB8", "missingLink": "#4A4D54", "accent": "#355FB8",
+    "fill": "#3C71E3", "onFill": "#FFFFFF", "marks": "#646870", "codeText": "#367077", "codeBackground": "#E7E7E7",
+    "highlight": "#E1D4B9", "line": "#8F9095", "hairline": "#B6B7BA", "selection": "#C1D1F3", "chrome": "#E7E7E8",
+    "sidebar": "#F0F0F0", "topBar": "#E7E7E8", "button": "#FAFAFA", "buttonText": "#4A4D54", "buttonLine": "#8F9095",
+    "buttonKey": "#4A4D54"
+  },
+  "tabs": { "style": "joined", "corner": 6, "width": 200, "height": 34 }
+}

@@ -12,7 +12,7 @@ func testLinks() throws {
     try Data("b".utf8).write(to: file("Sub/Twin.md"))
     main.use(folder)
     let tabs = main.tabs
-    check(main.sidebar(open: file("Start.md")), "opens")
+    check(main.open(file("Start.md")), "opens")
     let start = main.editor
     func view() -> EditorTextView { main.editor.textView }
     func at(_ needle: String) -> Int { (start.textView.string as NSString).range(of: needle).location }

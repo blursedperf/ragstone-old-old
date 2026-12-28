@@ -31,7 +31,7 @@ final class PlaceholderView: NSStackView {
     func show(hasFolder: Bool) {
         title.stringValue = hasFolder ? "Nothing open" : "Choose a folder to work on"
         detail.stringValue = hasFolder
-            ? "Select a file in the sidebar, press ⌘J to find one, or ⌘N to make a note."
+            ? "Press ⌘J for the Drawbridge, to find a file or anything else, or ⌘N to make a note."
             : "Ragstone can read and change only the folder you choose. It has no network access."
         choose.isHidden = hasFolder
     }

@@ -72,8 +72,7 @@ enum NoteIO {
     }
 }
 
-/// One row of the sidebar. Folders list their contents only when first opened,
-/// so choosing a very large folder is still quick.
+/// A file or folder. Folders list their contents only when first asked.
 final class FileNode: NSObject {
     private(set) var url: URL
     let isFolder: Bool
@@ -93,22 +92,6 @@ final class FileNode: NSObject {
     var children: [FileNode] {
         if loaded == nil { loaded = list() }
         return loaded ?? []
-    }
-
-    /// Rereads the folders already listed. Nodes that remain keep their identity,
-    /// which keeps folders open in the sidebar. Returns whether anything changed.
-    @discardableResult
-    func refresh() -> Bool {
-        guard isFolder, let old = loaded else { return false }
-        let known = Dictionary(old.map { ($0.url.path, $0) }, uniquingKeysWith: { a, _ in a })
-        let fresh = list().map { new -> FileNode in
-            if let same = known[new.url.path], same.isFolder == new.isFolder { return same }
-            return new
-        }
-        var changed = fresh != old
-        loaded = fresh
-        for child in fresh where child.refresh() { changed = true }
-        return changed
     }
 
     private func list() -> [FileNode] {

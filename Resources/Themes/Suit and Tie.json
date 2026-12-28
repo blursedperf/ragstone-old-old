@@ -1,0 +1,13 @@
+{
+  "name": "Suit and Tie",
+  "dark": {
+    "background": "#191C22", "text": "#EDF1F7", "secondary": "#A6B0C2", "faint": "#89909F", "heading": "#4B96E6",
+    "heading2": "#C36FD6", "heading3": "#9676E6", "heading4": "#DF7D45", "heading5": "#4EC07D", "heading6": "#40B8A6",
+    "strong": "#DF7D45", "emphasis": "#4EC07D", "link": "#4B96E6", "missingLink": "#A6B0C2", "accent": "#4B96E6",
+    "fill": "#4B96E6", "onFill": "#111317", "marks": "#89909F", "codeText": "#40B8A6", "codeBackground": "#15181E",
+    "highlight": "#504331", "line": "#65696F", "hairline": "#484B51", "selection": "#28415D", "chrome": "#26292F",
+    "sidebar": "#14161B", "topBar": "#26292F", "button": "#191C22", "buttonText": "#A6B0C2", "buttonLine": "#65696F",
+    "buttonKey": "#A6B0C2"
+  },
+  "tabs": { "style": "joined", "corner": 6, "width": 200, "height": 34 }
+}

@@ -22,6 +22,9 @@ struct DrawbridgeResult {
         case addToDay(String, Day)
         case carryOver(to: Day)
         case moveTask(TaskItem, to: Day)
+        case file(FileAction, String)
+        /// Moves a file or folder into a folder.
+        case moveFile(String, to: String)
         case run(Command)
         case useTheme(String)
         /// Puts this in the search box.
@@ -47,6 +50,8 @@ struct DrawbridgeResult {
     /// For a folder.
     var isOpen: Bool?
     var iconColor = ThemeColor.secondary
+    /// Set if the row is a file or folder, which can be renamed and so on.
+    var path: String?
     /// Set if the row is a task, whose icon is its box.
     var task: TaskItem?
     /// Set if the row is a week to choose a day from.
@@ -56,7 +61,10 @@ struct DrawbridgeResult {
 }
 
 /// A list opened from a result, in its place. Escape goes back.
-enum DrawbridgeList: Equatable { case tag(String), linksTo(String), linksFrom(String), task(TaskItem), dueDates(TaskItem), taskView }
+enum DrawbridgeList: Equatable { case tag(String), linksTo(String), linksFrom(String), task(TaskItem), dueDates(TaskItem), taskView, file(String), moveFile(String) }
+
+/// Something done to a file or folder. New things go inside a folder, or beside a file.
+enum FileAction { case newNote, newFolder, rename, pin, showInFinder, trash }
 
 struct DrawbridgeGroup {
     /// Empty if the group needs no name.

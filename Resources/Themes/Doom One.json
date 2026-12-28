@@ -1,0 +1,13 @@
+{
+  "name": "Doom One",
+  "dark": {
+    "background": "#282C34", "text": "#BBC2CF", "secondary": "#BBBDC1", "faint": "#9DA3AC", "heading": "#51AFEF",
+    "heading2": "#C87EDD", "heading3": "#A9A1E1", "heading4": "#DA864A", "heading5": "#98BE65", "heading6": "#4DB5BD",
+    "strong": "#DA864A", "emphasis": "#98BE65", "link": "#51AFEF", "missingLink": "#BBBDC1", "accent": "#51AFEF",
+    "fill": "#51AFEF", "onFill": "#1B2229", "marks": "#9DA3AC", "codeText": "#4DB5BD", "codeBackground": "#1C1F24",
+    "highlight": "#554E44", "line": "#707680", "hairline": "#535861", "selection": "#34536C", "chrome": "#353A42",
+    "sidebar": "#21242B", "topBar": "#353A42", "button": "#282C34", "buttonText": "#BBBDC1", "buttonLine": "#707680",
+    "buttonKey": "#BBBDC1"
+  },
+  "tabs": { "style": "joined", "corner": 6, "width": 200, "height": 34 }
+}

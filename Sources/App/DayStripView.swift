@@ -28,7 +28,7 @@ final class DayStripView: NSTableCellView {
     static func index(at x: CGFloat, width: CGFloat) -> Int { min(max(Int((x - edge) / ((width - 2 * edge) / 7)), 0), 6) }
 
     override func draw(_ dirtyRect: NSRect) {
-        let theme = Theme.current, width = (bounds.width - 2 * Self.edge) / 7
+        let theme = Theme.drawbridge, width = (bounds.width - 2 * Self.edge) / 7
         for (n, item) in strip.items.enumerated() {
             let middle = Self.edge + (CGFloat(n) + 0.5) * width
             let isChosen = item.day == strip.chosen, isToday = item.day == strip.today
@@ -38,11 +38,11 @@ final class DayStripView: NSTableCellView {
             }
             write(item.day.shortWeekday, .systemFont(ofSize: 10, weight: isToday ? .semibold : .regular), theme.color(isToday ? .accent : .secondary), y: 5)
             if isChosen {
-                theme.color(.accent).setFill()
+                theme.color(.fill).setFill()
                 NSBezierPath(ovalIn: NSRect(x: middle - 14, y: 20, width: 28, height: 28)).fill()
             }
             write("\(item.day.dayOfMonth)", .systemFont(ofSize: 14, weight: isToday || isChosen ? .semibold : .regular),
-                  isChosen ? theme.color(.background) : theme.color(isToday ? .accent : .text), y: 25)
+                  isChosen ? theme.color(.onFill) : theme.color(isToday ? .accent : .text), y: 25)
             // A dot for a note, and a ring for tasks still to do.
             let marks = [item.hasNote, item.hasTasks]
             var x = middle - CGFloat(marks.filter { $0 }.count * 8 - 3) / 2

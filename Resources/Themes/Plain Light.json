@@ -1,0 +1,13 @@
+{
+  "name": "Plain Light",
+  "light": {
+    "background": "#FFFFFF", "text": "#111111", "secondary": "#333333", "faint": "#595959", "heading": "#000000",
+    "heading2": "#111111", "heading3": "#1C1C1C", "heading4": "#262626", "heading5": "#303030", "heading6": "#3B3B3B",
+    "strong": "#111111", "emphasis": "#111111", "link": "#166534", "missingLink": "#333333", "accent": "#166534",
+    "fill": "#15803D", "onFill": "#FFFFFF", "marks": "#595959", "codeText": "#0F766E", "codeBackground": "#EFEFEF",
+    "highlight": "#FEF08A", "line": "#949494", "hairline": "#BABABA", "selection": "#B9D9C5", "chrome": "#F8F8F8",
+    "sidebar": "#FAFAFA", "topBar": "#F8F8F8", "button": "#FFFFFF", "buttonText": "#333333", "buttonLine": "#949494",
+    "buttonKey": "#333333"
+  },
+  "tabs": { "style": "joined", "corner": 6, "width": 200, "height": 34 }
+}

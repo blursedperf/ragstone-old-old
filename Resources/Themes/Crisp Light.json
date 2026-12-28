@@ -1,0 +1,13 @@
+{
+  "name": "Crisp Light",
+  "light": {
+    "background": "#FFFFFF", "text": "#0B1319", "secondary": "#2C3B45", "faint": "#4C5E68", "heading": "#00747B",
+    "heading2": "#2A6584", "heading3": "#6D28D9", "heading4": "#B45309", "heading5": "#15803D", "heading6": "#475569",
+    "strong": "#B24308", "emphasis": "#11743A", "link": "#00747B", "missingLink": "#2C3B45", "accent": "#00747B",
+    "fill": "#008289", "onFill": "#FFFFFF", "marks": "#4C5E68", "codeText": "#00747B", "codeBackground": "#EAF1F1",
+    "highlight": "#FEF08A", "line": "#919597", "hairline": "#B8BBBC", "selection": "#B3DADC", "chrome": "#E7EEEE",
+    "sidebar": "#FAFCFC", "topBar": "#E7EEEE", "button": "#FFFFFF", "buttonText": "#2C3B45", "buttonLine": "#919597",
+    "buttonKey": "#2C3B45"
+  },
+  "tabs": { "style": "joined", "corner": 6, "width": 200, "height": 34 }
+}

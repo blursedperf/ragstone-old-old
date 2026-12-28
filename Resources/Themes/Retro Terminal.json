@@ -1,0 +1,13 @@
+{
+  "name": "Retro Terminal",
+  "dark": {
+    "background": "#080D08", "text": "#33FF33", "secondary": "#66E666", "faint": "#449744", "heading": "#33FF33",
+    "heading2": "#55FF88", "heading3": "#44FF77", "heading4": "#77FF55", "heading5": "#33FF33", "heading6": "#33FF77",
+    "strong": "#77FF55", "emphasis": "#33FF33", "link": "#33FF33", "missingLink": "#66E666", "accent": "#33FF33",
+    "fill": "#33FF33", "onFill": "#020502", "marks": "#449744", "codeText": "#33FF77", "codeBackground": "#0B140B",
+    "highlight": "#204C13", "line": "#196E19", "hairline": "#134C13", "selection": "#155615", "chrome": "#0B200B",
+    "sidebar": "#050A05", "topBar": "#0B200B", "button": "#080D08", "buttonText": "#66E666", "buttonLine": "#196E19",
+    "buttonKey": "#66E666"
+  },
+  "tabs": { "style": "joined", "corner": 6, "width": 200, "height": 34 }
+}

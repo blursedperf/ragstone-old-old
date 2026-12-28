@@ -1,0 +1,20 @@
+{
+  "name": "Reedlight Young",
+  "light": {
+    "background": "#F5F9FD", "text": "#0A1A2C", "secondary": "#29445F", "faint": "#3F5C7D", "heading": "#1A4F94",
+    "heading2": "#1F4E86", "heading3": "#6B3FA0", "heading4": "#8A5A2B", "heading5": "#157A3D", "heading6": "#475569",
+    "strong": "#B54708", "emphasis": "#157A3D", "link": "#1A4F94", "missingLink": "#29445F", "accent": "#1A4F94",
+    "fill": "#1D5AA6", "onFill": "#FFFFFF", "marks": "#3F5C7D", "codeText": "#0A5D74", "codeBackground": "#DFEBF8",
+    "highlight": "#FDE68A", "line": "#87909B", "hairline": "#AEB6BE", "selection": "#B4C9E3", "chrome": "#CADCF0",
+    "sidebar": "#EEF5FC", "topBar": "#CADCF0", "button": "#4B3627", "buttonText": "#F7EFE4", "buttonLine": "#2F2117",
+    "buttonKey": "#E2B659"
+  },
+  "drawbridge": {
+    "light": {
+      "background": "#3A291C", "text": "#F7EFE4", "secondary": "#E2D2BF", "faint": "#C9B297", "accent": "#E2B659",
+      "fill": "#E2B659", "line": "#8C7562", "hairline": "#604A39", "chrome": "#4B3627", "sidebar": "#3E2C1F",
+      "selection": "#5F482B"
+    }
+  },
+  "tabs": { "style": "joined", "corner": 6, "width": 200, "height": 34 }
+}

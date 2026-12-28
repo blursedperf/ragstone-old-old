@@ -1,6 +1,6 @@
 import AppKit
 
-/// The right side of the window: a bar of tabs, and the file in the chosen tab.
+/// The middle of the window: a bar of tabs, and the file in the chosen tab.
 /// There is always at least one tab, which may be empty. A file is open in one tab at most.
 final class TabsController: NSViewController {
     private(set) var tabs: [ContentController] = []
@@ -45,6 +45,7 @@ final class TabsController: NSViewController {
         bar.onMove = { [weak self] in self?.move($0, to: $1) }
         bar.onNew = { [weak self] in self?.newTab() }
         insert(ContentController(), at: 0)
+        NotificationCenter.default.addObserver(self, selector: #selector(themeChanged), name: ThemeStore.changed, object: nil)
         update()
     }
 
@@ -60,6 +61,9 @@ final class TabsController: NSViewController {
         if finder != nil, tab.file == nil { tab.close() } // Shows the hint about opening files.
         tabs.insert(tab, at: index)
     }
+
+    /// Themes choose how high the tabs are.
+    @objc private func themeChanged() { barHeight.constant = finder == nil ? 0 : TabBarView.height }
 
     /// Shows the chosen tab and redraws the bar.
     private func update() {
@@ -192,13 +196,13 @@ final class TabsController: NSViewController {
 
     func moved(_ old: URL, to new: URL) {
         for tab in tabs {
-            if let file = tab.file, let now = SidebarController.path(file, movedFrom: old, to: new) { tab.moved(to: now) }
+            if let file = tab.file, let now = FileMove.path(file, movedFrom: old, to: new) { tab.moved(to: now) }
         }
         update()
     }
 
     func trashed(_ url: URL) {
-        remove(tabs.filter { $0.file.flatMap { SidebarController.path($0, movedFrom: url, to: url) } != nil })
+        remove(tabs.filter { $0.file.flatMap { FileMove.path($0, movedFrom: url, to: url) } != nil })
     }
 
     /// Tabs whose file has gone are closed. Unsaved changes are never dropped here.

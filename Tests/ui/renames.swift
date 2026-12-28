@@ -9,21 +9,14 @@ func testRenames() throws {
     try Data("me [[Old]]".utf8).write(to: file("Old.md"))
     try Data("nothing".utf8).write(to: file("Sub/Plain.md"))
     main.use(folder)
-    _ = main.sidebar(open: file("Open.md"))
+    _ = main.open(file("Old.md"))
+    _ = main.open(file("Open.md"))
     let editor = main.editor, view = editor.textView
     window.makeFirstResponder(view)
     view.setSelectedRange(NSRange(location: (view.string as NSString).range(of: " end").location, length: 0))
     let untouched = Fingerprint(file("Sub/Plain.md"))
 
-    // Through the sidebar, as a person would.
-    func rename(_ from: String, to name: String) {
-        let outline = sidebar.outline
-        let row = (0..<outline.numberOfRows).first { (outline.item(atRow: $0) as! FileNode).url.path == file(from).path }!
-        outline.selectRowIndexes([row], byExtendingSelection: false)
-        sidebar.renameItem(nil)
-        (outline.view(atColumn: 0, row: row, makeIfNecessary: false) as! NSTableCellView).textField!.currentEditor()!.string = name
-        window.makeFirstResponder(outline)
-    }
+    func rename(_ from: String, to name: String) { main.rename(file(from), to: name) }
     rename("Old.md", to: "New")
     main.linkUpdater.wait()
     wait(2) { view.string.contains("New") }

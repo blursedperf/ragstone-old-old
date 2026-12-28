@@ -1,0 +1,13 @@
+{
+  "name": "Solarized Light",
+  "light": {
+    "background": "#FDF6E3", "text": "#2E515A", "secondary": "#354D55", "faint": "#4D686D", "heading": "#17638E",
+    "heading2": "#B43678", "heading3": "#5664A7", "heading4": "#B0481C", "heading5": "#54721A", "heading6": "#207273",
+    "strong": "#B0481C", "emphasis": "#54721A", "link": "#17638E", "missingLink": "#354D55", "accent": "#17638E",
+    "fill": "#217AB9", "onFill": "#FFFFFF", "marks": "#4D686D", "codeText": "#207273", "codeBackground": "#EEE8D5",
+    "highlight": "#EADAA8", "line": "#7F918F", "hairline": "#AEB7AF", "selection": "#BBD1D6", "chrome": "#E6E4D4",
+    "sidebar": "#EEE8D5", "topBar": "#E6E4D4", "button": "#FDF6E3", "buttonText": "#354D55", "buttonLine": "#7F918F",
+    "buttonKey": "#354D55"
+  },
+  "tabs": { "style": "joined", "corner": 6, "width": 200, "height": 34 }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Doom Vibrant",
+  "dark": {
+    "background": "#242730", "text": "#BBC2CF", "secondary": "#B4B7BA", "faint": "#999FA7", "heading": "#51AFEF",
+    "heading2": "#C57BDB", "heading3": "#A991F1", "heading4": "#E69055", "heading5": "#7BC275", "heading6": "#4DB5BD",
+    "strong": "#E69055", "emphasis": "#7BC275", "link": "#51AFEF", "missingLink": "#B4B7BA", "accent": "#51AFEF",
+    "fill": "#51AFEF", "onFill": "#1C1F24", "marks": "#999FA7", "codeText": "#4DB5BD", "codeBackground": "#1C1F24",
+    "highlight": "#584E43", "line": "#6B707B", "hairline": "#4E525D", "selection": "#325069", "chrome": "#32353E",
+    "sidebar": "#1C1F24", "topBar": "#32353E", "button": "#242730", "buttonText": "#B4B7BA", "buttonLine": "#6B707B",
+    "buttonKey": "#B4B7BA"
+  },
+  "tabs": { "style": "joined", "corner": 6, "width": 200, "height": 34 }
+}

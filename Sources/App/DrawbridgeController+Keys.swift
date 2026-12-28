@@ -14,7 +14,8 @@ extension DrawbridgeController {
         case #selector(NSResponder.pageUp(_:)), #selector(NSResponder.scrollPageUp(_:)): select(max(view.table.selectedRow - 10, 0), step: 1)
         case #selector(NSResponder.insertNewline(_:)): accept(inserting: NSApp.currentEvent?.modifierFlags.contains(.shift) == true)
         case #selector(NSResponder.cancelOperation(_:)): back()
-        case #selector(NSResponder.insertTab(_:)), #selector(NSResponder.insertBacktab(_:)): break
+        case #selector(NSResponder.insertTab(_:)): if let path = selected?.path { open(.file(path)) }
+        case #selector(NSResponder.insertBacktab(_:)): break
         default: return false
         }
         return true
@@ -51,9 +52,10 @@ extension DrawbridgeController {
         show(keeping: 0)
     }
 
-    /// Opens a folder, a list, or what can be done with a task.
+    /// Opens a folder, a list, or what can be done with a task or file.
     private func goIn() {
         if let task = selected?.task { return open(.task(task)) }
+        if let path = selected?.path, selected?.isOpen == nil { return open(.file(path)) }
         if case .show(let list) = selected?.action { return open(list) }
         guard let result = selected, let isOpen = result.isOpen, case .fold(let path) = result.action else { return }
         if isOpen { select(view.table.selectedRow + 1, step: 1) } else { fold(path) }
@@ -88,7 +90,7 @@ extension DrawbridgeController {
 
     /// One step back: out of a list, then an empty search box, then the note.
     func back() {
-        if let last = trail.popLast() { show(keeping: last.row) } else if only != nil { typed() } else if isOnSlab, selected != nil { leaveList() } else if isOnSlab { close() } else { type("") }
+        if let last = trail.popLast() { show(keeping: last.row) } else if only != nil { typed() } else if isOnSlab, selected != nil { leaveList() } else if isOnSlab { leave() } else { type("") }
     }
 
     /// Checks off the chosen task, or opens it again. Returns false if there is none.
@@ -108,11 +110,31 @@ extension DrawbridgeController {
         accept(inserting: NSApp.currentEvent?.modifierFlags.contains(.shift) == true)
     }
 
+    /// What can be done with a file or folder, for a click with the other button.
+    func menu(for row: Int) -> NSMenu? {
+        guard let path = result(at: row)?.path, let search = search() else { return nil }
+        let menu = NSMenu()
+        menu.allowsContextMenuPlugIns = false
+        for result in search.actions(forFile: path).results {
+            let item = menu.addItem(withTitle: result.title, action: #selector(menuChosen), keyEquivalent: "")
+            item.target = self
+            item.representedObject = result
+        }
+        return menu
+    }
+
+    @objc private func menuChosen(_ item: NSMenuItem) {
+        guard let result = item.representedObject as? DrawbridgeResult else { return }
+        if case .show(let list) = result.action { return open(list) }
+        leave()
+        onPerform(result.action)
+    }
+
     func accept(inserting: Bool = false) {
         guard let result = selected else { return }
         if inserting {
             guard let text = result.insert else { return NSSound.beep() }
-            close()
+            leave()
             if !onInsert(text) { NSSound.beep() }
             return
         }
@@ -155,8 +177,9 @@ extension DrawbridgeController {
             onDaily(result.action)
             show(keeping: row)
         case .fold(let path): fold(path)
+        case .showFolder(let path): reveal(path)
         default:
-            close()
+            leave()
             onPerform(result.action)
         }
     }

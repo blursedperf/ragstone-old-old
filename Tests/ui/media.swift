@@ -21,8 +21,7 @@ func testMedia() throws {
     try Data(text.utf8).write(to: note)
     window.setContentSize(NSSize(width: 1080, height: 1300))
     main.use(files)
-    check(main.sidebar(open: note), "opens the note")
-    sidebar.setOpenNote(note)
+    check(main.open( note), "opens the note")
     spin(0.3)
     func rect(_ needle: String) -> NSRect {
         let g = layout.glyphIndexForCharacter(at: (view.string as NSString).range(of: needle).location)
@@ -124,13 +123,13 @@ func testMedia() throws {
     // A password-protected file can be read but not changed.
     let locked = files.appendingPathComponent("Locked.pdf")
     PDFDocument(url: pdf)!.write(to: locked, withOptions: [.ownerPasswordOption: "o", .userPasswordOption: "u"])
-    check(main.sidebar(open: locked) && !main.content.pdf.pdfView.canMarkUp, "protected PDF is view only")
+    check(main.open( locked) && !main.content.pdf.pdfView.canMarkUp, "protected PDF is view only")
     content = main.content
     try Data("not a pdf".utf8).write(to: files.appendingPathComponent("Bad.pdf"))
     do { try content.open(files.appendingPathComponent("Bad.pdf")); check(false, "damaged PDF") } catch { check(content.file == locked, "a failed open keeps the current file") }
 
-    // Playing from the sidebar
-    check(main.sidebar(open: files.appendingPathComponent("Files/Clip.mp4")), "opens a video")
+    // Playing in a tab
+    check(main.open(files.appendingPathComponent("Files/Clip.mp4")), "opens a video")
     content = main.content
     let player = content.media.playerView!.player!
     wait(5) { player.currentItem?.status == .readyToPlay }

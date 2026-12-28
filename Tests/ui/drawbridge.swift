@@ -12,8 +12,8 @@ func testDrawbridge() throws {
     main.usage.use(folder: "none")
     main.usage.use(folder: notes.path)
     wait(4) { main.indexer!.index.notes.count == 4 }
-    _ = main.sidebar(open: file("Projects/Tools.md"))
-    _ = main.sidebar(open: plan)
+    _ = main.open(file("Projects/Tools.md"))
+    _ = main.open( plan)
     let view = main.editor.textView
     window.makeFirstResponder(view)
     caret2(view, "Jobs")
@@ -93,7 +93,7 @@ func testDrawbridge() throws {
     drawbridge.open(over: window, typing: "#garden")
     key(#selector(NSResponder.moveDown(_:)))
     drawbridge.accept()
-    check((sidebar.outline.item(atRow: sidebar.outline.selectedRow) as? FileNode)?.url.lastPathComponent == "Garden" && window.firstResponder === sidebar.outline, "shows a folder")
+    check(drawbridge.isOpen && drawbridge.slab == .coffer && drawbridge.selected?.title == "Garden" && drawbridge.selected?.isOpen == true, "shows a folder: \(drawbridge.titles)")
     drawbridge.open(over: window, typing: "?theme")
     check(drawbridge.isOpen, "shortcuts")
     drawbridge.type("?bold")
@@ -107,7 +107,7 @@ func testDrawbridge() throws {
     for _ in 0..<6 { key(#selector(NSResponder.moveDown(_:))) }
     drawbridge.accept()
     check(drawbridge.titles.count == 10, "then all: \(drawbridge.titles)")
-    check(main.sidebar(open: plan), "back to the plan")
+    check(main.open( plan), "back to the plan")
     drawbridge.type("g")
     window.setContentSize(NSSize(width: 700, height: 500))
     spin(0.1)

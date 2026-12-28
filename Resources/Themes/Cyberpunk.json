@@ -1,0 +1,13 @@
+{
+  "name": "Cyberpunk",
+  "dark": {
+    "background": "#101216", "text": "#E2E8F0", "secondary": "#B8C4E0", "faint": "#82899F", "heading": "#00F0FF",
+    "heading2": "#FF2A6D", "heading3": "#A26AE7", "heading4": "#FF7700", "heading5": "#00FF9F", "heading6": "#05D9E8",
+    "strong": "#FF7700", "emphasis": "#00FF9F", "link": "#00F0FF", "missingLink": "#B8C4E0", "accent": "#00F0FF",
+    "fill": "#00F0FF", "onFill": "#07080A", "marks": "#82899F", "codeText": "#05D9E8", "codeBackground": "#0F1117",
+    "highlight": "#4D4B13", "line": "#5E6167", "hairline": "#42454A", "selection": "#0B555C", "chrome": "#1D1F23",
+    "sidebar": "#0A0B0E", "topBar": "#1D1F23", "button": "#101216", "buttonText": "#B8C4E0", "buttonLine": "#5E6167",
+    "buttonKey": "#B8C4E0"
+  },
+  "tabs": { "style": "joined", "corner": 6, "width": 200, "height": 34 }
+}

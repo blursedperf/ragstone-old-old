@@ -4,7 +4,7 @@ import AppKit
 extension MainWindowController {
     @objc func toggleDrawbridge(_ sender: Any?) {
         guard let window else { return }
-        if drawbridge.isOpen { drawbridge.close() } else { drawbridge.open(over: window) }
+        drawbridge.toggle(over: window)
     }
 
     func setUpDrawbridge() {
@@ -20,6 +20,12 @@ extension MainWindowController {
                                excerpts: excerpts, text: { [weak self] in self?.text(of: $0) })
         }
         drawbridge.onClose = { excerpts.forget() }
+        drawbridge.onLeave = { [weak self] in self?.content.focus() }
+        drawbridge.onMove = { [weak self] in
+            self?.layout.place($0)
+            self?.showDrawbridgeButton()
+        }
+        drawbridge.setUp()
         drawbridge.onPerform = { [weak self] in self?.perform($0) }
         drawbridge.onOutline = { [weak self] change, line in
             guard let self, self.editor.note != nil else { return nil }
@@ -63,13 +69,11 @@ extension MainWindowController {
             editor.show(line: item.task.line)
             editor.textView.moveToEndOfParagraph(nil)
         case .openDay(let day): open(day)
-        case .showFolder(let path):
-            showSidebar()
-            sidebar.reveal(finder.root.appendingPathComponent(path, isDirectory: true))
+        case .file(let action, let path): perform(action, path)
+        case .moveFile(let path, let folder): move(path, into: folder)
         case .create(let name):
             do {
                 let file = try Self.makeNote(name, from: content.file ?? finder.root.appendingPathComponent("-"), finder)
-                sidebar.refresh()
                 show(file)
             } catch {
                 let alert = NSAlert(error: error)
@@ -80,14 +84,12 @@ extension MainWindowController {
             usage.record(.command, command.id)
             run(command)
         case .useTheme(let name): ThemeStore.shared.choose(name)
-        case .show, .showAll, .fold, .type, .change, .addTask, .useTaskView, .chooseDay, .addToDay, .carryOver, .moveTask, .none: break // The Drawbridge does these itself.
+        case .show, .showAll, .showFolder, .fold, .type, .change, .addTask, .useTaskView, .chooseDay, .addToDay, .carryOver, .moveTask, .none: break // The Drawbridge does these itself.
         }
     }
 
     func show(_ file: URL) {
-        guard sidebar(open: file) else { return }
-        sidebar.setOpenNote(file, reveal: true)
-        content.focus()
+        if open(file) { content.focus() }
     }
 
     // MARK: Commands
@@ -107,7 +109,8 @@ extension MainWindowController {
         let item = NSMenuItem(title: command.title, action: command.action, keyEquivalent: "")
         item.tag = command.tag
         var chain: [NSResponder] = []
-        var next = window?.firstResponder
+        // While a sidebar has the keyboard, commands are still about the note.
+        var next = drawbridge.isDocked && drawbridge.hasKeyboard ? content.focusView : window?.firstResponder
         while let responder = next, chain.count < 100 {
             chain.append(responder)
             next = responder.nextResponder

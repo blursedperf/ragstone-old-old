@@ -1,0 +1,85 @@
+import AppKit
+
+final class AppearancePage: SettingsPage {
+    private var store: ThemeStore { .shared }
+
+    override func addRows() {
+        let modes = ThemeStore.Mode.allCases
+        add("Mode", popUp(modes.map(\.title), modes.firstIndex(of: store.mode)) { [weak self] in self?.store.mode = modes[$0] })
+        for (name, isDark) in [("Light colours", false), ("Dark colours", true)] {
+            let themes = store.themes(dark: isDark), chosen = isDark ? store.dark : store.light
+            add(name, popUp(themes.map(\.name), themes.firstIndex { $0.name == chosen.name }) { [weak self] in
+                self?.store.choose(themes[$0].name, dark: isDark)
+                self?.fill()
+            }, "", Swatches((isDark ? chosen.dark : chosen.light) ?? [:]))
+        }
+        add("Headings", checkBox("Coloured", !store[.plainHeadings]) { [weak self] in self?.store[.plainHeadings] = !$0 }, "Off, headings are in the colour of the text.")
+        let shapes: [TabStyle.Shape?] = [nil, .joined, .pills]
+        add("Tabs", popUp(["As the theme", "Joined to the page", "Pills"], shapes.firstIndex(of: store.tabShape)) { [weak self] in self?.store.tabShape = shapes[$0] })
+        add("Drawbridge", popUp(["Light, as the theme", "Dark"], store[.darkDrawbridgeInLight] ? 1 : 0) { [weak self] in self?.store[.darkDrawbridgeInLight] = $0 == 1 },
+            "In light mode. Dark uses the theme’s own colours for it, such as Reedlight Day’s walnut.")
+        add("", popUp(["Dark, as the theme", "Light"], store[.lightDrawbridgeInDark] ? 1 : 0) { [weak self] in self?.store[.lightDrawbridgeInDark] = $0 == 1 }, "In dark mode.")
+        add("Your own themes", button("Import…", #selector(importTheme), self), "A theme is a small file of colours, fonts and tab sizes.", button("Save a Copy to Edit…", #selector(ThemeMenu.exportTheme), ThemeMenu.shared))
+    }
+
+    @objc private func importTheme() {
+        ThemeMenu.shared.importTheme()
+        fill()
+    }
+}
+
+/// A row of the colours in a theme.
+private final class Swatches: NSView {
+    private let colors: [NSColor]
+
+    init(_ palette: Palette) {
+        let roles: [ThemeColor] = [.background, .chrome, .topBar, .text, .accent, .heading, .heading2, .heading3, .heading4, .heading5, .strong, .codeText]
+        colors = roles.compactMap { palette[$0] }
+        super.init(frame: .zero)
+    }
+
+    required init?(coder: NSCoder) { nil }
+    override var intrinsicContentSize: NSSize { NSSize(width: colors.count * 22, height: colors.isEmpty ? 0 : 18) }
+
+    override func draw(_ dirtyRect: NSRect) {
+        for (n, color) in colors.enumerated() {
+            let chip = NSBezierPath(roundedRect: NSRect(x: CGFloat(n) * 22 + 0.5, y: 0.5, width: 17, height: 17), xRadius: 3, yRadius: 3)
+            color.setFill()
+            chip.fill()
+            NSColor.separatorColor.setStroke()
+            chip.stroke()
+        }
+    }
+}
+
+final class DrawbridgePage: SettingsPage {
+    private let drawbridge: () -> DrawbridgeController?
+
+    init(_ drawbridge: @escaping () -> DrawbridgeController?) {
+        self.drawbridge = drawbridge
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override func addRows() {
+        let all = DrawbridgePosition.allCases
+        add("Where it is", popUp(all.map(\.title), drawbridge()?.position.tag) { [weak self] in self?.drawbridge()?.move(to: all[$0]) },
+            "A tray comes down over the page and goes when you are done. A sidebar stays, and can be folded to a strip or made wider by dragging its edge.")
+        add("Shortcuts", button("Keyboard Shortcuts…", #selector(AppDelegate.showShortcuts(_:))))
+    }
+}
+
+final class FilesPage: SettingsPage {
+    override func addRows() {
+        add("Folder", button("Choose Folder…", #selector(AppDelegate.chooseFolder(_:))), "Ragstone can read and change only the folder you choose.")
+    }
+}
+
+final class SecurityPage: SettingsPage {
+    override func addRows() {
+        add("Keyboard", checkBox("Secure keyboard entry", UserDefaults.standard.bool(forKey: AppDelegate.secureInputKey)) { _ in NSApp.sendAction(#selector(AppDelegate.toggleSecureInput(_:)), to: nil, from: nil) },
+            "While Ragstone is in front, other apps can’t watch what you type.")
+        add("Network", NSTextField(labelWithString: "None"), "Ragstone has no permission to use the network, and macOS enforces that.")
+    }
+}

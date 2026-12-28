@@ -1,0 +1,13 @@
+{
+  "name": "Tokyo Night",
+  "dark": {
+    "background": "#1A1B26", "text": "#A9B1D6", "secondary": "#9FAAD0", "faint": "#878FB3", "heading": "#7AA2F7",
+    "heading2": "#BB9AF7", "heading3": "#9D7CD8", "heading4": "#FF9E64", "heading5": "#9ECE6A", "heading6": "#73DACA",
+    "strong": "#FF9E64", "emphasis": "#9ECE6A", "link": "#7AA2F7", "missingLink": "#9FAAD0", "accent": "#7AA2F7",
+    "fill": "#7AA2F7", "onFill": "#13141C", "marks": "#878FB3", "codeText": "#73DACA", "codeBackground": "#16161E",
+    "highlight": "#4D4137", "line": "#62667E", "hairline": "#464A5D", "selection": "#374465", "chrome": "#272936",
+    "sidebar": "#16161E", "topBar": "#272936", "button": "#1A1B26", "buttonText": "#9FAAD0", "buttonLine": "#62667E",
+    "buttonKey": "#9FAAD0"
+  },
+  "tabs": { "style": "joined", "corner": 6, "width": 200, "height": 34 }
+}

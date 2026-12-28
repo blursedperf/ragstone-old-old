@@ -1,0 +1,13 @@
+{
+  "name": "Gruvbox",
+  "dark": {
+    "background": "#282828", "text": "#EBDBB2", "secondary": "#C0B5A4", "faint": "#A99F8D", "heading": "#83A598",
+    "heading2": "#D3869B", "heading3": "#C18392", "heading4": "#FE8019", "heading5": "#B8BB26", "heading6": "#8EC07C",
+    "strong": "#FE8019", "emphasis": "#B8BB26", "link": "#83A598", "missingLink": "#C0B5A4", "accent": "#83A598",
+    "fill": "#83A598", "onFill": "#0D1011", "marks": "#A99F8D", "codeText": "#8EC07C", "codeBackground": "#1D2021",
+    "highlight": "#5F4F2A", "line": "#787161", "hairline": "#575349", "selection": "#434E4A", "chrome": "#363532",
+    "sidebar": "#1D2021", "topBar": "#363532", "button": "#282828", "buttonText": "#C0B5A4", "buttonLine": "#787161",
+    "buttonKey": "#C0B5A4"
+  },
+  "tabs": { "style": "joined", "corner": 6, "width": 200, "height": 34 }
+}

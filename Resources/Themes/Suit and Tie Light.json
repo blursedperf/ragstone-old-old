@@ -1,0 +1,13 @@
+{
+  "name": "Suit and Tie Light",
+  "light": {
+    "background": "#F6F8FB", "text": "#1E2532", "secondary": "#444F5F", "faint": "#5A6475", "heading": "#2865AF",
+    "heading2": "#9240AD", "heading3": "#6A4FB5", "heading4": "#A35226", "heading5": "#29764E", "heading6": "#1E746C",
+    "strong": "#A35226", "emphasis": "#29764E", "link": "#2865AF", "missingLink": "#444F5F", "accent": "#2865AF",
+    "fill": "#2A6FC2", "onFill": "#FFFFFF", "marks": "#5A6475", "codeText": "#1E746C", "codeBackground": "#EDF1F6",
+    "highlight": "#E4D8C1", "line": "#8A8E96", "hairline": "#B1B4BB", "selection": "#B9CFEA", "chrome": "#E3E5E9",
+    "sidebar": "#EDF1F6", "topBar": "#E3E5E9", "button": "#F6F8FB", "buttonText": "#444F5F", "buttonLine": "#8A8E96",
+    "buttonKey": "#444F5F"
+  },
+  "tabs": { "style": "joined", "corner": 6, "width": 200, "height": 34 }
+}

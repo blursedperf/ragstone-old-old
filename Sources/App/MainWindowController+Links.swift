@@ -10,8 +10,7 @@ extension MainWindowController {
         }
         do {
             guard let file = try finder.resolveLink(link.name, from: note) ?? make(link.name, from: note, finder),
-                  sidebar(open: file) else { return }
-            sidebar.setOpenNote(file, reveal: true)
+                  open(file) else { return }
             content.focus()
             if let heading = link.heading { editor.show(heading: heading) }
         } catch {
@@ -28,9 +27,7 @@ extension MainWindowController {
             throw NoteError.missing
         }
         guard confirmNewNote(name) else { return nil }
-        let url = try Self.makeNote(name, from: note, finder)
-        sidebar.refresh()
-        return url
+        return try Self.makeNote(name, from: note, finder)
     }
 
     static func makeNote(_ name: String, from note: URL, _ finder: FileFinder) throws -> URL {

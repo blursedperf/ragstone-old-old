@@ -1,0 +1,13 @@
+{
+  "name": "Plain Dark",
+  "dark": {
+    "background": "#121212", "text": "#F0F0F0", "secondary": "#D4D4D4", "faint": "#A3A3A3", "heading": "#FFFFFF",
+    "heading2": "#F5F5F5", "heading3": "#EBEBEB", "heading4": "#E0E0E0", "heading5": "#D6D6D6", "heading6": "#CCCCCC",
+    "strong": "#F0F0F0", "emphasis": "#F0F0F0", "link": "#4ADE80", "missingLink": "#D4D4D4", "accent": "#4ADE80",
+    "fill": "#4ADE80", "onFill": "#0A0A0A", "marks": "#A3A3A3", "codeText": "#2DD4BF", "codeBackground": "#1E1E1E",
+    "highlight": "#4A3F0F", "line": "#626262", "hairline": "#454545", "selection": "#234F33", "chrome": "#1F1F1F",
+    "sidebar": "#161616", "topBar": "#1F1F1F", "button": "#121212", "buttonText": "#D4D4D4", "buttonLine": "#626262",
+    "buttonKey": "#D4D4D4"
+  },
+  "tabs": { "style": "joined", "corner": 6, "width": 200, "height": 34 }
+}

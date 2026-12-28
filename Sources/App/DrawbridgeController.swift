@@ -1,7 +1,7 @@
 import AppKit
 
-/// The Drawbridge: a tray that comes down from the top of the window, to find a note, run a command
-/// or make something from the keyboard. Escape goes back to the note, with the caret as it was.
+/// The Drawbridge: a tray that comes down from the top of the window, or a sidebar, to find a note,
+/// run a command or make something from the keyboard. Escape goes back to the note, with the caret as it was.
 final class DrawbridgeController: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     enum Row { case header(String), result(DrawbridgeResult) }
 
@@ -17,10 +17,19 @@ final class DrawbridgeController: NSObject, NSWindowDelegate, NSTextFieldDelegat
     /// Changes to the notes for days.
     var onDaily: (DrawbridgeResult.Action) -> Void = { _ in }
     var onClose: () -> Void = {}
+    /// As a sidebar, it is done with the keyboard.
+    var onLeave: () -> Void = {}
+    /// It went to another side of the window, or was opened, closed or folded.
+    var onMove: (DrawbridgePosition) -> Void = { _ in }
 
     let view = DrawbridgeView()
     private lazy var panel = makePanel()
-    private let editor = PrivateTextView.forFields()
+    let editor = DrawbridgeFieldEditor()
+    /// Holds it as a sidebar.
+    let dock = DrawbridgeDock()
+    var position = DrawbridgeController.savedPosition()
+    /// The window it belongs to.
+    private(set) weak var home: NSWindow?
     private weak var parent: NSWindow?
     private(set) var rows: [Row] = []
     /// The lists opened from a result, each with the row it was opened from.
@@ -38,7 +47,7 @@ final class DrawbridgeController: NSObject, NSWindowDelegate, NSTextFieldDelegat
     var day = Day.today() { didSet { chosenOn = .today() } }
     private var chosenOn = Day.today()
 
-    var isOpen: Bool { parent != nil }
+    var isOpen: Bool { isDocked ? !dock.isFolded : parent != nil }
 
     private func makePanel() -> NSPanel {
         let panel = DrawbridgePanel(contentRect: .zero, styleMask: [.borderless], backing: .buffered, defer: true)
@@ -47,30 +56,50 @@ final class DrawbridgeController: NSObject, NSWindowDelegate, NSTextFieldDelegat
         panel.hasShadow = true
         panel.isRestorable = false
         panel.animationBehavior = .none
-        panel.contentView = view
         panel.delegate = self
-        panel.onNumber = { [weak self] n in
+        panel.setAccessibilityLabel("Drawbridge")
+        return panel
+    }
+
+    func setUp() {
+        _ = PrivateTextView.forFields(editor)
+        view.onNumber = { [weak self] n in
             guard let self, Slab.allCases.indices.contains(n - 1) else { return false }
             self.show(Slab.allCases[n - 1])
             return true
         }
-        panel.onSpace = { [weak self] in self?.space() ?? false }
+        editor.onSpace = { [weak self] in self?.space() ?? false }
         view.tabs.onChoose = { [weak self] in self?.show($0) }
-        panel.setAccessibilityLabel("Drawbridge")
         view.field.delegate = self
         view.table.dataSource = self
         view.table.delegate = self
         view.table.target = self
         view.table.action = #selector(clicked)
+        view.table.onMenu = { [weak self] in self?.menu(for: $0) }
         NotificationCenter.default.addObserver(self, selector: #selector(themeChanged), name: ThemeStore.changed, object: nil)
-        return panel
+        setUpDock()
+    }
+
+    func holdInPanel() {
+        view.isHidden = false
+        view.removeFromSuperview()
+        view.translatesAutoresizingMaskIntoConstraints = true
+        panel.contentView = view
     }
 
     // MARK: Opening and closing
 
     func open(over window: NSWindow, typing text: String = "") {
-        parent = window
+        home = window
         if chosenOn != .today() { day = .today() }
+        guard !isDocked else {
+            if dock.isFolded { unfold(focusing: false) }
+            type(text)
+            window.makeFirstResponder(view.field)
+            view.field.currentEditor()?.selectedRange = NSRange(location: text.utf16.count, length: 0)
+            return
+        }
+        parent = window
         type(text)
         place()
         if panel.parent == nil {
@@ -80,9 +109,11 @@ final class DrawbridgeController: NSObject, NSWindowDelegate, NSTextFieldDelegat
         panel.makeKeyAndOrderFront(nil)
         panel.makeFirstResponder(view.field)
         view.field.currentEditor()?.selectedRange = NSRange(location: text.utf16.count, length: 0)
+        onMove(position)
     }
 
     func close() {
+        guard !isDocked else { return foldAway() }
         guard let window = parent else { return }
         let hadKeyboard = panel.isKeyWindow
         parent = nil // First, because giving up the keyboard also calls this.
@@ -91,7 +122,9 @@ final class DrawbridgeController: NSObject, NSWindowDelegate, NSTextFieldDelegat
         panel.orderOut(nil)
         if hadKeyboard { window.makeKey() }
         rows = []
+        view.table.reloadData() // The list may be drawn again in another place before it is next filled.
         onClose()
+        onMove(position)
     }
 
     /// Under the title bar, in the middle, as wide as a line of a note.
@@ -103,7 +136,7 @@ final class DrawbridgeController: NSObject, NSWindowDelegate, NSTextFieldDelegat
         view.table.sizeLastColumnToFit()
     }
 
-    func windowDidResignKey(_ notification: Notification) { close() }
+    func windowDidResignKey(_ notification: Notification) { if !isDocked { close() } }
     func windowWillReturnFieldEditor(_ sender: NSWindow, to client: Any?) -> Any? { editor }
 
     @objc private func themeChanged() {
@@ -137,7 +170,14 @@ final class DrawbridgeController: NSObject, NSWindowDelegate, NSTextFieldDelegat
 
     /// The notes changed while the Drawbridge was open.
     func refresh() {
-        if isOpen { show(keeping: view.table.selectedRow) }
+        guard isOpen else { return }
+        // Notes save often, so what is being looked at must not move.
+        let clip = view.table.enclosingScrollView?.contentView, place = clip?.bounds.origin
+        show(keeping: view.table.selectedRow)
+        if let clip, let place, isDocked {
+            view.layoutSubtreeIfNeeded()
+            clip.scroll(to: clip.constrainBoundsRect(NSRect(origin: place, size: clip.bounds.size)).origin)
+        }
     }
 
     /// `row` is chosen if there is one, and -1 is none.

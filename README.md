@@ -1,9 +1,9 @@
 # Ragstone
 
-An offline Markdown editor for macOS 15 and later. Choose a folder, pick a note in the
-sidebar, and Markdown is rendered as you type. The line the caret is on shows its raw marks.
+An offline Markdown editor for macOS 15 and later. Choose a folder, press ⌘J to
+find a note, and Markdown is rendered as you type. The line the caret is on shows its raw marks.
 
-PDF, audio and video files in the folder open from the sidebar. To show one inside a note,
+PDF, audio and video files in the folder open in the same way. To show one inside a note,
 drag it in, choose Insert > Embed File…, or give it a line of its own:
 
     ![[Plan.pdf]]    ![[Plan.pdf#page=3]]    ![Label](files/clip.mp4)
@@ -18,14 +18,25 @@ reorder them. ⌘T makes a tab, ⌘W closes one, ⌃⇥ and ⌘1 to ⌘9 switch 
 
 `[[Note]]` links to a note by name, and `[label](Folder/Note.md)` by its place. Typing `[[` suggests names. Click a link to follow it, or
 Command-click on the line you are editing. A link to a note that does not exist yet looks different,
-and clicking it offers to make the note. Renaming a file or folder in the sidebar updates the links
+and clicking it offers to make the note. Renaming or moving a file or folder updates the links
 and embeds that lead to it, in every note.
 
     [[Note]]   [[Folder/Note]]   [[Note|other words]]   [[Note#Heading]]   [[#Heading]]   [[Plan.pdf]]
 
+### The window
+
+The button in the middle of the top bar opens the Drawbridge. The bottom bar has the folder, the settings cog (⌘,),
+the length of the note and what is due.
+
 ### The Drawbridge
 
-⌘J opens a tray for getting anywhere from the keyboard. Type to search note names, headings and text, and commands.
+⌘J opens the Drawbridge, for getting anywhere from the keyboard. It is a tray that comes down from the top, or a sidebar on the left or right: use the window button beside its search
+box, View > Drawbridge, or Settings. As a sidebar it stays open while you write. ⌘J goes to it, and ⌘J again folds it
+to a strip. Drag its edge to change its width.
+
+To rename, move, pin or remove a file or folder, choose it in the Coffer and press ⇥, or right-click it.
+
+Type in it to search note names, headings and text, and commands.
 Words match from their start, `"a phrase"` matches exactly, `-word` leaves notes out, and initials work for names.
 Start with `>` for commands, `+` for a new note, `#` for tags and folders, `/` for headings in this note, or `?` for
 every shortcut. ↩ opens, ⇧↩ inserts a link in your note, and ⎋ goes back.
@@ -55,19 +66,27 @@ Shortcuts that are the same in every Mac app, such as ⌘C, stay as they are.
 
 ### Themes
 
-Choose one in View > Theme, along with light or dark mode. To make your own, choose Save a Copy to
-Edit…, change the file, and import it. A theme is a JSON file:
+Choose one for light mode and one for dark in Settings or View > Theme. Reedlight's 23 palettes are built in, with its
+tabs that join the page. The Drawbridge can follow the theme or be set apart, in Settings. To make your own, choose Save
+a Copy to Edit…, change the file, and import it. A theme is a JSON file:
 
     {
       "name": "Mine",
       "font": { "body": "serif", "mono": "mono", "size": 16, "lineSpacing": 4, "columnWidth": 700 },
       "light": { "background": "#FFFFFF", "text": "#222222", "link": "#2F6655" },
-      "dark": { "background": "#1E1E1E", "text": "#DDDDDD", "link": "#8CC5B0" }
+      "dark": { "background": "#1E1E1E", "text": "#DDDDDD", "link": "#8CC5B0" },
+      "drawbridge": { "dark": { "background": "#2C1F15", "text": "#F7EFE4", "accent": "#E2B659" } },
+      "tabs": { "style": "joined", "corner": 6, "width": 200, "height": 34 }
     }
 
-A font is `system`, `serif`, `rounded`, `mono`, or a font family on your Mac. Only `background` and
-`text` are needed. The other colours are `secondary`, `heading`, `link`, `missingLink`, `accent`,
-`marks`, `codeText`, `codeBackground`, `highlight`, `line`, `selection`, `chrome` and `sidebar`.
+A font is `system`, `serif`, `rounded`, `mono`, or a font family on your Mac. Tabs are `joined` or `pills`. A theme can have
+only light or only dark colours. Of the colours, only `background` and `text` are needed. The others are:
+
+- in the page: `secondary`, `faint`, `heading`, `heading2` to `heading6`, `strong`, `emphasis`, `link`, `missingLink`,
+  `accent`, `marks`, `codeText`, `codeBackground`, `highlight`, `selection`
+- around it: `chrome` (tabs and the bottom bar), `topBar`, `sidebar` (the Drawbridge), `line`, `hairline`, and `fill`
+  with `onFill` for something chosen
+- the Drawbridge's button: `button`, `buttonText`, `buttonLine`, `buttonKey`
 
 ### Building
 

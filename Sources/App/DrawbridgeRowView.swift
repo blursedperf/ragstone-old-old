@@ -10,7 +10,7 @@ final class DrawbridgeRowView: NSTableCellView {
 
     init(_ result: DrawbridgeResult) {
         super.init(frame: .zero)
-        let theme = Theme.current
+        let theme = Theme.drawbridge
         let icon = NSImageView(image: NSImage(systemSymbolName: result.icon, accessibilityDescription: nil) ?? NSImage())
         icon.contentTintColor = theme.color(result.iconColor)
         icon.symbolConfiguration = .init(pointSize: 13, weight: .regular)
@@ -85,7 +85,7 @@ final class DrawbridgeHeaderView: NSTableCellView {
         super.init(frame: .zero)
         let label = NSTextField(labelWithString: title)
         label.font = .systemFont(ofSize: 11, weight: .semibold)
-        label.textColor = Theme.current.color(.secondary)
+        label.textColor = Theme.drawbridge.color(.secondary)
         label.translatesAutoresizingMaskIntoConstraints = false
         addSubview(label)
         NSLayoutConstraint.activate([
@@ -102,7 +102,7 @@ final class DrawbridgeRowBackground: NSTableRowView {
     override var isEmphasized: Bool { get { false } set {} }
     override func drawSelection(in dirtyRect: NSRect) {
         let shape = NSBezierPath(roundedRect: bounds.insetBy(dx: 8, dy: 1), xRadius: 6, yRadius: 6)
-        Theme.current.color(.selection).setFill()
+        Theme.drawbridge.color(.selection).setFill()
         shape.fill()
     }
 }

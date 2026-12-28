@@ -47,7 +47,7 @@ Session.defaults = UserDefaults(suiteName: "ragstone-ui-" + part)!
 let app = NSApplication.shared
 app.setActivationPolicy(.prohibited)
 let main = MainWindowController()
-let window = main.window!, editor = main.editor, view = editor.textView, sidebar = main.sidebar
+let window = main.window!, editor = main.editor, view = editor.textView
 let storage = view.textStorage!, layout = view.layoutManager!
 func spin(_ s: Double = 0.05) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
 func snap(_ name: String) {
@@ -81,7 +81,7 @@ if part == "media" {
     finish("ui media")
 }
 
-let parts = ["tabs": testTabs, "links": testLinks, "renames": testRenames, "themes": testThemes, "shortcuts": testShortcuts, "drawbridge": testDrawbridge, "slabs": testSlabs, "tasks": testTasks, "daily": testDaily]
+let parts = ["tabs": testTabs, "links": testLinks, "renames": testRenames, "themes": testThemes, "shortcuts": testShortcuts, "drawbridge": testDrawbridge, "slabs": testSlabs, "tasks": testTasks, "daily": testDaily, "window": testWindow]
 if let test = parts[part] {
     try test()
     finish("ui " + part)
@@ -89,17 +89,8 @@ if let test = parts[part] {
 
 snap("1-start")
 main.use(notes)
-check(sidebar.outline.numberOfRows == 2, "tree rows")
-sidebar.outline.expandItem(nil, expandChildren: true)
-check(sidebar.outline.numberOfRows == 5, "expanded rows \(sidebar.outline.numberOfRows)")
-sidebar.outline.selectRowIndexes([4], byExtendingSelection: false)
-check(editor.note?.lastPathComponent == "Garden plan.md", "selecting opens")
+check(main.open(plan) && main.editor.note?.lastPathComponent == "Garden plan.md", "opens")
 snap("2-rendered")
-// The window picture leaves out the translucent sidebar, so draw the list by itself.
-let list = sidebar.outline
-let listRep = list.bitmapImageRepForCachingDisplay(in: list.bounds)!
-list.cacheDisplay(in: list.bounds, to: listRep)
-try listRep.representation(using: .png, properties: [:])!.write(to: scratch.appendingPathComponent("2-sidebar.png"))
 // Everything at the top level starts at the left edge.
 func left(_ needle: String) -> CGFloat {
     layout.ensureLayout(for: view.textContainer!)
@@ -181,22 +172,18 @@ spin(1.5)
 check(view.string == "# Changed outside\n", "picks up outside changes")
 try Data().write(to: notes.appendingPathComponent("Another.md"))
 spin(1.5)
-check(sidebar.outline.numberOfRows == 6, "new file appears, folders stay open: \(sidebar.outline.numberOfRows)")
+wait(3) { main.indexer!.index.paths.contains("Another.md") }
+check(main.indexer!.index.paths.contains("Another.md"), "a new file appears")
 
 // New note, then rename
-sidebar.newNote(nil)
+main.newNote(nil)
 check(main.editor.note?.lastPathComponent == "Untitled.md" && editor.note == plan, "new note opens in its own tab")
-snap("4-rename")
-let field = (sidebar.outline.view(atColumn: 0, row: sidebar.outline.selectedRow, makeIfNecessary: false) as! NSTableCellView).textField!
-check(field.currentEditor() != nil, "name is being edited")
-field.currentEditor()?.string = "Seeds"
-window.makeFirstResponder(sidebar.outline)
-spin()
+main.rename(main.editor.note!, to: "Seeds")
 check(main.editor.note?.lastPathComponent == "Seeds.md" && fm.fileExists(atPath: notes.appendingPathComponent("Seeds.md").path), "rename follows: \(main.editor.note?.lastPathComponent ?? "-")")
 window.makeFirstResponder(main.editor.textView)
 main.editor.textView.insertText("- a\n", replacementRange: main.editor.textView.selectedRange())
 check(main.editor.save() && disk(notes.appendingPathComponent("Seeds.md")) == "- a\n", "saves under the new name")
-check(SidebarController.path(URL(fileURLWithPath: "/a/bc/d"), movedFrom: URL(fileURLWithPath: "/a/b"), to: URL(fileURLWithPath: "/z")) == nil, "prefix is not a parent")
+check(FileMove.path(URL(fileURLWithPath: "/a/bc/d"), movedFrom: URL(fileURLWithPath: "/a/b"), to: URL(fileURLWithPath: "/z")) == nil, "prefix is not a parent")
 
 // Speed on a large note
 let big = String(repeating: sample + "\n\n", count: 1_500)

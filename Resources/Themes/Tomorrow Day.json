@@ -1,0 +1,13 @@
+{
+  "name": "Tomorrow Day",
+  "light": {
+    "background": "#FFFFFF", "text": "#4D4D4C", "secondary": "#4D4D4C", "faint": "#696968", "heading": "#3C6599",
+    "heading2": "#8B599B", "heading3": "#8959A8", "heading4": "#9C5C20", "heading5": "#5F7507", "heading6": "#34767A",
+    "strong": "#9C5C20", "emphasis": "#5F7507", "link": "#3C6599", "missingLink": "#4D4D4C", "accent": "#3C6599",
+    "fill": "#4271AE", "onFill": "#FFFFFF", "marks": "#696968", "codeText": "#34767A", "codeBackground": "#F2F2F2",
+    "highlight": "#FAECBD", "line": "#949494", "hairline": "#BBBBBB", "selection": "#C6D4E7", "chrome": "#EDEDED",
+    "sidebar": "#F2F2F2", "topBar": "#EDEDED", "button": "#FFFFFF", "buttonText": "#4D4D4C", "buttonLine": "#949494",
+    "buttonKey": "#4D4D4C"
+  },
+  "tabs": { "style": "joined", "corner": 6, "width": 200, "height": 34 }
+}

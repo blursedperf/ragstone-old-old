@@ -84,8 +84,10 @@ final class ContentController: NSViewController {
         if let mediaURL, Fingerprint(mediaURL) == nil { close() }
     }
 
+    /// What takes the keyboard.
+    var focusView: NSView? { editor.note != nil ? editor.textView : pdf.url != nil ? pdf.pdfView : media.playerView }
+
     func focus() {
-        let target: NSView? = editor.note != nil ? editor.textView : pdf.url != nil ? pdf.pdfView : media.playerView
-        if let target { view.window?.makeFirstResponder(target) }
+        if let focusView { view.window?.makeFirstResponder(focusView) }
     }
 }

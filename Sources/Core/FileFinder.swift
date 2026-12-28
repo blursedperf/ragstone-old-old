@@ -75,6 +75,13 @@ final class FileFinder {
     /// The file at a path from the top of the notes folder.
     func file(at path: String) -> URL? { path.isEmpty ? nil : inside(root.appendingPathComponent(path)) }
 
+    /// The folder at a path from the top of the notes folder.
+    func folder(at path: String) -> URL? {
+        let url = root.appendingPathComponent(path, isDirectory: true)
+        guard !path.isEmpty, let realRoot, Self.realPath(url, flags: O_DIRECTORY | O_NOFOLLOW)?.hasPrefix(realRoot + "/") == true else { return nil }
+        return url
+    }
+
     /// The path of `url` from the notes folder, or nil if it is elsewhere.
     func relativePath(_ url: URL) -> String? {
         inside(url).map { String($0.path.dropFirst(root.path.count + 1)) }

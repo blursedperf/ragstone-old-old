@@ -171,8 +171,8 @@ struct DrawbridgeSearch {
             WordMatch.score(text, anyOf: [command.title] + command.aliases).map { ($0 + usage.score(.command, command.id), row(command)) }
         }
         for theme in ThemeStore.shared.builtIn + ThemeStore.shared.added {
-            let title = "Theme: \(theme.name)"
-            if let score = WordMatch.score(text, title) { found.append((score - 1, DrawbridgeResult(title: title, icon: "paintpalette", action: .useTheme(theme.name)))) }
+            let title = "Theme: \(theme.name)", modes = [false, true].filter(theme.has)
+            if let score = WordMatch.score(text, title) { found.append((score - 1, DrawbridgeResult(title: title, detail: modes.count == 2 ? "" : modes[0] ? "in dark mode" : "in light mode", icon: "paintpalette", action: .useTheme(theme.name)))) }
         }
         return Self.best(found)
     }

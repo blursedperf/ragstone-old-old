@@ -5,7 +5,7 @@ func testTabs() throws {
     func file(_ path: String) -> URL { notes.appendingPathComponent(path) }
     let tools = file("Projects/Tools.md"), beds = file("Projects/Garden/Beds.md"), twin = file("Tools.md")
     func names() -> [String] { tabs.tabs.map { $0.file?.lastPathComponent ?? "-" } }
-    func open(_ url: URL) -> Bool { main.sidebar(open: url) }
+    func open(_ url: URL) -> Bool { main.open( url) }
     func type(_ text: String) {
         let v = main.editor.textView
         window.makeFirstResponder(v)
@@ -14,14 +14,13 @@ func testTabs() throws {
     }
     try Data("twin".utf8).write(to: twin)
     main.use(notes)
-    sidebar.outline.expandItem(nil, expandChildren: true)
 
     // Opening
     check(open(tools) && names() == ["Tools.md"], "opens in the empty tab")
     check(open(plan) && open(beds), "opens more")
     check(names() == ["Tools.md", "Garden plan.md", "Beds.md"] && tabs.selected == 2, "new tabs follow this one: \(names())")
     check(open(tools) && tabs.selected == 0 && tabs.tabs.count == 3, "goes to the tab that has the file")
-    check(window.title == "Tools" && sidebar.outline.item(atRow: sidebar.outline.selectedRow).map { ($0 as! FileNode).url } == tools, "title and sidebar follow the tab")
+    check(window.title == "Tools", "the title follows the tab")
     check(TabLabel.labels(for: [tools, twin, beds, nil], root: notes).map(\.title) == ["Tools – Projects", "Tools – Notes", "Beds", "New Tab"], "same names are told apart")
     check(tabs.tabs.map { $0.view.isHidden } == [false, true, true], "one tab shows")
     snap("9-tabs")
@@ -62,12 +61,12 @@ func testTabs() throws {
     // Files that move or go away
     let renamed = file("Work/Tools.md")
     try fm.moveItem(at: file("Projects"), to: file("Work"))
-    main.sidebar(moved: file("Projects"), to: file("Work"))
+    main.moved(file("Projects"), to: file("Work"))
     check(tabs.tabs[2].file == renamed && tabs.tabs[0].file == file("Work/Garden/Beds.md"), "renaming a folder updates every tab")
     try fm.removeItem(at: renamed)
     tabs.diskChanged()
     check(names() == ["Beds.md", "Garden plan.md"] && tabs.current.file == plan, "a deleted file closes its tab: \(names())")
-    main.sidebar(trashed: file("Work"))
+    main.tabs.trashed( file("Work"))
     check(names() == ["Garden plan.md"], "trashing a folder closes its tabs")
 
     // Closing
@@ -103,7 +102,7 @@ func testReopening() throws {
     let files = (1...5).map { notes.appendingPathComponent("Many \($0).md") }
     let secret = scratch.appendingPathComponent("Secret.md")
     try Data("secret".utf8).write(to: secret)
-    for f in files { _ = main.sidebar(open: f) }
+    for f in files { _ = main.open( f) }
     tabs.move(4, to: 0)
     tabs.select(2)
     check(tabs.current.file == files[1], "chosen file")

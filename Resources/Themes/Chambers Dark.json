@@ -1,0 +1,13 @@
+{
+  "name": "Chambers Dark",
+  "dark": {
+    "background": "#1B1C1F", "text": "#DEDCD6", "secondary": "#BDBEC2", "faint": "#8F9096", "heading": "#8FA7C4",
+    "heading2": "#B48A9A", "heading3": "#9D95B8", "heading4": "#C49A6C", "heading5": "#8FA88A", "heading6": "#7FA3A0",
+    "strong": "#C49A6C", "emphasis": "#8FA88A", "link": "#8FA7C4", "missingLink": "#BDBEC2", "accent": "#8FA7C4",
+    "fill": "#8FA7C4", "onFill": "#121315", "marks": "#8F9096", "codeText": "#7FA3A0", "codeBackground": "#1F2023",
+    "highlight": "#4C4538", "line": "#676766", "hairline": "#4A4A4B", "selection": "#3E4651", "chrome": "#29292C",
+    "sidebar": "#161719", "topBar": "#29292C", "button": "#1B1C1F", "buttonText": "#BDBEC2", "buttonLine": "#676766",
+    "buttonKey": "#BDBEC2"
+  },
+  "tabs": { "style": "joined", "corner": 6, "width": 200, "height": 34 }
+}

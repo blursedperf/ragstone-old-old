@@ -21,8 +21,7 @@ class PrivateTextView: NSTextView {
     }
 
     /// For editing text fields, in place of the window's own.
-    static func forFields() -> PrivateTextView {
-        let editor = PrivateTextView()
+    static func forFields(_ editor: PrivateTextView = PrivateTextView()) -> PrivateTextView {
         editor.isFieldEditor = true
         editor.harden()
         editor.drawsBackground = false

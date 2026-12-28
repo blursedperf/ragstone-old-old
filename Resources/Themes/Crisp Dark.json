@@ -1,0 +1,13 @@
+{
+  "name": "Crisp Dark",
+  "dark": {
+    "background": "#11161B", "text": "#F1F6F9", "secondary": "#CBD7E0", "faint": "#8A9BA8", "heading": "#2DD4BF",
+    "heading2": "#7FB8D4", "heading3": "#C084FC", "heading4": "#FBBF24", "heading5": "#4ADE80", "heading6": "#94A3B8",
+    "strong": "#FB923C", "emphasis": "#4ADE80", "link": "#2DD4BF", "missingLink": "#CBD7E0", "accent": "#2DD4BF",
+    "fill": "#2DD4BF", "onFill": "#061A18", "marks": "#8A9BA8", "codeText": "#2DD4BF", "codeBackground": "#1A222A",
+    "highlight": "#3D3518", "line": "#5F6469", "hairline": "#42474C", "selection": "#194F4C", "chrome": "#142628",
+    "sidebar": "#141A20", "topBar": "#142628", "button": "#11161B", "buttonText": "#CBD7E0", "buttonLine": "#5F6469",
+    "buttonKey": "#CBD7E0"
+  },
+  "tabs": { "style": "joined", "corner": 6, "width": 200, "height": 34 }
+}

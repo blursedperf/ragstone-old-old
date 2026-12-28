@@ -1,7 +1,6 @@
 import AppKit
 
-final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolbarDelegate, NSMenuItemValidation, SidebarDelegate {
-    let sidebar = SidebarController()
+final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuItemValidation {
     let tabs = TabsController()
     /// What the chosen tab holds.
     var content: ContentController { tabs.current }
@@ -9,7 +8,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     let drawbridge = DrawbridgeController()
     let usage = Usage(Session.defaults)
     let pins = Pins(Session.defaults)
-    private let split = NSSplitViewController()
+    private(set) var layout: WindowLayout!
     private var folder: URL?
     private var watcher: FolderWatcher?
     let linkUpdater = LinkUpdater()
@@ -21,34 +20,28 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
                               styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                               backing: .buffered, defer: false)
         super.init(window: window)
-        let left = NSSplitViewItem(sidebarWithViewController: sidebar)
-        left.minimumThickness = 180
-        left.maximumThickness = 420
-        let right = NSSplitViewItem(viewController: tabs)
-        right.minimumThickness = 380
-        split.addSplitViewItem(left)
-        split.addSplitViewItem(right)
-        window.contentViewController = split
+        layout = WindowLayout(tabs: tabs, dock: drawbridge.dock)
+        window.contentViewController = layout
         window.setContentSize(NSSize(width: 1080, height: 720))
         window.title = "Ragstone"
         // Keeps window contents out of the system's saved application state.
         window.isRestorable = false
         window.delegate = self
-        let toolbar = NSToolbar(identifier: "main")
-        toolbar.delegate = self
-        toolbar.displayMode = .iconOnly
-        window.toolbar = toolbar
+        // The top bar takes the title bar's place, behind the window's buttons.
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.titlebarSeparatorStyle = .none
+        window.minSize = NSSize(width: 480, height: 320)
         window.center()
         window.setFrameAutosaveName("Main")
-        sidebar.delegate = self
         tabs.onChange = { [weak self] in self?.syncNote() }
         // The note stays open beside the file it embeds.
         tabs.onOpenEmbed = { [weak self] url in
-            guard let self, self.sidebar(open: url) else { return }
-            self.sidebar.setOpenNote(url, reveal: true)
+            guard let self, self.open(url) else { return }
             self.content.focus()
         }
         setUpDrawbridge()
+        setUpBars()
         tabs.onFollow = { [weak self] in self?.follow($0) }
         NotificationCenter.default.addObserver(self, selector: #selector(themeChanged), name: ThemeStore.changed, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(shortcutsChanged), name: ShortcutStore.changed, object: nil)
@@ -57,13 +50,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
 
     required init?(coder: NSCoder) { nil }
 
-    /// The title bar and sidebar. Everything else listens for itself.
-    @objc private func themeChanged() {
-        let theme = Theme.current
-        window?.titlebarAppearsTransparent = theme.hasOwnChrome
-        window?.backgroundColor = theme.color(.chrome)
-        sidebar.setBackground(theme.hasOwnChrome ? theme.color(.sidebar) : nil)
-    }
+    /// What shows for a moment while the window changes size. Everything else listens for itself.
+    @objc private func themeChanged() { window?.backgroundColor = Theme.current.color(.chrome) }
 
     // MARK: Folder
 
@@ -82,42 +70,42 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         let session = restoringTabs ? Session.load(finder) : nil
         if let old = folder, old != url { old.stopAccessingSecurityScopedResource() }
         folder = url
-        sidebar.show(url)
         tabs.reset(finder)
         let indexer = Indexer(root: url)
         self.indexer = indexer
         usage.use(folder: url.path)
         pins.use(folder: url.path)
-        indexer.onChange = { [weak self] in self?.drawbridge.refresh() }
+        indexer.onChange = { [weak self] in
+            self?.drawbridge.refresh()
+            self?.updateBottomBar()
+        }
         indexer.refresh()
         watcher = FolderWatcher(url) { [weak self] in
             indexer.refresh()
-            self?.sidebar.refresh()
+            self?.drawbridge.refresh()
             // Look for the files again first, so that links and embeds see what is there now.
             finder.refresh { self?.tabs.diskChanged() }
         }
-        window?.makeFirstResponder(sidebar.outline)
         if let session {
             tabs.restore(session)
-            sidebar.setOpenNote(content.file, reveal: true)
             content.focus()
         }
     }
 
-    /// Matches the title and the sidebar to the chosen tab.
+    /// Matches the title, the Drawbridge and the bottom bar to the chosen tab.
     private func syncNote() {
         let note = content.file
         window?.title = note.map(Self.title) ?? folder?.lastPathComponent ?? "Ragstone"
-        window?.subtitle = note == nil ? "" : folder?.lastPathComponent ?? ""
-        sidebar.setOpenNote(note)
+        drawbridge.refresh()
+        updateBottomBar()
         if let folder { tabs.session.save(for: folder) }
     }
 
     private static func title(_ url: URL) -> String { FileNode(url: url, isFolder: false).title }
 
-    // MARK: Sidebar
+    // MARK: Files
 
-    func sidebar(open url: URL) -> Bool {
+    func open(_ url: URL) -> Bool {
         do {
             try tabs.open(url)
             if let folder { usage.record(.note, String(url.path.dropFirst(folder.path.count + 1))) }
@@ -131,12 +119,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         }
     }
 
-    func sidebarWillChangeFiles() -> Bool {
-        linkUpdater.wait()
-        return tabs.saveAll()
-    }
-
-    func sidebar(moved old: URL, to new: URL) {
+    /// Follows a file or folder to its new place.
+    func moved(_ old: URL, to new: URL) {
         tabs.moved(old, to: new)
         if let folder {
             let path = { (url: URL) in String(url.path.dropFirst(folder.path.count + 1)) }
@@ -147,16 +131,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         updateLinks(from: old, to: new)
     }
 
-    func sidebar(trashed url: URL) { tabs.trashed(url) }
-
     // MARK: Commands
 
-    @objc func newNote(_ sender: Any?) { sidebar.newNote(sender) }
-    @objc func newFolder(_ sender: Any?) { sidebar.newFolder(sender) }
     @objc func saveNote(_ sender: Any?) { _ = content.save() }
     @objc func focusEditor(_ sender: Any?) { content.focus() }
-    @objc func toggleSidebar(_ sender: Any?) { split.toggleSidebar(sender) }
-    func showSidebar() { split.splitViewItems.first?.isCollapsed = false }
 
     @objc func newTab(_ sender: Any?) { tabs.newTab() }
     @objc func nextTab(_ sender: Any?) { tabs.step(1) }
@@ -180,44 +158,17 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         case #selector(newNote(_:)), #selector(newFolder(_:)), #selector(newTab(_:)), #selector(toggleDrawbridge(_:)), #selector(showTasks(_:)), #selector(addTask(_:)),
              #selector(showDaily(_:)), #selector(openDay(_:)), #selector(openNextDay(_:)), #selector(carryOverToToday(_:)): folder != nil
         case #selector(nextTab(_:)), #selector(previousTab(_:)): tabs.tabs.count > 1
-        case #selector(saveNote(_:)), #selector(togglePin(_:)): content.file != nil
+        case #selector(saveNote(_:)), #selector(togglePin(_:)), #selector(renameFile(_:)): content.file != nil
+        case #selector(placeDrawbridge(_:)): placeItem(item)
         case #selector(embedFile(_:)): editor.note != nil
         default: true
         }
     }
 
-    // MARK: Toolbar
+    @objc private func shortcutsChanged() { showDrawbridgeButton() }
 
-    private static let newNoteItem = NSToolbarItem.Identifier("newNote")
-    private static let drawbridgeItem = NSToolbarItem.Identifier("drawbridge")
-
-    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, Self.drawbridgeItem, Self.newNoteItem]
-    }
-
-    func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { toolbarDefaultItemIdentifiers(toolbar) }
-
-    func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier id: NSToolbarItem.Identifier, willBeInsertedIntoToolbar: Bool) -> NSToolbarItem? {
-        guard id == Self.newNoteItem || id == Self.drawbridgeItem else { return nil }
-        let isDrawbridge = id == Self.drawbridgeItem
-        let item = NSToolbarItem(itemIdentifier: id)
-        item.label = isDrawbridge ? "Drawbridge" : "New Note"
-        showShortcut(on: item)
-        item.image = NSImage(systemSymbolName: isDrawbridge ? "magnifyingglass" : "square.and.pencil", accessibilityDescription: item.label)
-        item.isBordered = true
-        item.target = self
-        item.action = isDrawbridge ? #selector(toggleDrawbridge(_:)) : #selector(newNote(_:))
-        return item
-    }
-
-    private func showShortcut(on item: NSToolbarItem) {
-        let id = item.itemIdentifier == Self.drawbridgeItem ? "app:drawbridge" : "app:new-note"
-        item.toolTip = item.label + (ShortcutStore.shared.shortcut(for: id).map { " (\($0.symbols))" } ?? "")
-    }
-
-    @objc private func shortcutsChanged() {
-        window?.toolbar?.items.filter { [Self.newNoteItem, Self.drawbridgeItem].contains($0.itemIdentifier) }.forEach(showShortcut)
-    }
+    /// Text fields are typed in a hardened editor.
+    func windowWillReturnFieldEditor(_ sender: NSWindow, to client: Any?) -> Any? { client as? NSTextField === drawbridge.view.field ? drawbridge.editor : nil }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         NSApp.terminate(nil)

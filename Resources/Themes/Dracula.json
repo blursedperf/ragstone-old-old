@@ -1,0 +1,13 @@
+{
+  "name": "Dracula",
+  "dark": {
+    "background": "#282A36", "text": "#F8F8F2", "secondary": "#CCCCC7", "faint": "#97A2C1", "heading": "#BD93F9",
+    "heading2": "#FF79C6", "heading3": "#BD93F9", "heading4": "#FFB86C", "heading5": "#50FA7B", "heading6": "#35A0D4",
+    "strong": "#FFB86C", "emphasis": "#50FA7B", "link": "#BD93F9", "missingLink": "#CCCCC7", "accent": "#BD93F9",
+    "fill": "#BD93F9", "onFill": "#1E2029", "marks": "#97A2C1", "codeText": "#35A0D4", "codeBackground": "#282A36",
+    "highlight": "#5C604C", "line": "#73747A", "hairline": "#54555D", "selection": "#554A71", "chrome": "#373843",
+    "sidebar": "#1E2029", "topBar": "#373843", "button": "#282A36", "buttonText": "#CCCCC7", "buttonLine": "#73747A",
+    "buttonKey": "#CCCCC7"
+  },
+  "tabs": { "style": "joined", "corner": 6, "width": 200, "height": 34 }
+}

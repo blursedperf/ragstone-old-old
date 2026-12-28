@@ -10,12 +10,14 @@ final class TabItemView: NSView {
     /// The drag ended. Gives the position the tab started from.
     var onDrop: (Int) -> Void = { _ in }
     var index: () -> Int = { 0 }
+    /// The pointer came or went, which changes how the row is drawn.
+    var onHover: () -> Void = {}
 
     private let icon = NSImageView()
     private let title = NSTextField(labelWithString: "")
     private let closeButton = NSButton()
     private var isSelected = false
-    private var isHovering = false
+    private(set) var isHovering = false
     /// Where a press began: the pointer, the tab's left edge, and its position.
     private var press: (x: CGFloat, left: CGFloat, index: Int)?
     private var isDragging = false
@@ -68,19 +70,14 @@ final class TabItemView: NSView {
 
     func themeChanged() {
         title.textColor = Theme.current.color(isSelected ? .text : .secondary)
-        icon.contentTintColor = Theme.current.color(.secondary)
-        needsDisplay = true
+        icon.contentTintColor = Theme.current.color(isSelected ? .accent : .secondary)
+        closeButton.contentTintColor = Theme.current.color(.secondary)
     }
 
     private func refresh() {
-        closeButton.isHidden = !(isSelected || isHovering)
-        needsDisplay = true
-    }
-
-    override func draw(_ dirtyRect: NSRect) {
-        guard isSelected || isHovering else { return }
-        (isSelected ? NSColor.tertiarySystemFill : .quinarySystemFill).setFill()
-        NSBezierPath(roundedRect: bounds.insetBy(dx: 3, dy: 4), xRadius: 6, yRadius: 6).fill()
+        // Always there, but fainter until the tab is chosen or pointed at.
+        closeButton.alphaValue = isSelected || isHovering ? 1 : 0.55
+        onHover()
     }
 
     // MARK: Mouse

@@ -37,6 +37,7 @@ enum CommandList {
     static let menus = [
         Menu(title: "Ragstone", groups: [
             [Command("app:about", "About Ragstone", #selector(NSApplication.orderFrontStandardAboutPanel(_:)))],
+            [Command("app:settings", "Settings…", #selector(AppDelegate.showSettings(_:)), Shortcut(","), fixed: true, aliases: ["Preferences", "Options"])],
             [Command("app:shortcuts", "Keyboard Shortcuts…", #selector(AppDelegate.showShortcuts(_:)), aliases: ["Hotkeys", "Change keys"]),
              Command("app:secure-input", "Secure Keyboard Entry", #selector(AppDelegate.toggleSecureInput(_:)))],
             [Command("app:hide", "Hide Ragstone", #selector(NSApplication.hide(_:)), Shortcut("h"), fixed: true),
@@ -50,6 +51,7 @@ enum CommandList {
              Command("app:new-tab", "New Tab", #selector(MainWindowController.newTab(_:)), Shortcut("t"))],
             [Command("app:choose-folder", "Choose Folder…", #selector(MainWindowController.chooseFolder(_:)), Shortcut("o"), aliases: ["Open folder", "Switch folder"])],
             [Command("app:save", "Save", #selector(MainWindowController.saveNote(_:)), Shortcut("s")),
+             Command("app:rename-note", "Rename…", #selector(MainWindowController.renameFile(_:)), aliases: ["Change name"]),
              Command("app:toggle-pin-note", "Pin or Unpin in Coffer", #selector(MainWindowController.togglePin(_:)))],
             [Command("app:close-tab", "Close Tab", #selector(MainWindowController.closeTab(_:)), Shortcut("w")),
              Command("app:close-window", "Close Window", #selector(NSWindow.performClose(_:)), Shortcut("w", [.command, .shift]))],
@@ -76,8 +78,8 @@ enum CommandList {
         Menu(title: "View", groups: [
             [Command("app:drawbridge", "Open or Close the Drawbridge", #selector(MainWindowController.toggleDrawbridge(_:)), Shortcut("j"), aliases: ["Search"]),
              Command("tasks:open", "Show Tasks", #selector(MainWindowController.showTasks(_:)), aliases: ["To do"])],
-            [Command("app:toggle-sidebar", "Toggle Sidebar", #selector(MainWindowController.toggleSidebar(_:)), Shortcut("s", [.command, .control])),
-             Command("app:full-screen", "Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), Shortcut("f", [.command, .control]))],
+            DrawbridgePosition.allCases.map { Command("app:drawbridge-\($0.rawValue)", "Drawbridge: \($0.title)", #selector(MainWindowController.placeDrawbridge(_:)), tag: $0.tag, aliases: ["Dock", "Sidebar"]) },
+            [Command("app:full-screen", "Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), Shortcut("f", [.command, .control]))],
         ]),
         Menu(title: "Day", groups: [
             [Command("daily-planner:open-plank", "Show Daily", #selector(MainWindowController.showDaily(_:)), aliases: ["Planner", "Calendar"])],

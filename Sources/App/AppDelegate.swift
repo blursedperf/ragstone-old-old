@@ -2,10 +2,11 @@ import AppKit
 import Carbon.HIToolbox
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
-    private static let secureInputKey = "secureKeyboardEntry"
+    static let secureInputKey = "secureKeyboardEntry"
     private var main: MainWindowController!
     private var secureInputOn = false
     private var menu: MainMenu!
+    private lazy var settings = SettingsWindowController()
     private lazy var shortcuts = ShortcutsWindowController(.shared)
 
     func applicationWillFinishLaunching(_ notification: Notification) {
@@ -42,6 +43,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }
+
+    @objc func showSettings(_ sender: Any?) { settings.show(main) }
+    @objc func chooseFolder(_ sender: Any?) {
+        main.showWindow(nil)
+        main.chooseFolder(sender)
+    }
 
     @objc func showShortcuts(_ sender: Any?) { shortcuts.showWindow(sender) }
 

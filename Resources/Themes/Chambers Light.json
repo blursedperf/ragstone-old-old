@@ -1,0 +1,13 @@
+{
+  "name": "Chambers Light",
+  "light": {
+    "background": "#F8F6F1", "text": "#22201B", "secondary": "#4C483F", "faint": "#69655B", "heading": "#2C4A75",
+    "heading2": "#7A3550", "heading3": "#55487E", "heading4": "#8F5424", "heading5": "#3F6B45", "heading6": "#2F6863",
+    "strong": "#8F5424", "emphasis": "#3F6B45", "link": "#2C4A75", "missingLink": "#4C483F", "accent": "#2C4A75",
+    "fill": "#2C4A75", "onFill": "#FFFFFF", "marks": "#69655B", "codeText": "#2F6863", "codeBackground": "#EFECE5",
+    "highlight": "#D3CAB2", "line": "#8F8D88", "hairline": "#B6B4AF", "selection": "#BBC2CC", "chrome": "#E5E3DE",
+    "sidebar": "#F0EDE6", "topBar": "#E5E3DE", "button": "#F8F6F1", "buttonText": "#4C483F", "buttonLine": "#8F8D88",
+    "buttonKey": "#4C483F"
+  },
+  "tabs": { "style": "joined", "corner": 6, "width": 200, "height": 34 }
+}

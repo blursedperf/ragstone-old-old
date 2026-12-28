@@ -130,7 +130,7 @@ final class Styler {
         case .heading(let level):
             size = (theme.size * Self.headingScale[level - 1]).rounded()
             bold = true
-            color = theme.color(level == 6 ? .secondary : .heading)
+            color = theme.color(.heading(level))
             style = paragraph(before: line.start == 0 ? 0 : size * 0.3, after: 6, first: quoteIndent, head: quoteIndent)
         case .bullet, .ordered, .task:
             let marker = String(decoding: u[(line.start + s.markerStart)..<(line.start + s.bodyStart)], as: UTF16.self)
@@ -227,6 +227,9 @@ final class Styler {
                 let isMono = mono || r.contains(.code)
                 a[.font] = font(r.contains(.code) && !mono ? size - 1.5 : textSize, mono: isMono,
                                 bold: bold || r.contains(.bold), italic: r.contains(.italic) || r.contains(.image))
+                // Bold and italic have colours of their own, except in headings.
+                if !bold, !mono, r.contains(.bold) || r.contains(.italic) { a[.foregroundColor] = theme.color(r.contains(.bold) ? .strong : .emphasis) }
+                if r.contains(.code), !mono { a[.foregroundColor] = theme.color(.codeText) }
                 if done { a[.foregroundColor] = theme.color(.secondary) }
                 if r.contains(.link) { a[.foregroundColor] = theme.color(.link) }
                 if r.contains(.image) { a[.foregroundColor] = theme.color(.secondary) }

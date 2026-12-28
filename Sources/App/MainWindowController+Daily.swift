@@ -63,7 +63,6 @@ extension MainWindowController {
         guard let finder = tabs.finder, finder.file(at: path) == nil else { return path }
         let folder = try finder.makeFolder([DailyNote.folder])
         try Data(DailyNote.new(day).utf8).write(to: folder.appendingPathComponent(day.text + ".md"), options: .withoutOverwriting)
-        sidebar.refresh()
         return path
     }
 
