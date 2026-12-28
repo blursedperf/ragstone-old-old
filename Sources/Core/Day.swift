@@ -87,7 +87,9 @@ struct Day: Hashable, Comparable {
 
     /// "28 Dec"
     var shortName: String { shown(.dateTime.day().month(.abbreviated)) }
-    var isWeekend: Bool { [0, 6].contains(((number + 1) % 7 + 7) % 7) }
+    /// 0 for Sunday to 6 for Saturday.
+    var weekdayNumber: Int { ((number + 1) % 7 + 7) % 7 }
+    var isWeekend: Bool { [0, 6].contains(weekdayNumber) }
 
     /// How a due date reads next to today.
     func name(from today: Day) -> String {

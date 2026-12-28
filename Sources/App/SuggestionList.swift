@@ -15,16 +15,17 @@ final class SuggestionList: NSObject, NSTableViewDataSource, NSTableViewDelegate
 
     private unowned let textView: NSTextView
     private let label: String
-    private let table = NSTableView(), scroll = NSScrollView()
+    private let table = PointerTable(), scroll = NSScrollView()
     private lazy var panel = makePanel()
 
     init(_ textView: NSTextView, label: String) { (self.textView, self.label) = (textView, label) }
 
     private func makePanel() -> NSPanel {
-        let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        let panel = PointerPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
+        panel.acceptsMouseMovedEvents = true
         let back = NSVisualEffectView()
         back.material = .menu
         back.state = .active

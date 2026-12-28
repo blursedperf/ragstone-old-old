@@ -10,7 +10,7 @@ func testPropertiesBox() throws {
     _ = main.open(file)
     window.makeFirstResponder(view)
     let props = editor.properties, box = props.view, field = box.editor
-    spin()
+    wait(3) { box.superview === view && box.frame.height > 0 } // Placed just after the note opens.
     var text: String { view.string }
     func press(_ key: String, _ held: NSEvent.ModifierFlags = [], _ code: UInt16 = 0) {
         let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: held, timestamp: 0, windowNumber: window.windowNumber, context: nil, characters: key, charactersIgnoringModifiers: key, isARepeat: false, keyCode: code)!

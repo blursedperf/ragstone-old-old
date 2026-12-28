@@ -11,6 +11,7 @@ extension CommandList {
         zip(["Narrow", "Widen", "Shorten", "Heighten"], zip(["narrower", "wider", "shorter", "taller"], zip(PaneTree.Side.allCases, arrows))).map { title, rest in
             Command("app:pane-" + rest.0, title + " Pane", #selector(MainWindowController.resizePane(_:)), Shortcut(rest.1.1, [.control, .command]), tag: rest.1.0.rawValue, aliases: ["Resize pane"])
         } + [Command("app:equalise-panes", "Equalise Panes", #selector(MainWindowController.equalisePanes(_:)), Shortcut("=", [.shift, .command]), aliases: ["Equalize panes", "Same size"])],
+        [Command("app:toggle-stacked-tabs", "Looseleaf Tabs", #selector(MainWindowController.toggleLooseleaf(_:)), aliases: ["Stacked tabs", "Sliding panes", "Side by side"])],
         [Command("app:zoom-pane", "Zoom Pane", #selector(MainWindowController.zoomPane(_:)), Shortcut("return", [.shift, .command]), aliases: ["Maximise pane", "Full screen pane"]),
          Command("app:rotate-split", "Rotate Split", #selector(MainWindowController.rotatePanes(_:)), aliases: ["Rotate panes", "Flip split"])],
         sides("app:swap-pane-", "Swap Pane", #selector(MainWindowController.swapPane(_:)), isPlace: true, aliases: ["Exchange panes"]),

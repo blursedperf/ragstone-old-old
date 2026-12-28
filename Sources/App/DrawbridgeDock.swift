@@ -107,11 +107,11 @@ final class DrawbridgeDock: NSView {
 }
 
 /// The edge of the sidebar, which is dragged to change its width.
-private final class DockEdge: NSView {
+private final class DockEdge: NSView, PointerView {
     var onDrag: (CGFloat) -> Void = { _ in }
     var onDrop: () -> Void = {}
     override var mouseDownCanMoveWindow: Bool { false }
-    override func resetCursorRects() { addCursorRect(bounds, cursor: .resizeLeftRight) }
+    func pointer(at point: NSPoint, command: Bool) -> NSCursor? { .resizeLeftRight }
     override func mouseDown(with event: NSEvent) {}
     override func mouseDragged(with event: NSEvent) { onDrag(event.locationInWindow.x) }
     override func mouseUp(with event: NSEvent) { onDrop() }

@@ -62,6 +62,6 @@ extension DrawbridgeSearch {
     func addToDay(_ typed: String, _ day: Day) -> DrawbridgeResult {
         let today = Day.today(), (line, section) = DailyNote.line(for: typed)
         let name = day == today ? "today’s note" : day.fullName
-        return DrawbridgeResult(title: "Add “\(line.dropFirst(6))” to \(name)", detail: "under \(section.rawValue)", icon: "calendar.day.timeline.left", action: .addToDay(typed, day))
+        return DrawbridgeResult(title: "Add “\(line.dropFirst(6))” to \(name)", detail: "under \(section.name)", icon: "calendar.day.timeline.left", action: .addToDay(typed, day))
     }
 }

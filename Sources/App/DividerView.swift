@@ -10,7 +10,7 @@ final class DividerView: NSView {
     var onMove: (CGFloat) -> Void = { _ in }
     var onDone: () -> Void = {}
 
-    private var isRow: Bool { divider?.isRow ?? true }
+    var isRow: Bool { divider?.isRow ?? true }
 
     func show(_ divider: PaneTree.Divider) {
         let turned = divider.isRow != isRow
@@ -32,7 +32,6 @@ final class DividerView: NSView {
     // MARK: Mouse
 
     override var mouseDownCanMoveWindow: Bool { false }
-    override func resetCursorRects() { addCursorRect(bounds, cursor: isRow ? .resizeLeftRight : .resizeUpDown) }
     override func mouseDown(with event: NSEvent) {}
     override func mouseUp(with event: NSEvent) { onDone() }
 

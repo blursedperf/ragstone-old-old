@@ -50,6 +50,8 @@ final class EditorController: NSViewController, NSTextViewDelegate {
         textView.onDropFiles = { [weak self] in self?.embed($0, at: $1) }
         textView.onFollow = { [weak self] in self?.onFollow($0) }
         for completer in [completer, tables.cellCompleter] { completer.names = { [weak self] in self?.finder?.linkNames() ?? [] } }
+        slash.templates = { [weak self] in self?.finder?.templates() ?? [] }
+        slash.onTemplate = { [weak self] in self?.insertTemplate($0, at: $1) }
         scroll.contentView.postsBoundsChangedNotifications = true
         NotificationCenter.default.addObserver(self, selector: #selector(scrolled), name: NSView.boundsDidChangeNotification, object: scroll.contentView)
         scroll.contentView.postsFrameChangedNotifications = true

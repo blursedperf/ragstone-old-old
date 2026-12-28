@@ -84,13 +84,15 @@ final class PlannerButton: NSButton, PlannerStop {
         if [" ", "\r", "\u{3}"].contains(event.charactersIgnoringModifiers) { if !event.isARepeat { performClick(nil) } } else { nextResponder?.keyDown(with: event) }
     }
 
-    private var words: NSAttributedString {
+    private var words: NSAttributedString { words(isOn || look == .prominent) }
+
+    private func words(_ isBold: Bool) -> NSAttributedString {
         let theme = Theme.current
-        return PlannerLook.text(title, PlannerLook.font(12, isOn || look == .prominent ? .semibold : .regular), theme.color(look == .prominent ? .onFill : isOn ? .accent : look == .bare ? .secondary : .text))
+        return PlannerLook.text(title, PlannerLook.font(12, isBold ? .semibold : .regular), theme.color(look == .prominent ? .onFill : isOn ? .accent : look == .bare ? .secondary : .text))
     }
 
-    /// The least width that shows it all.
-    var width: CGFloat { title.isEmpty ? 26 : words.size().width.rounded(.up) + 2 * pad + (symbol == nil ? 0 : 18) }
+    /// The least width that shows it all, even in bold, so that choosing one of a row moves none of them.
+    var width: CGFloat { title.isEmpty ? 26 : words(true).size().width.rounded(.up) + 2 * pad + (symbol == nil ? 0 : 18) }
 
     override func draw(_ dirtyRect: NSRect) {
         let theme = Theme.current, shape = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 4, yRadius: 4)

@@ -56,8 +56,9 @@ extension MainWindowController {
     func make(_ day: Day) throws -> String {
         let path = DailyNote.path(day)
         guard let finder = tabs.finder, finder.file(at: path) == nil else { return path }
-        let folder = try finder.makeFolder([DailyNote.folder])
-        try Data(DailyNote.new(day).utf8).write(to: folder.appendingPathComponent(day.text + ".md"), options: .withoutOverwriting)
+        var parts = path.split(separator: "/").map(String.init)
+        let name = parts.removeLast(), folder = try finder.makeFolder(parts), template = DailyNote.style.template
+        try Data(DailyNote.new(day, from: template.isEmpty ? nil : text(of: template)).utf8).write(to: folder.appendingPathComponent(name), options: .withoutOverwriting)
         return path
     }
 

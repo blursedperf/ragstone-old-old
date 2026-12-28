@@ -4,12 +4,11 @@ import AppKit
 final class TabItemView: NSView {
     var onSelect: () -> Void = {}
     var onClose: () -> Void = {}
-    var onCloseOthers: () -> Void = {}
     /// The left edge the tab should have while it is being dragged, and where the pointer is in the window.
     var onDrag: (CGFloat, NSPoint) -> Void = { _, _ in }
     /// The drag ended. Gives the position the tab started from.
     var onDrop: (Int) -> Void = { _ in }
-    var onSplit: (PaneTree.Side) -> Void = { _ in }
+    var makeMenu: () -> NSMenu? = { nil }
     /// Its pane is the one in use, which is shown when there are others.
     var isInUse = true { didSet { if isInUse != oldValue { themeChanged() } } }
     var index: () -> Int = { 0 }
@@ -108,6 +107,7 @@ final class TabItemView: NSView {
         if !isDragging, abs(distance) < 5, abs(event.locationInWindow.y - press.y) < 5 { return }
         if !isDragging { superview?.addSubview(self) } // Brings it in front of the others.
         isDragging = true
+        NSCursor.closedHand.set()
         onDrag(press.left + distance, event.locationInWindow)
     }
 
@@ -122,21 +122,9 @@ final class TabItemView: NSView {
         if event.buttonNumber == 2 { onClose() } else { super.otherMouseUp(with: event) }
     }
 
-    override func menu(for event: NSEvent) -> NSMenu? {
-        let menu = NSMenu()
-        menu.allowsContextMenuPlugIns = false
-        menu.addItem(withTitle: "Close Tab", action: #selector(closeTab), keyEquivalent: "").target = self
-        menu.addItem(withTitle: "Close Other Tabs", action: #selector(closeOthers), keyEquivalent: "").target = self
-        menu.addItem(.separator())
-        menu.addItem(withTitle: "Split Right", action: #selector(splitRight), keyEquivalent: "").target = self
-        menu.addItem(withTitle: "Split Down", action: #selector(splitDown), keyEquivalent: "").target = self
-        return menu
-    }
+    override func menu(for event: NSEvent) -> NSMenu? { makeMenu() }
 
     @objc private func closeTab() { onClose() }
-    @objc private func closeOthers() { onCloseOthers() }
-    @objc private func splitRight() { onSplit(.right) }
-    @objc private func splitDown() { onSplit(.down) }
 
     override func accessibilityPerformPress() -> Bool {
         onSelect()

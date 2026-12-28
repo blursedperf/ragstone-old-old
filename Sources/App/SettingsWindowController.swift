@@ -12,7 +12,7 @@ final class SettingsWindowController: NSWindowController {
         window.isRestorable = false
         super.init(window: window)
         for (title, symbol, page) in [("Appearance", "paintpalette", AppearancePage()), ("Drawbridge", "sidebar.left", DrawbridgePage { [weak self] in self?.main?.drawbridge }),
-                                      ("Planner", "calendar", PlannerSettingsPage()), ("Files", "folder", FilesPage()), ("Security", "lock", SecurityPage())] as [(String, String, SettingsPage)] {
+                                      ("Planner", "calendar", PlannerSettingsPage()), ("Daily Notes", "sun.max", DailyNotesPage { [weak self] in self?.main }), ("Files", "folder", FilesPage()), ("Security", "lock", SecurityPage())] as [(String, String, SettingsPage)] {
             page.title = title
             let item = NSTabViewItem(viewController: page)
             item.label = title
@@ -84,6 +84,14 @@ class SettingsPage: NSViewController {
         grid.addRow(with: [label, right]).rowAlignment = .firstBaseline
     }
 
+    /// What was typed is used on Return, or when the keyboard goes elsewhere. False puts back what was there.
+    func field(_ text: String, _ placeholder: String, _ change: @escaping (String) -> Bool) -> NSTextField { SettingField(text, placeholder, change) }
+
+    override func viewWillDisappear() {
+        super.viewWillDisappear()
+        view.window?.makeFirstResponder(nil)
+    }
+
     func popUp(_ choices: [String], _ chosen: Int?, _ change: @escaping (Int) -> Void) -> NSPopUpButton {
         let button = PopUp(change)
         // Not addItems(withTitles:), which drops repeats.
@@ -96,6 +104,23 @@ class SettingsPage: NSViewController {
     func checkBox(_ title: String, _ isOn: Bool, _ change: @escaping (Bool) -> Void) -> NSButton { CheckBox(title, isOn, change) }
 
     func button(_ title: String, _ action: Selector, _ target: AnyObject? = nil) -> NSButton { NSButton(title: title, target: target, action: action) }
+}
+
+private final class SettingField: NSTextField, NSTextFieldDelegate {
+    private var change: (String) -> Bool = { _ in true }
+    private var saved = ""
+    convenience init(_ text: String, _ placeholder: String, _ change: @escaping (String) -> Bool) {
+        self.init(string: text)
+        (saved, self.change, placeholderString, delegate) = (text, change, placeholder, self)
+        widthAnchor.constraint(equalToConstant: 240).isActive = true
+    }
+    func controlTextDidEndEditing(_ notification: Notification) {
+        guard stringValue != saved else { return }
+        if change(stringValue) { saved = stringValue } else {
+            NSSound.beep()
+            stringValue = saved
+        }
+    }
 }
 
 private final class PopUp: NSPopUpButton {

@@ -32,6 +32,15 @@ final class SlabTabs: NSStackView {
 
     required init?(coder: NSCoder) { nil }
 
+    /// As wide whether or not it is chosen, so that the others stay where they are.
+    private static func name(_ title: String, _ isChosen: Bool, _ color: NSColor) -> NSAttributedString {
+        func text(_ weight: NSFont.Weight) -> NSMutableAttributedString { NSMutableAttributedString(string: title, attributes: [.font: NSFont.systemFont(ofSize: 12, weight: weight), .foregroundColor: color]) }
+        let bold = text(.semibold), plain = text(.regular)
+        if isChosen { return bold }
+        plain.addAttribute(.kern, value: (bold.size().width - plain.size().width) / CGFloat(max(title.count, 1)), range: NSRange(location: 0, length: plain.length))
+        return plain
+    }
+
     @objc private func clicked(_ sender: NSButton) { onChoose(Slab.allCases[sender.tag]) }
 
     /// `chosen` is nil while search results cover the slabs.
@@ -42,7 +51,7 @@ final class SlabTabs: NSStackView {
         for (button, slab) in zip(buttons, Slab.allCases) {
             let isChosen = slab == chosen
             let color = theme.color(isChosen ? .accent : .secondary)
-            button.attributedTitle = NSAttributedString(string: slab.title, attributes: [.font: NSFont.systemFont(ofSize: 12, weight: isChosen ? .semibold : .regular), .foregroundColor: color])
+            button.attributedTitle = Self.name(slab.title, isChosen, color)
             button.contentTintColor = color
             button.imagePosition = isNarrow && !isChosen ? .imageOnly : .imageLeading
             button.setAccessibilityValue(isChosen)

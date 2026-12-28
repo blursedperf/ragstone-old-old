@@ -1,7 +1,7 @@
 import AppKit
 
 /// The mouse in the box of properties.
-extension PropertiesView {
+extension PropertiesView: PointerView {
     override func mouseDown(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
         if layout.yaml.contains(point) {
@@ -49,10 +49,12 @@ extension PropertiesView {
         return (.value(n), { [self] in if editing != .value(n) { edit(.value(n)) } })
     }
 
-    override func mouseMoved(with event: NSEvent) {
-        let point = convert(event.locationInWindow, from: nil), row = layout.rows.first { $0.frame.contains(point) }
-        let isText = row.map { !$0.icon.contains(point) && $0.kinds.isEmpty && !$0.chips.contains { $0.cross.contains(point) } } == true
-        (isText ? NSCursor.iBeam : .arrow).set()
+    func pointer(at point: NSPoint, command: Bool) -> NSCursor? {
+        guard let n = layout.rows.firstIndex(where: { $0.frame.contains(point) }) else { return .pointingHand }
+        let row = layout.rows[n], isName = point.x < layout.divider
+        if row.icon.contains(point) || row.chips.contains(where: { $0.cross.contains(point) }) || row.kinds.contains(where: { $0.frame.contains(point) }) { return .pointingHand }
+        if !isName, n < entries.count { return kinds[n] == .checkbox ? .pointingHand : entries[n].isSimple ? .iBeam : .arrow }
+        return isName ? .iBeam : .arrow
     }
 
     // MARK: The menu of a property

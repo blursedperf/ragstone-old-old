@@ -51,6 +51,7 @@ final class DrawbridgeController: NSObject, NSWindowDelegate, NSTextFieldDelegat
 
     private func makePanel() -> NSPanel {
         let panel = DrawbridgePanel(contentRect: .zero, styleMask: [.borderless], backing: .buffered, defer: true)
+        panel.acceptsMouseMovedEvents = true
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
@@ -74,6 +75,11 @@ final class DrawbridgeController: NSObject, NSWindowDelegate, NSTextFieldDelegat
         view.table.dataSource = self
         view.table.delegate = self
         view.table.target = self
+        view.table.canClick = { [weak self] row in
+            guard let self, self.rows.indices.contains(row), case .result(let result) = self.rows[row] else { return false }
+            if case .none = result.action { return result.strip != nil }
+            return true
+        }
         view.table.action = #selector(clicked)
         view.table.onMenu = { [weak self] in self?.menu(for: $0) }
         NotificationCenter.default.addObserver(self, selector: #selector(themeChanged), name: ThemeStore.changed, object: nil)

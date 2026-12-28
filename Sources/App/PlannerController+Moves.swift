@@ -93,6 +93,7 @@ extension PlannerController {
 
     /// Shows what is dragged, and where it would go. `point` is in the window.
     func carry(_ item: PlanItem, to point: NSPoint, grip: CGFloat = 0) {
+        NSCursor.closedHand.set()
         carried.show(item.title, at: view.convert(point, from: nil), in: view)
         page?.mark(place(item, point, grip), item)
         let over = bar.convert(point, from: nil)

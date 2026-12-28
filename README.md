@@ -24,6 +24,11 @@ the window. Closing a pane's last tab closes the pane.
 pane's size, as dragging the line does, ⇧⌘= makes them equal, and ⇧⌘↩ shows one alone. The **Panes** menu has the rest.
 Panes come back at the next launch.
 
+Looseleaf Tabs, in the Panes menu and a tab's own menu, lays a pane's tabs side by side like loose pages. They scroll
+sideways, and fold at the edges into spines with their names. Click a spine to bring its page back, or drag it as you
+would a tab. Settings can keep the tabs above the pages as well. Notes opened from the planner go in a pane like this
+beside it.
+
 ### Links
 
 `[[Note]]` links to a note by name, and `[label](Folder/Note.md)` by its place. Typing `[[` suggests names. Click a link to follow it, or
@@ -98,6 +103,17 @@ item. ↩ on Properties folds the box.
 Changes are written to the note at once, and leave comments and the order alone. The </> button shows the lines as they
 are written until the caret leaves them. So does Find. Lines that are not understood always show, and a value with
 others inside it can only be changed there.
+
+### Templates
+
+Notes in the folder Templates are templates. ⌘N asks for a name, a folder and a template to start from, which can also
+be one of those built in. In a note, / lists templates with everything else, and Insert Template… in the Insert menu
+lists only them. A template's properties join those the note has. Save as Template… makes one from the note, or from
+what is selected in it.
+
+{{title}}, {{date}}, {{time}}, {{day}}, {{yesterday}} and {{tomorrow}} are filled in, {{date:D MMMM YYYY}} is written
+that way, and {{cursor}} is where the caret goes. Settings has the templates folder under Files. Under Daily Notes it
+has the folder, names, template and headings of the notes for days. Both are kept for each notes folder.
 
 ### Tables
 

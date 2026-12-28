@@ -37,7 +37,6 @@ final class PropertiesView: NSView, NSMenuItemValidation {
         setAccessibilityElement(true)
         setAccessibilityRole(.group)
         setAccessibilityLabel("Properties")
-        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .activeInKeyWindow, .inVisibleRect], owner: self))
     }
 
     required init?(coder: NSCoder) { nil }

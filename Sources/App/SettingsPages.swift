@@ -16,6 +16,10 @@ final class AppearancePage: SettingsPage {
         add("Headings", checkBox("Coloured", !store[.plainHeadings]) { [weak self] in self?.store[.plainHeadings] = !$0 }, "Off, headings are in the colour of the text.")
         let shapes: [TabStyle.Shape?] = [nil, .joined, .pills]
         add("Tabs", popUp(["As the theme", "Joined to the page", "Pills"], shapes.firstIndex(of: store.tabShape)) { [weak self] in self?.store.tabShape = shapes[$0] })
+        add("Looseleaf tabs", checkBox("Show tabs above the pages too", Session.defaults.bool(forKey: TabsController.stripKey)) {
+            Session.defaults.set($0, forKey: TabsController.stripKey)
+            NotificationCenter.default.post(name: ThemeStore.changed, object: nil)
+        }, "Off, the pages’ spines are their tabs. Looseleaf Tabs in the Panes menu lays a pane’s tabs side by side.")
         add("Drawbridge", popUp(["Light, as the theme", "Dark"], store[.darkDrawbridgeInLight] ? 1 : 0) { [weak self] in self?.store[.darkDrawbridgeInLight] = $0 == 1 },
             "In light mode. Dark uses the theme’s own colours for it, such as Reedlight Day’s walnut.")
         add("", popUp(["Dark, as the theme", "Light"], store[.lightDrawbridgeInDark] ? 1 : 0) { [weak self] in self?.store[.lightDrawbridgeInDark] = $0 == 1 }, "In dark mode.")
@@ -73,6 +77,11 @@ final class DrawbridgePage: SettingsPage {
 final class FilesPage: SettingsPage {
     override func addRows() {
         add("Folder", button("Choose Folder…", #selector(AppDelegate.chooseFolder(_:))), "Ragstone can read and change only the folder you choose.")
+        add("Templates folder", field(FolderSettings.current.templates, Template.folder) {
+            guard let folder = FolderSettings.folder($0) else { return false }
+            FolderSettings.change { $0.templates = folder.isEmpty ? Template.folder : folder }
+            return true
+        }, "Notes in it are templates, for new notes and in the / menu. {{title}}, {{date}}, {{time}} and {{date:D MMMM YYYY}} are filled in, and {{cursor}} is where the caret goes.")
     }
 }
 

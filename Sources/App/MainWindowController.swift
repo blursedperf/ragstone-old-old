@@ -19,7 +19,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     private(set) var indexer: Indexer?
 
     init() {
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1080, height: 720),
+        let window = PointerWindow(contentRect: NSRect(x: 0, y: 0, width: 1080, height: 720),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                               backing: .buffered, defer: false)
         super.init(window: window)
@@ -29,6 +29,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         window.title = "Ragstone"
         // Keeps window contents out of the system's saved application state.
         window.isRestorable = false
+        window.acceptsMouseMovedEvents = true
         window.delegate = self
         // The top bar takes the title bar's place, behind the window's buttons.
         window.titleVisibility = .hidden
@@ -80,6 +81,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         let indexer = Indexer(root: url)
         self.indexer = indexer
         finder.properties = { [weak indexer] in indexer?.index.notes.values.map(\.facts.properties) ?? [] }
+        finder.templates = { [weak indexer] in Self.templates(indexer?.index.notes.keys.map { $0 } ?? []) }
+        finder.read = { [weak self] in self?.text(of: $0) }
+        FolderSettings.use(folder: url.path)
         usage.use(folder: url.path)
         pins.use(folder: url.path)
         indexer.onChange = { [weak self] in
@@ -135,6 +139,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             let move = Move(old: path(old), new: path(new))
             usage.apply(move)
             pins.apply(move)
+            FolderSettings.apply(move)
         }
         updateLinks(from: old, to: new)
     }
@@ -165,11 +170,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         if let isOn = validatePaneItem(item) { return isOn }
         return switch item.action {
         case #selector(newNote(_:)), #selector(newFolder(_:)), #selector(newTab(_:)), #selector(toggleDrawbridge(_:)), #selector(showTasks(_:)), #selector(addTask(_:)),
-             #selector(showDaily(_:)), #selector(openPlanner(_:)), #selector(openDay(_:)), #selector(openNextDay(_:)), #selector(carryOverToToday(_:)): folder != nil
+             #selector(showDaily(_:)), #selector(openPlanner(_:)), #selector(openDay(_:)), #selector(openNextDay(_:)), #selector(carryOverToToday(_:)), #selector(newNoteFromTemplate(_:)): folder != nil
         case #selector(nextTab(_:)), #selector(previousTab(_:)): tabs.tabs.count > 1
         case #selector(saveNote(_:)), #selector(togglePin(_:)), #selector(renameFile(_:)): content.file != nil
         case #selector(placeDrawbridge(_:)): placeItem(item)
-        case #selector(embedFile(_:)): editor.note != nil
+        case #selector(embedFile(_:)), #selector(insertTemplate(_:)), #selector(saveAsTemplate(_:)): editor.note != nil
         default: true
         }
     }

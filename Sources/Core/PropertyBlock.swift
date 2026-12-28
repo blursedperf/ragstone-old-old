@@ -49,6 +49,14 @@ struct PropertyBlock: Equatable {
         return replacing(entry.lines.lowerBound..<(entry.lines.lowerBound + 1), with: [Self.scalar(new) + line.dropFirst(head.count)])
     }
 
+    /// With those of another block that it does not have, as they are written there.
+    func adding(_ other: PropertyBlock) -> PropertyBlock {
+        let new = other.entries.filter { entry($0.property.name) == nil }.flatMap { other.lines[$0.lines] }
+        var last = lines.count
+        while last > 0, lines[last - 1].allSatisfy(\.isWhitespace) { last -= 1 }
+        return replacing(last..<last, with: new)
+    }
+
     func removing(_ name: String) -> PropertyBlock { entry(name).map { replacing($0.lines, with: []) } ?? self }
 
     private func replacing(_ range: Range<Int>, with new: [String]) -> PropertyBlock {

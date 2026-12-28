@@ -47,9 +47,21 @@ Session.defaults = UserDefaults(suiteName: "ragstone-ui-" + part)!
 let app = NSApplication.shared
 app.setActivationPolicy(.prohibited)
 let main = MainWindowController()
+// Not the size that some other run left it.
+_ = main.window!.setFrameAutosaveName("")
+main.window!.setContentSize(NSSize(width: 1080, height: 720))
 let window = main.window!, editor = main.editor, view = editor.textView
 let storage = view.textStorage!, layout = view.layoutManager!
-func spin(_ s: Double = 0.05) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
+/// Lets the app run for a while, and until what it has put off to its next turn is done, however busy the computer is.
+func spin(_ s: Double = 0.05) {
+    RunLoop.main.run(until: Date().addingTimeInterval(s))
+    for _ in 0..<3 {
+        var isDone = false
+        DispatchQueue.main.async { isDone = true }
+        let end = Date() + 10
+        while !isDone, Date() < end { RunLoop.main.run(mode: .default, before: Date() + 0.01) }
+    }
+}
 func snap(_ name: String) {
     spin()
     let content = window.contentView!.superview!
@@ -81,7 +93,7 @@ if part == "media" {
     finish("ui media")
 }
 
-let parts = ["tabs": testTabs, "links": testLinks, "renames": testRenames, "themes": testThemes, "shortcuts": testShortcuts, "drawbridge": testDrawbridge, "slabs": testSlabs, "tasks": testTasks, "daily": testDaily, "planner": testPlanner, "month": testMonth, "tables": testTables, "marks": testMarks, "slash": testSlash, "properties": testPropertiesBox, "window": testWindow, "panes": testPanes]
+let parts = ["tabs": testTabs, "links": testLinks, "renames": testRenames, "themes": testThemes, "shortcuts": testShortcuts, "drawbridge": testDrawbridge, "slabs": testSlabs, "tasks": testTasks, "daily": testDaily, "planner": testPlanner, "month": testMonth, "tables": testTables, "marks": testMarks, "slash": testSlash, "properties": testPropertiesBox, "templates": testTemplates, "pointer": testPointer, "looseleaf": testLoosePages, "window": testWindow, "panes": testPanes]
 if let test = parts[part] {
     try test()
     finish("ui " + part)
@@ -176,7 +188,7 @@ wait(3) { main.indexer!.index.paths.contains("Another.md") }
 check(main.indexer!.index.paths.contains("Another.md"), "a new file appears")
 
 // New note, then rename
-main.newNote(nil)
+main.makeNote(.init())
 check(main.editor.note?.lastPathComponent == "Untitled.md" && editor.note == plan, "new note opens in its own tab")
 main.rename(main.editor.note!, to: "Seeds")
 check(main.editor.note?.lastPathComponent == "Seeds.md" && fm.fileExists(atPath: notes.appendingPathComponent("Seeds.md").path), "rename follows: \(main.editor.note?.lastPathComponent ?? "-")")

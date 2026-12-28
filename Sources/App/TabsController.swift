@@ -6,7 +6,11 @@ final class TabsController: NSViewController {
     private(set) var tabs: [ContentController] = []
     private(set) var selected = 0
     let bar = TabBarView()
-    private let area = NSView()
+    let area = PagesView()
+    /// Its tabs lie side by side.
+    var isLooseleaf = false { didSet { if isLooseleaf != oldValue { update() } } }
+    /// Tabs show above loose pages too.
+    static let stripKey = "looseleafTabStrip"
     private var barHeight: NSLayoutConstraint!
     var finder: FileFinder?
 
@@ -18,6 +22,7 @@ final class TabsController: NSViewController {
     var onFollow: (NoteLink) -> Void = { _ in }
     /// The last file was closed. Returns true if that closed the pane too.
     var onEmpty: () -> Bool = { false }
+    var onSplit: (Int, PaneTree.Side) -> Void = { _, _ in }
     var onClosed: (TabItem) -> Void = { _ in }
     /// Another tab with the same file, in another pane.
     var twin: (ContentController, URL) -> ContentController? = { _, _ in nil }
@@ -48,8 +53,18 @@ final class TabsController: NSViewController {
         ])
         bar.onSelect = { [weak self] in self?.select($0) }
         bar.onClose = { [weak self] in self?.close($0) }
-        bar.onCloseOthers = { [weak self] in self?.closeOthers($0) }
         bar.onMove = { [weak self] in self?.move($0, to: $1) }
+        area.onSelect = { [weak self] in self?.select($0) }
+        area.onClose = { [weak self] in self?.close($0) }
+        area.onCarry = { [weak self] in self?.bar.onCarry($0, $1) }
+        area.onRelease = { [weak self] in self?.bar.onRelease($0, $1) }
+        area.makeMenu = { [weak self] in self?.menu(for: $0) }
+        area.onShow = { [weak self] shown in
+            // Pages from the last session are read once they can be seen.
+            guard let self else { return }
+            for n in shown where self.tabs.indices.contains(n) { self.tabs[n].wake() }
+        }
+        bar.makeMenu = { [weak self] in self?.menu(for: $0) }
         bar.onNew = { [weak self] in self?.newTab() }
         insert(ContentController(), at: 0)
         NotificationCenter.default.addObserver(self, selector: #selector(themeChanged), name: ThemeStore.changed, object: nil)
@@ -59,9 +74,6 @@ final class TabsController: NSViewController {
     private func insert(_ tab: ContentController, at index: Int) {
         addChild(tab)
         tab.view.frame = area.bounds
-        tab.view.autoresizingMask = [.width, .height]
-        tab.view.isHidden = true
-        area.addSubview(tab.view)
         tab.editor.finder = finder
         tab.editor.embeds.onOpen = { [weak self] in self?.onOpenEmbed($0) }
         tab.editor.onFollow = { [weak self] in self?.onFollow($0) }
@@ -72,16 +84,18 @@ final class TabsController: NSViewController {
     }
 
     /// Themes choose how high the tabs are.
-    @objc private func themeChanged() { barHeight.constant = finder == nil ? 0 : TabBarView.height }
+    @objc private func themeChanged() { if !tabs.isEmpty { update(quietly: true) } }
 
     /// Shows the chosen tab and redraws the bar.
-    func update() {
+    func update(quietly: Bool = false) {
         current.wake()
-        for (i, tab) in tabs.enumerated() { tab.view.isHidden = i != selected }
+        let labels = TabLabel.labels(for: tabs.map(\.item), root: finder?.root), isLoose = isLooseleaf && finder != nil
+        area.show(tabs.map(\.view), labels, selected: selected, isLooseleaf: isLoose)
+        bar.showsTabs = !isLoose || Session.defaults.bool(forKey: Self.stripKey)
         barHeight.constant = finder == nil ? 0 : TabBarView.height
         bar.isHidden = finder == nil
-        bar.show(TabLabel.labels(for: tabs.map(\.item), root: finder?.root), selected: selected)
-        onChange()
+        bar.show(labels, selected: selected)
+        if !quietly { onChange() }
     }
 
     // MARK: Opening and choosing
@@ -95,6 +109,7 @@ final class TabsController: NSViewController {
             tab.openLater(item)
         }
         selected = tabs.firstIndex { $0.item == session.selected } ?? 0
+        isLooseleaf = session.isLooseleaf
         update()
     }
 
@@ -104,6 +119,7 @@ final class TabsController: NSViewController {
         for tab in tabs.dropFirst() { discard(tab) }
         tabs = [tabs[0]]
         selected = 0
+        isLooseleaf = false
         tabs[0].editor.finder = finder
         tabs[0].close()
         update()
@@ -142,6 +158,16 @@ final class TabsController: NSViewController {
         }
         current.focus()
     }
+
+    /// A page beside the chosen one was clicked, or has the keyboard.
+    func use(_ index: Int?) {
+        guard isLooseleaf, let index, index != selected, tabs.indices.contains(index) else { return }
+        selected = index
+        update()
+    }
+
+    /// Which page is at a point in the pane, whether by its spine or not.
+    func page(at point: NSPoint) -> Int? { tabs.indices.last { !tabs[$0].view.isHidden && tabs[$0].view.convert(tabs[$0].view.bounds, to: view).contains(point) } }
 
     /// Goes to the tab `offset` places along, round the ends.
     func step(_ offset: Int) { select((selected + offset + tabs.count) % tabs.count) }

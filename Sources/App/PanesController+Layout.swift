@@ -50,7 +50,10 @@ extension PanesController {
         guard !allTabs.contains(where: { $0.item == item }) else { return }
         let from = active
         isZoomed = false
-        use(tree.neighbour(of: from, .right) ?? tree.neighbour(of: from, .left) ?? makePane { tree.adding($0, beside: from, .right) })
+        let beside = tree.neighbour(of: from, .right) ?? tree.neighbour(of: from, .left)
+        use(beside ?? makePane { tree.adding($0, beside: from, .right) })
+        // As in Reedlight, what the planner opens lies side by side.
+        if beside == nil { current.isLooseleaf = true }
         current.update()
     }
 

@@ -58,8 +58,6 @@ extension TableView {
     override func mouseMoved(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
         if grid.contains(point) { hovered = item.layout.cell(at: inTable(point)) }
-        let isLink = grid.contains(point) && part(at: point) == nil && link(at: point, command: event.modifierFlags.contains(.command)) != nil
-        (part(at: point) != nil ? NSCursor.arrow : isLink ? .pointingHand : .iBeam).set()
     }
 
     override func mouseExited(with event: NSEvent) { hovered = nil }
@@ -138,6 +136,7 @@ extension TableView {
             guard gap != nil || hypot(event.locationInWindow.x - pressed.x, event.locationInWindow.y - pressed.y) > 3 else { return }
             let nearest = edges.indices.min { abs(edges[$0] - at) < abs(edges[$1] - at) }!
             gap = nearest
+            NSCursor.closedHand.set()
             moving = (part, nearest == from || nearest == from + 1 ? nil : edges[nearest])
         }
         moving = nil

@@ -7,6 +7,11 @@ final class SlashCompleter {
 
     private unowned let textView: EditorTextView
     private let list: SuggestionList
+    /// Puts in a template, in place of what was typed.
+    var onTemplate: (String, NSRange) -> Void = { _, _ in }
+    var templates: () -> [String] = { [] }
+    /// Only templates are listed, until the menu closes.
+    var onlyTemplates = false
     private var isAccepting = false
     /// Where the "/" is that Escape was pressed on. It is only text from then on.
     private var dismissed: Int?
@@ -31,16 +36,21 @@ final class SlashCompleter {
     func textChanged() {
         guard !isAccepting, textView.window?.firstResponder === textView, !textView.hasMarkedText(), let typed else {
             dismissed = nil
+            onlyTemplates = false
             return close()
         }
         guard typed.range.location != dismissed else { return }
         dismissed = nil
-        matches = SlashMenu.matches(typed.text)
+        let mine = SlashMenu.templates(templates())
+        matches = SlashMenu.matches(typed.text, in: onlyTemplates ? mine : SlashMenu.items() + mine)
         list.show(matches.map { .init(title: $0.name, symbol: $0.symbol, hint: $0.hint) }, at: typed.range)
     }
 
     func caretMoved() {
-        if isOpen, typed == nil { close() }
+        if typed == nil {
+            onlyTemplates = false
+            if isOpen { close() }
+        }
     }
 
     func scrolled() {
@@ -53,6 +63,12 @@ final class SlashCompleter {
     private func accept(_ row: Int) {
         guard matches.indices.contains(row), let typed else { return }
         let kind = matches[row].kind, ns = textView.string as NSString
+        onlyTemplates = false
+        if case .template(let path) = kind {
+            isAccepting = true
+            defer { isAccepting = false }
+            return onTemplate(path, typed.range)
+        }
         var end = 0, line = NSRange()
         ns.getLineStart(&line.location, end: nil, contentsEnd: &end, for: NSRange(location: typed.range.location, length: 0))
         line.length = end - line.location

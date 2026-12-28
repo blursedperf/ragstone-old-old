@@ -1,7 +1,7 @@
 import AppKit
 
 /// Takes the keyboard while leaving the note's caret where it is.
-final class DrawbridgePanel: NSPanel {
+final class DrawbridgePanel: PointerPanel {
     override var canBecomeKey: Bool { true }
 }
 
@@ -17,7 +17,7 @@ final class DrawbridgeFieldEditor: PrivateTextView {
 }
 
 /// The keyboard stays in the search box, so clicking the list must not take it.
-final class DrawbridgeTable: NSTableView {
+final class DrawbridgeTable: PointerTable {
     override var acceptsFirstResponder: Bool { false }
     var onMenu: (Int) -> NSMenu? = { _ in nil }
     override func menu(for event: NSEvent) -> NSMenu? { onMenu(row(at: convert(event.locationInWindow, from: nil))) }

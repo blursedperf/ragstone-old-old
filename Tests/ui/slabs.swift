@@ -98,4 +98,14 @@ func testSlabs() throws {
     drawbridge.show(.coffer)
     drawbridge.close()
     check(main.panes.saveAll(), "saves")
+
+    // Choosing a slab leaves the others where they are.
+    let row = SlabTabs()
+    row.frame = NSRect(x: 0, y: 0, width: 900, height: SlabTabs.height)
+    let places = Slab.allCases.map { slab -> [CGFloat] in
+        row.show(slab)
+        row.layoutSubtreeIfNeeded()
+        return row.arrangedSubviews.map { $0.frame.minX.rounded() }
+    }
+    check(Set(places).count == 1, "the slabs' tabs stay put: \(places)")
 }

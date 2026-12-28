@@ -15,7 +15,7 @@ final class PlanItemView: NSView, PlannerPart, PlannerStop {
     var detail: String { didSet { needsDisplay = true } }
     private static let boxSize: CGFloat = 16
     /// How near its top or bottom edge a press resizes it.
-    private static let edge: CGFloat = 5
+    static let edge: CGFloat = 5
 
     init(_ item: PlanItem, _ look: Look, _ planner: PlannerController, detail: String = "") {
         (self.item, self.look, self.planner, self.detail) = (item, look, planner, detail)
@@ -101,12 +101,6 @@ final class PlanItemView: NSView, PlannerPart, PlannerStop {
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { false }
     override var mouseDownCanMoveWindow: Bool { false }
-
-    override func resetCursorRects() {
-        guard look == .hours, item.isOwn else { return }
-        addCursorRect(NSRect(x: 0, y: 0, width: bounds.width, height: Self.edge), cursor: .resizeUpDown)
-        addCursorRect(NSRect(x: 0, y: bounds.height - Self.edge, width: bounds.width, height: Self.edge), cursor: .resizeUpDown)
-    }
 
     override func mouseDown(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)

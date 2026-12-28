@@ -202,6 +202,12 @@ final class PropertiesCoordinator {
         resize()
     }
 
+    /// Adds those of a template that the note does not have. Lines that are not understood are left alone.
+    func add(_ new: PropertyBlock) {
+        guard new.isPlain, !new.entries.isEmpty else { return }
+        if let block { if block.isPlain { write(block.adding(new)) } } else { replace(NSRange(location: 0, length: 0), (["---"] + new.lines + ["---", ""]).joined(separator: "\n")) }
+    }
+
     /// Starts a new property, with its name to be typed.
     func addProperty() {
         guard textView.isEditable else { return }

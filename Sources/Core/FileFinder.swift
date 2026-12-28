@@ -7,6 +7,9 @@ final class FileFinder {
     private let realRoot: String?
     /// The properties of every note, for suggesting names and values.
     var properties: () -> [[Property]] = { [] }
+    /// The paths of the notes in the templates folder, and what a note says now.
+    var templates: () -> [String] = { [] }
+    var read: (String) -> String? = { _ in nil }
     /// Every file by its name in lower case. The one nearest the top comes first.
     private var index: [String: [URL]]?
 

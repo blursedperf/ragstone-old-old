@@ -18,8 +18,9 @@ extension PanesController {
         let over = panes.first { !$0.value.view.isHidden && $0.value.view.frame.contains(point) }
         if let (id, pane) = over, id != from {
             let place = pane.bar.convert(point, from: view)
-            if pane.bar.bounds.contains(place) { return .tab(id, at: pane.bar.gap(at: place.x).index) }
+            if pane.bar.bounds.contains(place) { return .tab(id, at: pane.bar.showsTabs ? pane.bar.gap(at: place.x).index : pane.tabs.count) }
         }
+        if let (id, pane) = over, let gap = pane.area.gap(at: pane.area.convert(point, from: view)) { return .tab(id, at: gap.index) }
         let edge: CGFloat = 24, box = view.bounds
         if !isZoomed {
             if point.x < edge { return .window(.left) }
@@ -42,7 +43,13 @@ extension PanesController {
         dropMark.isLine = false
         switch drop {
         case .tab(let id, _):
-            guard let bar = panes[id]?.bar else { return }
+            guard let pane = panes[id] else { return }
+            let bar = pane.bar, area = pane.area
+            if let gap = area.gap(at: area.convert(point, from: nil)) {
+                dropMark.isLine = true
+                dropMark.frame = view.convert(NSRect(x: min(max(gap.x - 1, 0), area.bounds.width - 3), y: 0, width: 3, height: area.bounds.height), from: area)
+                break
+            }
             let x = bar.gap(at: bar.convert(point, from: nil).x).x
             dropMark.isLine = true
             dropMark.frame = view.convert(NSRect(x: x - 1, y: 4, width: 2, height: bar.bounds.height - 8), from: bar)
@@ -65,6 +72,7 @@ extension PanesController {
     func release(from: Int, _ index: Int, at point: NSPoint) {
         dropMark.removeFromSuperview()
         switch drop(from: from, at: view.convert(point, from: nil)) {
+        case .tab(from, let place): panes[from]?.move(index, to: place > index ? place - 1 : place)
         case .tab(let id, let place): send(index, from: from, to: id, at: place)
         case .pane(let id, nil): send(index, from: from, to: id)
         case .pane(let id, let side?): send(index, from: from, to: makePane { tree.adding($0, beside: id, side) })

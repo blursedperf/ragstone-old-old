@@ -45,7 +45,8 @@ enum CommandList {
             [Command("app:quit", "Quit Ragstone", #selector(NSApplication.terminate(_:)), Shortcut("q"), fixed: true)],
         ]),
         Menu(title: "File", groups: [
-            [Command("app:new-note", "New Note", #selector(MainWindowController.newNote(_:)), Shortcut("n"), aliases: ["New file"]),
+            [Command("app:new-note", "New Note…", #selector(MainWindowController.newNote(_:)), Shortcut("n"), aliases: ["New file"]),
+             Command("templates:new-note", "New Note from Template…", #selector(MainWindowController.newNoteFromTemplate(_:)), aliases: ["Create note from template"]),
              Command("app:new-folder", "New Folder", #selector(MainWindowController.newFolder(_:)), Shortcut("n", [.command, .shift])),
              Command("tasks:add-task", "New Task", #selector(MainWindowController.addTask(_:)), aliases: ["Add task", "To do"]),
              Command("app:new-tab", "New Tab", #selector(MainWindowController.newTab(_:)), Shortcut("t"))],
@@ -74,6 +75,8 @@ enum CommandList {
             [Command("editor:slash-menu", "Open the / Menu", #selector(EditorTextView.openSlashMenu(_:)), aliases: ["Insert", "Slash", "Callout", "Heading"]),
              Command("editor:add-property", "Add Property", #selector(EditorTextView.addProperty(_:)), Shortcut(";"), aliases: ["Properties", "YAML", "Front matter", "Metadata"]),
              Command("editor:embed-file", "Embed File…", #selector(MainWindowController.embedFile(_:)), Shortcut("e", [.command, .shift]), aliases: ["Insert PDF", "Insert audio", "Insert video", "Attach"])],
+            [Command("templates:insert", "Insert Template…", #selector(MainWindowController.insertTemplate(_:)), aliases: ["Template", "Use a template"]),
+             Command("templates:save", "Save as Template…", #selector(MainWindowController.saveAsTemplate(_:)), aliases: ["Make a template", "New template"])],
         ]),
         Menu(title: "Format", groups: [
             [Command("editor:toggle-bold", "Bold", #selector(EditorTextView.toggleBold(_:)), Shortcut("b")),

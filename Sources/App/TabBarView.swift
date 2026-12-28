@@ -8,10 +8,11 @@ final class TabBarView: NSView {
 
     var onSelect: (Int) -> Void = { _ in }
     var onClose: (Int) -> Void = { _ in }
-    var onCloseOthers: (Int) -> Void = { _ in }
     var onMove: (Int, Int) -> Void = { _, _ in }
     var onNew: () -> Void = {}
-    var onSplit: (Int, PaneTree.Side) -> Void = { _, _ in }
+    var makeMenu: (Int) -> NSMenu? = { _ in nil }
+    /// Off when the pages have spines instead.
+    var showsTabs = true
     /// A tab is being dragged away from the bar, to a point in the window, or back again (nil).
     var onCarry: (Int, NSPoint?) -> Void = { _, _ in }
     /// It was let go there.
@@ -58,6 +59,7 @@ final class TabBarView: NSView {
     @objc private func addTab() { onNew() }
 
     func show(_ labels: [TabLabel], selected: Int) {
+        let labels = showsTabs ? labels : []
         while items.count > labels.count { items.removeLast().removeFromSuperview() }
         while items.count < labels.count { items.append(makeItem()) }
         for (i, item) in items.enumerated() {
@@ -77,10 +79,9 @@ final class TabBarView: NSView {
         let index = { [weak self, weak item] in self?.items.firstIndex { $0 === item } }
         item.onSelect = { [weak self] in index().map { self?.onSelect($0) } }
         item.onClose = { [weak self] in index().map { self?.onClose($0) } }
-        item.onCloseOthers = { [weak self] in index().map { self?.onCloseOthers($0) } }
         item.onDrag = { [weak self, weak item] x, point in item.map { self?.drag($0, toX: x, point) } }
         item.onDrop = { [weak self] from in index().map { self?.drop(from, $0) } }
-        item.onSplit = { [weak self] side in index().map { self?.onSplit($0, side) } }
+        item.makeMenu = { [weak self] in index().flatMap { self?.makeMenu($0) } }
         item.index = { index() ?? 0 }
         item.onHover = { [weak self] in self?.drawRow() }
         row.addSubview(item)
@@ -98,7 +99,7 @@ final class TabBarView: NSView {
 
     override func layout() {
         super.layout()
-        let total = itemWidth * CGFloat(items.count) + 2 * side
+        let total = itemWidth * CGFloat(items.count) + (items.isEmpty ? 0 : 2 * side)
         let shown = min(total, bounds.width - Self.addWidth)
         scroll.frame = NSRect(x: 0, y: 0, width: max(0, shown), height: bounds.height)
         row.frame = NSRect(x: 0, y: 0, width: total, height: bounds.height)
@@ -115,7 +116,7 @@ final class TabBarView: NSView {
 
     private func drawRow() {
         row.tabs = items.map(\.frame)
-        row.chosen = selected
+        row.chosen = items.isEmpty ? nil : selected
         row.hovered = items.firstIndex(where: \.isHovering)
         row.needsDisplay = true
     }

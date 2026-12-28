@@ -1,10 +1,38 @@
 import Foundation
 
-/// What is planned in a day's note, laid out as Reedlight does: Daily/2026-12-28.md, with
-/// headings for the schedule, tasks and notes.
+/// Where the notes for days are and how they are laid out. Unless changed, as Reedlight does it: Daily/2026-12-28.md.
+struct DailyStyle: Codable, Equatable {
+    /// Empty for the top of the notes folder.
+    var folder = "Daily"
+    /// Can have folders in it: YYYY/MM/YYYY-MM-DD.
+    var format = "YYYY-MM-DD"
+    /// The path of the note that new ones start from, or empty for Ragstone's own.
+    var template = ""
+    var schedule = "## Schedule", tasks = "## Tasks", notes = "## Notes"
+
+    /// Whether every day has a file of its own, which can be read back as that day.
+    static func isUsable(_ format: String) -> Bool {
+        let pattern = DatePattern(format), day = Day("2026-11-05")!, written = pattern.text(day)
+        return pattern.day(written) == day && written.split(separator: "/", omittingEmptySubsequences: false).allSatisfy { (try? NoteIO.validName(String($0))) != nil }
+    }
+}
+
+/// What is planned in a day's note, which has headings for the schedule, tasks and notes.
 struct DailyNote {
-    static let folder = "Daily"
-    enum Section: String { case schedule = "Schedule", tasks = "Tasks", notes = "Notes" }
+    static var style = DailyStyle() { didSet { pattern = DatePattern(style.format) } }
+    private(set) static var pattern = DatePattern(style.format)
+
+    enum Section: CaseIterable {
+        case schedule, tasks, notes
+        /// As it is written, with its marks.
+        var heading: String { switch self { case .schedule: style.schedule; case .tasks: style.tasks; case .notes: style.notes } }
+        var name: String { heading.drop { $0 == "#" }.trimmingCharacters(in: .whitespaces) }
+
+        init?(_ name: String) {
+            guard let found = Self.allCases.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) else { return nil }
+            self = found
+        }
+    }
 
     /// Something at a time: "- [ ] 09:00–10:30 Torts", or without a box.
     struct Block: Equatable {
@@ -29,7 +57,7 @@ struct DailyNote {
             if let heading = headings.first, heading.line == n {
                 headings.removeFirst()
                 // A smaller heading inside the notes is still part of them.
-                if let new = Section(rawValue: heading.text.capitalized) { section = new } else if section != .notes || heading.level < 3 { section = nil }
+                if let new = Section(heading.text) { section = new } else if section != .notes || heading.level < 3 { section = nil }
                 continue
             }
             let task = known[n].map { TaskItem(path, $0) }
@@ -53,17 +81,20 @@ struct DailyNote {
 
     // MARK: Files
 
-    static func path(_ day: Day) -> String { "\(folder)/\(day.text).md" }
+    static func path(_ day: Day) -> String { (style.folder.isEmpty ? "" : style.folder + "/") + pattern.text(day) + ".md" }
 
     /// The day a note is for, or nil if it is not a day's note.
     static func day(of path: String) -> Day? {
-        guard path.lowercased().hasPrefix(folder.lowercased() + "/"), path.lowercased().hasSuffix(".md") else { return nil }
-        return Day(String(path.dropFirst(folder.count + 1).dropLast(3)))
+        let folder = style.folder.isEmpty ? "" : style.folder + "/"
+        guard path.lowercased().hasPrefix(folder.lowercased()), path.lowercased().hasSuffix(".md") else { return nil }
+        return pattern.day(String(path.dropFirst(folder.count).dropLast(3)))
     }
 
-    /// A new note for a day.
-    static func new(_ day: Day) -> String {
-        "---\ndate: \(day.text)\n---\n\n# \(day.fullName)\n\n## Schedule\n\n## Tasks\n- [ ] \n\n## Notes\n"
+    /// A new note for a day, from this template or Ragstone's own.
+    static func new(_ day: Day, from template: String? = nil) -> String {
+        let own = "---\ndate: {{date}}\n---\n\n# {{day}}\n\n\(style.schedule)\n\n\(style.tasks)\n- [ ] \n\n\(style.notes)\n"
+        let title = String(pattern.text(day).split(separator: "/").last ?? "")
+        return Template.placed(Template.filled(template ?? own, title: title, day: day, days: pattern)).text
     }
 
     // MARK: Changing one
@@ -80,7 +111,7 @@ struct DailyNote {
     /// The line a section's heading is on, and the one after its last.
     static func range(of section: Section, in units: [UInt16], _ lines: [Line]) -> (heading: Int, end: Int)? {
         let headings = NoteFacts(units).headings
-        guard let i = headings.firstIndex(where: { $0.text.caseInsensitiveCompare(section.rawValue) == .orderedSame }) else { return nil }
+        guard let i = headings.firstIndex(where: { $0.text.caseInsensitiveCompare(section.name) == .orderedSame }) else { return nil }
         return (headings[i].line, headings[(i + 1)...].first { $0.level <= headings[i].level }?.line ?? lines.count)
     }
 
@@ -99,7 +130,7 @@ struct DailyNote {
         guard let (first, next) = Self.range(of: section, in: units, lines) else {
             let end = (units.lastIndex { !U.isSpace($0) } ?? -1) + 1
             let gap = end > 0 ? lineBreak + lineBreak : ""
-            return TextEdit(range: NSRange(location: end, length: units.count - end), text: gap + "## " + section.rawValue + lineBreak + text + lineBreak)
+            return TextEdit(range: NSRange(location: end, length: units.count - end), text: gap + section.heading + lineBreak + text + lineBreak)
         }
         let filled = ((first + 1)..<max(next, first + 1)).filter { lines[$0].shape.kind != .blank }
         if filled.count == 1 {

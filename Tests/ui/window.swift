@@ -74,7 +74,11 @@ func testWindow() throws {
     check(drawbridge.titles == ["[Projects]", "New Note Here", "New Folder Here…", "Rename…", "Move To…", "Move to Trash", "Show in Finder"], "a folder: \(drawbridge.titles)")
     pick("New Note Here")
     drawbridge.accept()
-    check(main.editor.note == file("Projects/Untitled.md"), "makes a note in it")
+    spin()
+    func button(_ title: String, in view: NSView) -> NSButton? { (view as? NSButton)?.title == title ? view as? NSButton : view.subviews.lazy.compactMap { button(title, in: $0) }.first }
+    window.attachedSheet?.contentView.flatMap { button("Make", in: $0) }?.performClick(nil)
+    spin()
+    check(main.editor.note == file("Projects/Untitled.md") && window.attachedSheet == nil, "makes a note in it")
     main.rename(file("Projects/Untitled.md"), to: "Tools")
     check(exists("Projects/Untitled.md") && window.attachedSheet != nil, "won't replace a file, and says so")
     window.attachedSheet.map { window.endSheet($0) }

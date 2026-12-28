@@ -11,6 +11,8 @@ struct SlashItem: Equatable {
         case inline(String)
         case table(columns: Int, rows: Int)
         case file, property
+        /// A note to put in, by its path.
+        case template(String)
     }
 
     let id: String, name: String, symbol: String, hint: String, kind: Kind
@@ -56,6 +58,11 @@ enum SlashMenu {
         ]
     }
 
+    /// The templates in a folder, by name.
+    static func templates(_ paths: [String]) -> [SlashItem] {
+        paths.map { SlashItem("template:" + $0, (($0 as NSString).lastPathComponent as NSString).deletingPathExtension, "doc.text", "Template", .template($0), "template") }
+    }
+
     /// What has been typed after a "/" before the caret, and where that "/" is. Nil in the middle of a word ("and/or"),
     /// after "/ ", and in code.
     static func query(in before: String) -> (start: Int, text: String)? {
@@ -67,8 +74,8 @@ enum SlashMenu {
     }
 
     /// Those that fit, best first: a name that starts that way, then a word that does, then looser fits.
-    static func matches(_ typed: String, today: Date = Date()) -> [SlashItem] {
-        let q = typed.trimmingCharacters(in: .whitespaces).lowercased(), all = items(today: today)
+    static func matches(_ typed: String, in all: [SlashItem] = items()) -> [SlashItem] {
+        let q = typed.trimmingCharacters(in: .whitespaces).lowercased()
         guard !q.isEmpty else { return all }
         let scored = all.enumerated().compactMap { n, item -> (item: SlashItem, score: Double, n: Int)? in
             let names = [item.name] + item.aliases
@@ -108,7 +115,7 @@ enum SlashMenu {
         case .block(let new):
             let tail = after.drop(while: \.isWhitespace)
             return placed(trimmed.isEmpty ? before : trimmed + "\n\n", new, tail.isEmpty ? "" : "\n\n" + tail)
-        case .table, .file, .property: return (trimmed.isEmpty || !after.isEmpty ? before + after : trimmed, trimmed.isEmpty || !after.isEmpty ? start : trimmed.utf16.count)
+        case .table, .file, .property, .template: return (trimmed.isEmpty || !after.isEmpty ? before + after : trimmed, trimmed.isEmpty || !after.isEmpty ? start : trimmed.utf16.count)
         }
     }
 }

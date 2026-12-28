@@ -17,6 +17,7 @@ extension MainWindowController {
     }
 
     @objc func equalisePanes(_ sender: Any?) { panes.equalise() }
+    @objc func toggleLooseleaf(_ sender: Any?) { tabs.isLooseleaf.toggle() }
     @objc func zoomPane(_ sender: Any?) { panes.zoom() }
     @objc func rotatePanes(_ sender: Any?) { panes.rotate() }
     @objc func closePane(_ sender: Any?) { panes.closePane() }
@@ -38,6 +39,9 @@ extension MainWindowController {
         case #selector(splitPane(_:)): return panes.finder != nil
         case #selector(moveTabToPane(_:)): return panes.canMove(side(item))
         case #selector(goToPane(_:)), #selector(swapPane(_:)): return hasPanes && panes.tree.neighbour(of: panes.active, side(item)) != nil
+        case #selector(toggleLooseleaf(_:)):
+            item.state = tabs.isLooseleaf ? .on : .off
+            return panes.finder != nil
         case #selector(zoomPane(_:)):
             item.state = panes.isZoomed ? .on : .off
             return hasPanes

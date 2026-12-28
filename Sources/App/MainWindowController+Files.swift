@@ -3,11 +3,11 @@ import AppKit
 /// Making, renaming, moving and removing files and folders.
 extension MainWindowController {
     /// Beside the open file, or at the top of the folder.
-    @objc func newNote(_ sender: Any?) { newNote(in: currentFolder) }
+    @objc func newNote(_ sender: Any?) { askForNote(in: currentFolder) }
     @objc func newFolder(_ sender: Any?) { newFolder(in: currentFolder) }
     @objc func renameFile(_ sender: Any?) { if let file = content.file { askName(for: file) } }
 
-    private var currentFolder: URL? { content.file?.deletingLastPathComponent() ?? tabs.finder?.root }
+    var currentFolder: URL? { content.file?.deletingLastPathComponent() ?? tabs.finder?.root }
 
     /// Finds a file or folder again by its path, refusing one that leads outside.
     private func url(_ path: String) -> URL? {
@@ -19,7 +19,7 @@ extension MainWindowController {
         guard let url = url(path) else { return NSSound.beep() }
         let folder = tabs.finder?.file(at: path) == nil ? url : url.deletingLastPathComponent()
         switch action {
-        case .newNote: newNote(in: folder)
+        case .newNote: askForNote(in: folder)
         case .newFolder: newFolder(in: folder)
         case .rename: askName(for: url)
         case .pin: pins.toggle(path)
@@ -27,15 +27,6 @@ extension MainWindowController {
         case .trash: trash(url)
         }
         filesChanged()
-    }
-
-    private func newNote(in folder: URL?) {
-        guard let folder else { return }
-        attempt {
-            let file = NoteIO.freeURL(in: folder, base: "Untitled", ext: "md")
-            try Data().write(to: file, options: .withoutOverwriting)
-            show(file)
-        }
     }
 
     private func newFolder(in parent: URL?) {
@@ -101,7 +92,7 @@ extension MainWindowController {
 
     // MARK: Asking
 
-    private func ask(_ title: String, _ button: String, _ name: String, _ done: @escaping (String) -> Void) {
+    func ask(_ title: String, _ button: String, _ name: String, _ done: @escaping (String) -> Void) {
         guard let window else { return }
         let alert = NSAlert(), field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
         alert.messageText = title
@@ -113,7 +104,7 @@ extension MainWindowController {
         alert.beginSheetModal(for: window) { if $0 == .alertFirstButtonReturn { done(field.stringValue) } }
     }
 
-    private func attempt(_ work: () throws -> Void) {
+    func attempt(_ work: () throws -> Void) {
         do { try work() } catch {
             if let window { NSAlert(error: error).beginSheetModal(for: window) }
         }

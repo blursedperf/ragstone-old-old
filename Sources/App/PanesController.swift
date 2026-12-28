@@ -56,7 +56,7 @@ final class PanesController: NSViewController {
         pane.onClosed = { [weak self] in self?.closed.append($0) }
         // One that has not been read yet has nothing to share.
         pane.twin = { [weak self] tab, url in self?.allTabs.first { $0 !== tab && ($0.editor.note == url || $0.pdf.url == url) } }
-        pane.bar.onSplit = { [weak self, weak pane] index, side in
+        pane.onSplit = { [weak self, weak pane] index, side in
             pane?.select(index)
             self?.use(id)
             self?.split(side)
@@ -109,7 +109,7 @@ final class PanesController: NSViewController {
     /// After a change to the panes or the one in use.
     func changed() {
         if panes.count == 1 { isZoomed = false }
-        for (id, pane) in panes { pane.bar.isInUse = id == active }
+        for (id, pane) in panes { (pane.bar.isInUse, pane.area.isInUse) = (id == active, id == active) }
         arrange()
         onChange()
     }
@@ -126,7 +126,13 @@ final class PanesController: NSViewController {
     func follow(_ window: NSWindow) {
         watching = [window.observe(\.firstResponder) { [weak self] window, _ in
             guard let self, let holder = window.firstResponder as? NSView else { return }
-            if let id = self.panes.first(where: { holder.isDescendant(of: $0.value.view) })?.key { self.use(id) }
+            guard let (id, pane) = self.panes.first(where: { holder.isDescendant(of: $0.value.view) }) else { return }
+            self.use(id)
+            // Once whatever moved the keyboard is done.
+            DispatchQueue.main.async { [weak pane, weak holder] in
+                guard let pane, let holder, window.firstResponder === holder else { return }
+                pane.use(pane.tabs.firstIndex { holder.isDescendant(of: $0.view) })
+            }
         }]
         if let monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown], handler: { [weak self] event in
             if let self, event.window === self.view.window { self.pressed(at: self.view.convert(event.locationInWindow, from: nil)) }
@@ -139,7 +145,9 @@ final class PanesController: NSViewController {
         guard !dividers.contains(where: { !$0.isHidden && $0.frame.contains(point) }),
               let (id, pane) = panes.first(where: { !$0.value.view.isHidden && $0.value.view.frame.contains(point) }) else { return }
         use(id)
+        let page = pane.page(at: pane.view.convert(point, from: view))
         DispatchQueue.main.async { [weak self, weak pane] in
+            pane?.use(page)
             guard let self, let pane, self.active == id, (self.view.window?.firstResponder as? NSView)?.isDescendant(of: pane.view) != true else { return }
             pane.current.focus()
         }
@@ -198,7 +206,7 @@ final class PanesController: NSViewController {
     }
 
     var session: Session {
-        Session(tree: tree, panes: panes.mapValues { Session.Pane(items: $0.tabs.compactMap(\.item), selected: $0.current.item) }, active: active)
+        Session(tree: tree, panes: panes.mapValues { Session.Pane(items: $0.tabs.compactMap(\.item), selected: $0.current.item, isLooseleaf: $0.isLooseleaf) }, active: active)
     }
 
     /// Brings back the panes and tabs of the last session, in place of the one empty tab.

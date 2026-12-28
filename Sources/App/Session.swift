@@ -9,6 +9,7 @@ struct Session {
     struct Pane {
         var items: [TabItem]
         var selected: TabItem?
+        var isLooseleaf = false
     }
 
     var tree: PaneTree
@@ -23,6 +24,7 @@ struct Session {
         struct Pane: Codable {
             var files: [String]
             var selected: String
+            var isLooseleaf: Bool?
         }
         var tree: PaneTree
         var panes: [Int: Pane]
@@ -35,7 +37,7 @@ struct Session {
             guard let file = item.file else { return Self.planner }
             return file.path.hasPrefix(inside) ? String(file.path.dropFirst(inside.count)) : nil
         }
-        let saved = Saved(tree: tree, panes: panes.mapValues { Saved.Pane(files: $0.items.compactMap(path), selected: $0.selected.flatMap(path) ?? "") }, active: active)
+        let saved = Saved(tree: tree, panes: panes.mapValues { Saved.Pane(files: $0.items.compactMap(path), selected: $0.selected.flatMap(path) ?? "", isLooseleaf: $0.isLooseleaf) }, active: active)
         guard let layout = try? JSONEncoder().encode(saved) else { return }
         Self.defaults.set(["folder": folder.path, "layout": layout] as [String: Any], forKey: Self.key)
     }
@@ -65,7 +67,7 @@ struct Session {
                 tree = rest
                 continue
             }
-            panes[id] = Pane(items: items, selected: saved.panes[id].flatMap { item($0.selected) })
+            panes[id] = Pane(items: items, selected: saved.panes[id].flatMap { item($0.selected) }, isLooseleaf: saved.panes[id]?.isLooseleaf ?? false)
         }
         return Session(tree: tree, panes: panes, active: panes[saved.active] == nil ? tree.ids[0] : saved.active)
     }

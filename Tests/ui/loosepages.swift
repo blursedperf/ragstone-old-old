@@ -1,0 +1,106 @@
+import AppKit
+
+/// Looseleaf tabs: a pane's pages side by side.
+func testLoosePages() throws {
+    var files: [URL] = []
+    for name in ["One", "Two", "Three", "Four", "Five"] {
+        files.append(notes.appendingPathComponent(name + ".md"))
+        try Data("# \(name)\n\nSome text in \(name.lowercased()), long enough to wrap onto another line of a page that is not very wide at all.\n".utf8).write(to: files.last!)
+    }
+    main.use(notes)
+    for file in files { _ = main.open(file) }
+    main.tabs.select(0)
+    spin()
+    let pane = main.tabs, area = pane.area
+    func names() -> [String] { pane.tabs.map { $0.file!.deletingPathExtension().lastPathComponent } }
+    func isWhole(_ n: Int) -> Bool {
+        let left = area.spines[n].frame.minX, right = n + 1 < area.spines.count ? area.spines[n + 1].frame.minX : area.bounds.width
+        return right - left >= area.places.page - 2
+    }
+    func mouse(_ type: NSEvent.EventType, _ point: NSPoint, _ from: NSView) -> NSEvent {
+        NSEvent.mouseEvent(with: type, location: from.convert(point, to: nil), modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+    }
+    func click(_ spine: SpineView, y: CGFloat = 200) {
+        let point = NSPoint(x: spine.bounds.midX, y: y)
+        spine.mouseDown(with: mouse(.leftMouseDown, point, spine))
+        spine.mouseUp(with: mouse(.leftMouseUp, point, spine))
+        spin()
+    }
+    func drag(_ spine: SpineView, to point: NSPoint, in other: NSView) {
+        spine.mouseDown(with: mouse(.leftMouseDown, NSPoint(x: 16, y: 200), spine))
+        spine.mouseDragged(with: mouse(.leftMouseDragged, point, other))
+        spine.mouseUp(with: mouse(.leftMouseUp, point, other))
+        spin()
+    }
+
+    // On
+    main.toggleLooseleaf(nil)
+    window.makeFirstResponder(pane.current.editor.textView)
+    spin()
+    check(area.spines.count == 5 && pane.tabs.allSatisfy { !$0.view.isHidden } && pane.bar.items.isEmpty, "side by side, with spines for tabs")
+    check(isWhole(0) && area.spines[0].frame.minX == 0 && area.spines[4].frame.maxX <= area.bounds.width, "the chosen one is whole: \(area.spines.map(\.frame.minX))")
+    snap("100-looseleaf")
+
+    // Choosing
+    click(area.spines[4])
+    check(pane.selected == 4 && isWhole(4) && area.spines[0].frame.minX == 0 && area.spines[1].frame.minX == 32, "a click brings one forward: \(area.spines.map(\.frame.minX))")
+    check(window.firstResponder === pane.current.editor.textView && main.editor.note == files[4], "with the keyboard")
+    main.previousTab(nil)
+    main.previousTab(nil)
+    spin()
+    check(pane.selected == 2 && isWhole(2), "so do the commands")
+    snap("101-middle")
+    let place = area.offset
+    window.makeFirstResponder(pane.tabs[1].editor.textView)
+    spin()
+    check(pane.selected == 1 && isWhole(1) && area.offset < place, "and the keyboard going to its page")
+    area.scroll(to: 99_999)
+    check(area.offset == area.places.most && pane.selected == 1, "scrolls to the end, and no further")
+    let text = pane.current.editor.textView
+    text.insertText("x", replacementRange: NSRange(location: 0, length: 0))
+    check(text.string.hasPrefix("x#") && pane.current.editor.save(), "typing goes in the page")
+
+    // Moving and closing
+    pane.select(0)
+    spin()
+    drag(area.spines[0], to: NSPoint(x: area.spines[1].frame.maxX - 3, y: 300), in: area)
+    check(names() == ["Two", "One", "Three", "Four", "Five"] && pane.selected == 1, "a spine is dragged along: \(names())")
+    click(area.spines[4])
+    let before = area.offset
+    click(area.spines[4], y: 14)
+    check(names() == ["Two", "One", "Three", "Four"] && before > 0, "its × closes it: \(names())")
+    main.panes.split(.right)
+    spin()
+    let other = main.tabs
+    check(!other.isLooseleaf && pane.isLooseleaf, "a new pane has plain tabs")
+    drag(area.spines[0], to: NSPoint(x: 200, y: 300), in: other.view)
+    check(names() == ["One", "Three", "Four"] && other.tabs.contains { $0.file == files[1] } && area.spines.count == 3, "a page is dragged to another pane: \(names())")
+    main.panes.go(.left)
+    spin()
+    check(area.spines.allSatisfy { $0.frame.minX >= 0 && $0.frame.maxX <= area.bounds.width + 0.5 }, "fits a narrow pane")
+    snap("102-two-panes")
+
+    // Kept, and with the strip
+    let saved = main.panes.session
+    check(saved.panes.values.filter(\.isLooseleaf).count == 1, "part of the session")
+    saved.save(for: notes)
+    main.use(notes, restoringTabs: true)
+    spin()
+    check(main.panes.inOrder[0].isLooseleaf && main.panes.inOrder[0].area.spines.count == 3 && !main.panes.inOrder[1].isLooseleaf, "comes back at launch")
+    let back = main.panes.inOrder[0]
+    Session.defaults.set(true, forKey: TabsController.stripKey)
+    NotificationCenter.default.post(name: ThemeStore.changed, object: nil)
+    spin()
+    check(back.bar.items.count == 3 && back.area.spines.count == 3, "tabs above the pages too, if wanted")
+    Session.defaults.set(false, forKey: TabsController.stripKey)
+    ThemeStore.shared = ThemeStore(defaults: Session.defaults, bundled: URL(fileURLWithPath: fm.currentDirectoryPath).appendingPathComponent("Resources/Themes"), imported: scratch.appendingPathComponent("Themes"))
+    ThemeStore.shared.choose("Reedlight Night", dark: true)
+    window.appearance = NSAppearance(named: .darkAqua)
+    main.panes.zoom()
+    spin()
+    snap("103-dark")
+    check(back.area.spines[back.selected].frame.minX + back.area.places.page <= back.area.bounds.width + 1, "the chosen page stays in view as the pane grows")
+    back.isLooseleaf = false
+    spin()
+    check(back.area.spines.isEmpty && back.bar.items.count == 3 && back.tabs.filter { !$0.view.isHidden }.count == 1 && back.current.view.frame == back.area.bounds, "off again")
+}
