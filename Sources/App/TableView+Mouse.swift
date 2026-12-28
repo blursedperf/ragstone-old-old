@@ -75,6 +75,7 @@ extension TableView {
     /// The link a click should follow. In the cell being typed in, that takes ⌘.
     func link(at point: NSPoint, command: Bool) -> NoteLink? {
         guard grid.contains(point) else { return nil }
+        if item.layout.cell(at: inTable(point)) == editing { return command ? editor.link(at: convert(point, to: editor)) : nil }
         let (text, _, character) = hit(item.layout.cell(at: inTable(point)), point)
         guard let character, let mark = text.string.attribute(.mdLink, at: character, effectiveRange: nil) as? LinkMark else { return nil }
         return mark.needsCommand && !command ? nil : mark.target
@@ -86,9 +87,14 @@ extension TableView {
         if let link = link(at: point, command: event.modifierFlags.contains(.command)) { return tables.textView.onFollow(link) }
         let cell = item.layout.cell(at: inTable(point))
         if event.modifierFlags.contains(.shift), let from = block?.from ?? editing { return choose(TableBlock(from, cell)) }
+        editor.isTracking = true
+        defer {
+            editor.isTracking = false
+            placeEditor()
+        }
         // Where the click is in what shows, then in what is typed, which has the marks too.
         let (text, place, _) = hit(cell, point)
-        edit(cell, .at(place < text.places.count ? text.places[place] : .max))
+        edit(cell, cell == editing ? .point(point) : .at(place < text.places.count ? text.places[place] : .max))
         if event.clickCount > 1 { return editor.mouseDown(with: event) }
         let start = editor.selectedRange().location
         follow { event in

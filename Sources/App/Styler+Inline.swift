@@ -39,7 +39,7 @@ extension Styler {
 
     /// A table's cell, given as it is typed. While it is being typed in, its marks show.
     func cell(_ typed: String, isHeading: Bool, _ alignment: MarkdownTable.Alignment?, isTyping: Bool) -> CellText {
-        let units = Array(typed.utf16), (styles, links) = InlineParser.parse(units)
+        let units = Array(typed.utf16), (styles, links, _) = InlineParser.parse(units)
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineSpacing = 2
         paragraph.alignment = switch alignment { case .center: .center; case .right: .right; default: .left }
@@ -70,6 +70,6 @@ extension Styler {
         (style.minimumLineHeight, style.maximumLineHeight) = (height, height)
         storage.setAttributes([.font: font(1), .foregroundColor: theme.color(.text), .paragraphStyle: style], range: line.range)
         storage.addAttribute(.mdCollapsed, value: true, range: NSRange(location: line.start, length: line.shape.contentLength))
-        if line.shape.quoteDepth > 0 { storage.addAttribute(.mdDecoration, value: Decoration(quoteDepth: line.shape.quoteDepth), range: line.range) }
+        if line.shape.quoteDepth > 0 { storage.addAttribute(.mdDecoration, value: Decoration(quoteDepth: line.shape.quoteDepth, callout: line.shape.callout), range: line.range) }
     }
 }

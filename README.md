@@ -1,7 +1,7 @@
 # Ragstone
 
 An offline Markdown editor for macOS 15 and later. Choose a folder, press ⌘J to
-find a note, and Markdown is rendered as you type. The line the caret is on shows its raw marks.
+find a note, and Markdown is rendered as you type. Marks show only beside the caret.
 
 PDF, audio and video files in the folder open in the same way. To show one inside a note,
 drag it in, choose Insert > Embed File…, or give it a line of its own:
@@ -68,6 +68,21 @@ too, and today can carry over what an earlier day left unfinished.
 
 To put likely notes first, Ragstone remembers how often and when you opened each note in the current folder. It keeps only
 file names and counts, in its own sandbox folder.
+
+### Writing
+
+Marks such as ** and [[ ]] show while the caret is in or right beside what they mark, and hide once it moves away. The
+rest of the line stays as it reads. The same goes for the # of a heading, the > of a quote, bullets, and the cells of a
+table.
+
+Type / at the start of a line or after a space for a menu of things to insert: headings, lists, a task, tables,
+callouts, a quote, code, a divider, links, files, the date, and the headings of a case brief or an IRAC answer. A few
+letters find one (/tab, /h2, /todo), and ↩ puts it in. /table 4x5 makes a table of that size. ⎋ leaves the / as text. It
+stays closed in words such as and/or, and in code.
+
+A callout is a quote whose first line starts with its kind, such as > [!tip] Water early. The kinds are note, tip,
+question, warning, danger, example and quote. It is drawn as a coloured box, headed by its title, or by its kind if it
+has none.
 
 ### Tables
 

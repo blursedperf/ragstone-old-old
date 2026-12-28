@@ -71,7 +71,8 @@ enum CommandList {
             [Command("editor:check-spelling", "Check Spelling While Typing", #selector(NSTextView.toggleContinuousSpellChecking(_:)))],
         ]),
         Menu(title: "Insert", groups: [
-            [Command("editor:embed-file", "Embed File…", #selector(MainWindowController.embedFile(_:)), Shortcut("e", [.command, .shift]), aliases: ["Insert PDF", "Insert audio", "Insert video", "Attach"])],
+            [Command("editor:slash-menu", "Open the / Menu", #selector(EditorTextView.openSlashMenu(_:)), aliases: ["Insert", "Slash", "Callout", "Heading"]),
+             Command("editor:embed-file", "Embed File…", #selector(MainWindowController.embedFile(_:)), Shortcut("e", [.command, .shift]), aliases: ["Insert PDF", "Insert audio", "Insert video", "Attach"])],
         ]),
         Menu(title: "Format", groups: [
             [Command("editor:toggle-bold", "Bold", #selector(EditorTextView.toggleBold(_:)), Shortcut("b")),

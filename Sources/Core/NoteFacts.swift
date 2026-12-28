@@ -46,7 +46,7 @@ struct NoteFacts: Equatable {
                 headings.append(Heading(level: level, text: Self.headingText(body), line: n))
             }
             guard body.contains(U.lbracket) || body.contains(U.hash) else { continue }
-            let (styles, found) = InlineParser.parse(body)
+            let (styles, found, _) = InlineParser.parse(body)
             for link in found {
                 links.append(Link(name: link.name, heading: link.heading, line: n, isEmbed: link.isEmbed))
             }

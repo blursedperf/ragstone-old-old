@@ -1,7 +1,7 @@
 import AppKit
 
 /// Keeps a note's styling in step with its text: restyles only the lines that an edit
-/// changed, and shows the lines at the caret as raw Markdown.
+/// changed, and shows the marks beside the caret.
 final class NoteRenderer: NSObject, NSTextStorageDelegate {
     let embeds: EmbedCoordinator
     let tables: TableCoordinator
@@ -11,7 +11,8 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
     private var styler = Styler()
     private var units: [UInt16] = []
     private var lines: [Line] = []
-    private var active: Set<Int> = []
+    /// The parts of lines that show their marks, by line. Lines with none are left out.
+    private var shown: [Int: Set<Range<Int>>] = [:]
     /// The range typed in since the last restyle.
     private var pendingEdit: NSRange?
 
@@ -46,7 +47,7 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
         self.finder = finder
         textView.typingAttributes = styler.baseAttributes
         pendingEdit = nil
-        active = []
+        shown = [:]
         linkExists = [:]
         embeds.reset(note: note, finder: finder)
         tables.reset()
@@ -143,9 +144,9 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
         let shift = lines.count - old.count
         let moved = { (i: Int) -> Int? in i < prefix ? i : i >= old.count - suffix ? i + shift : nil }
         dirty.formUnion(tables.update(lines, units, moved))
-        let before = Set(active.compactMap(moved))
-        active = linesAtSelection()
-        restyle(Array(dirty.union(before.symmetricDifference(active))))
+        let before = Dictionary(shown.compactMap { n, parts in moved(n).map { ($0, parts) } }, uniquingKeysWith: { a, _ in a })
+        shown = partsAtSelection()
+        restyle(Array(dirty.union(changes(from: before))))
         textView.typingAttributes = styler.baseAttributes
     }
 
@@ -158,25 +159,32 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
         // While an edit is pending, `lines` is out of date. textChanged follows.
         guard pendingEdit == nil, !textView.hasMarkedText() else { return }
         tables.selectionChanged()
-        let now = linesAtSelection()
-        guard now != active else { return }
-        let changed = now.symmetricDifference(active)
-        active = now
-        restyle(Array(changed))
+        let before = shown
+        shown = partsAtSelection()
+        restyle(changes(from: before))
     }
 
-    /// The lines shown as raw Markdown: those holding either end of the selection.
-    private func linesAtSelection() -> Set<Int> {
-        guard !lines.isEmpty, textView.window?.firstResponder === textView else { return [] }
+    private func changes(from before: [Int: Set<Range<Int>>]) -> [Int] {
+        Set(before.keys).union(shown.keys).filter { before[$0] != shown[$0] }
+    }
+
+    /// Looks only at the lines that hold either end of the selection, so that selecting a whole note does not restyle it.
+    private func partsAtSelection() -> [Int: Set<Range<Int>>] {
+        guard !lines.isEmpty, textView.window?.firstResponder === textView else { return [:] }
         let r = textView.selectedRange()
-        return [LineDiff.index(of: r.location, in: lines), LineDiff.index(of: NSMaxRange(r), in: lines)]
+        var found: [Int: Set<Range<Int>>] = [:]
+        for n in [LineDiff.index(of: r.location, in: lines), LineDiff.index(of: NSMaxRange(r), in: lines)] where found[n] == nil {
+            let parts = Reveal.parts(of: lines[n], units, touching: r)
+            if !parts.isEmpty { found[n] = parts }
+        }
+        return found
     }
 
     private func restyle(_ indexes: [Int]) {
         guard let storage = textView.textStorage, !indexes.isEmpty else { return }
         storage.beginEditing()
         for i in indexes {
-            if let height = tables.height(ofLine: i) { styler.reserve(height, for: lines[i], in: storage) } else { styler.apply(lines[i], text: units, active: active.contains(i), to: storage) }
+            if let height = tables.height(ofLine: i) { styler.reserve(height, for: lines[i], in: storage) } else { styler.apply(lines[i], text: units, showing: shown[i] ?? [], to: storage) }
         }
         storage.endEditing()
         embeds.schedule()

@@ -81,7 +81,7 @@ if part == "media" {
     finish("ui media")
 }
 
-let parts = ["tabs": testTabs, "links": testLinks, "renames": testRenames, "themes": testThemes, "shortcuts": testShortcuts, "drawbridge": testDrawbridge, "slabs": testSlabs, "tasks": testTasks, "daily": testDaily, "planner": testPlanner, "month": testMonth, "tables": testTables, "window": testWindow, "panes": testPanes]
+let parts = ["tabs": testTabs, "links": testLinks, "renames": testRenames, "themes": testThemes, "shortcuts": testShortcuts, "drawbridge": testDrawbridge, "slabs": testSlabs, "tasks": testTasks, "daily": testDaily, "planner": testPlanner, "month": testMonth, "tables": testTables, "marks": testMarks, "slash": testSlash, "window": testWindow, "panes": testPanes]
 if let test = parts[part] {
     try test()
     finish("ui " + part)
@@ -107,9 +107,9 @@ check(shown("Buy") == "☐ Buy compost", shown("Buy"))
 window.makeFirstResponder(view)
 caret("Garden plan")
 spin()
-check(shown("Garden plan") == "# Garden plan", "caret shows the raw line")
+check(shown("Garden plan") == "# Garden plan", "the caret shows a heading's marks")
 caret("bold")
-check(shown("Garden plan") == "Garden plan" && shown("bold").contains("**bold**"), "raw view follows the caret")
+check(shown("Garden plan") == "Garden plan" && shown("bold").hasPrefix("A paragraph with **bold**, italic, both, code"), "and only those beside it: \(shown("bold"))")
 snap("3-caret")
 // A line that starts with punctuation keeps its place.
 check(layout.lineFragmentRect(forGlyphAt: layout.glyphIndexForCharacter(at: (view.string as NSString).range(of: "- [ ] Buy").location), effectiveRange: nil).minY
@@ -118,7 +118,7 @@ check(layout.lineFragmentRect(forGlyphAt: layout.glyphIndexForCharacter(at: (vie
 // Typing renders at once.
 view.setSelectedRange(NSRange(location: view.string.utf16.count, length: 0))
 view.insertText("\n## New **part**", replacementRange: view.selectedRange())
-check(shown("New") == "## New **part**", "raw while typing")
+check(shown("New") == "New **part**", "marks show while beside the caret: \(shown("New"))")
 view.insertNewline(nil)
 check(shown("New") == "New part", "rendered after Return: \(shown("New"))")
 // Opening a fence restyles what follows. Undo puts it back.

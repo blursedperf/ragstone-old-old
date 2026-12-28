@@ -112,7 +112,11 @@ extension TableCoordinator {
         view.reveal(cell)
     }
 
-    func textViewDidChangeSelection(_ notification: Notification) { if !editor.isFilling { cellCompleter.caretMoved() } }
+    func textViewDidChangeSelection(_ notification: Notification) {
+        guard !editor.isFilling else { return }
+        cellCompleter.caretMoved()
+        editor.table?.placeEditor()
+    }
 
     // MARK: Commands
 

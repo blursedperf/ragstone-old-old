@@ -5,9 +5,16 @@ final class CellEditor: MarkdownTextView {
     /// The table it is in.
     weak var table: TableView?
     var isFilling = false
+    /// The mouse is down, so the marks that show stay as they are. Text would move under the pointer.
+    var isTracking = false
+    private var shownAt: NSRange?
 
     static func make() -> CellEditor {
-        let editor = CellEditor(frame: .zero)
+        let storage = NSTextStorage(), layout = MarkdownLayoutManager(), container = NSTextContainer(size: NSSize(width: 100, height: CGFloat.greatestFiniteMagnitude))
+        container.widthTracksTextView = true
+        storage.addLayoutManager(layout)
+        layout.addTextContainer(container)
+        let editor = CellEditor(frame: .zero, textContainer: container)
         editor.harden()
         editor.drawsBackground = false
         // What is typed is undone in the note.
@@ -25,16 +32,32 @@ final class CellEditor: MarkdownTextView {
 
     func fill(_ text: String) {
         isFilling = true
+        shownAt = nil
         string = text
         isFilling = false
     }
 
-    /// Colours what is typed, without changing it.
-    func style(_ text: NSAttributedString) {
-        guard let storage = textStorage, storage.length == text.length, !hasMarkedText() else { return }
+    /// Colours what is typed, without changing it, and hides the marks the caret is not beside.
+    func style(_ typed: NSAttributedString) {
+        guard let storage = textStorage, storage.length == typed.length, !hasMarkedText() else { return }
+        if !isTracking { shownAt = selectedRange() }
+        let text = NSMutableAttributedString(attributedString: typed), units = Array(typed.string.utf16)
+        // As in a note, marks that begin a line are collapsed.
+        var leading: Set<Int> = [0]
+        for mark in InlineParser.parse(units).marks where shownAt.map({ Reveal.touches(mark.of, $0) }) != true {
+            let start = mark.range.lowerBound, isLeading = leading.contains(start) || units[start - 1] == U.lf
+            if isLeading { leading.insert(mark.range.upperBound) }
+            text.addAttribute(isLeading ? .mdCollapsed : .mdHidden, value: true, range: NSRange(mark.range))
+        }
+        guard !storage.isEqual(to: text) else { return }
         storage.beginEditing()
         text.enumerateAttributes(in: NSRange(location: 0, length: text.length)) { attributes, range, _ in storage.setAttributes(attributes, range: range) }
         storage.endEditing()
+    }
+
+    /// The link at a point in it.
+    func link(at point: NSPoint) -> NoteLink? {
+        character(at: point).flatMap { textStorage?.attribute(.mdLink, at: $0, effectiveRange: nil) as? LinkMark }?.target
     }
 
     // MARK: The keyboard

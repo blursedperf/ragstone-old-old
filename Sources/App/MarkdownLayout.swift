@@ -67,6 +67,10 @@ final class MarkdownLayoutManager: NSLayoutManager, NSLayoutManagerDelegate {
                       let d = storage.attribute(.mdDecoration, at: c, effectiveRange: nil) as? Decoration else { return }
                 let left = CGFloat(d.quoteDepth) * Styler.quoteStep
                 let box = NSRect(x: origin.x + rect.minX, y: origin.y + rect.minY, width: container.size.width, height: rect.height)
+                if let callout = d.callout {
+                    callout.color.withAlphaComponent(0.1).setFill()
+                    box.fill(using: .sourceOver)
+                }
                 if d.code {
                     Theme.current.color(.codeBackground).setFill()
                     NSRect(x: box.minX + left, y: box.minY, width: box.width - left, height: box.height).fill()
@@ -75,12 +79,27 @@ final class MarkdownLayoutManager: NSLayoutManager, NSLayoutManagerDelegate {
                     Theme.current.color(.line).setFill()
                     NSRect(x: box.minX + left, y: box.midY.rounded(), width: box.width - left, height: 1).fill()
                 }
-                Theme.current.color(.marks).setFill()
                 for level in 0..<d.quoteDepth {
+                    (d.callout.flatMap { level == 0 ? $0.color : nil } ?? Theme.current.color(.marks)).setFill()
                     NSRect(x: box.minX + CGFloat(level) * Styler.quoteStep + 3, y: box.minY, width: 3, height: box.height).fill()
                 }
             }
         }
         super.drawBackground(forGlyphRange: glyphs, at: origin)
+    }
+}
+
+extension Callout {
+    /// The system's own colours, which suit light and dark.
+    var color: NSColor {
+        switch self {
+        case .note: .systemBlue
+        case .tip: .systemGreen
+        case .question: .systemTeal
+        case .warning: .systemOrange
+        case .danger: .systemRed
+        case .example: .systemPurple
+        case .quote: .systemGray
+        }
     }
 }

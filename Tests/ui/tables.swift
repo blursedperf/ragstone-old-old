@@ -249,7 +249,7 @@ func testTables() throws {
     _ = main.open(ends)
     let page = main.editor.tables
     window.makeFirstResponder(main.editor.textView)
-    spin()
+    wait(4) { page.items.count == 3 && at2(page, -1, 0) && page.items[2].view != nil }
     check(page.items.count == 3 && at2(page, -1, 0), "a table that starts a note")
     check(page.items[0].layout.width <= page.items[0].layout.available && page.items[2].view!.mostOffset > 0, "fits if it can, and scrolls if not")
     snap("56-wide")
@@ -281,4 +281,4 @@ func testTables() throws {
     check(opened < 4 && each < 0.25, "a large table is quick")
 }
 
-private func at2(_ tables: TableCoordinator, _ row: Int, _ column: Int) -> Bool { tables.items[0].view?.editing == MarkdownTable.Cell(row: row, column: column) }
+private func at2(_ tables: TableCoordinator, _ row: Int, _ column: Int) -> Bool { tables.items.first?.view?.editing == MarkdownTable.Cell(row: row, column: column) }

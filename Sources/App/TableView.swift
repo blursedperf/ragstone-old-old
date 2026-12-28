@@ -75,7 +75,7 @@ final class TableView: NSView {
         needsDisplay = true
     }
 
-    private func placeEditor() {
+    func placeEditor() {
         guard editor.superview === self else { return }
         guard let editing else { return editor.frame = .zero }
         let frame = inner(editing)

@@ -10,6 +10,7 @@ enum BlockParser {
         var fence: Fence?
         var inFrontMatter = false
         var inTable = false
+        var callout: Callout?
         var i = 0
         let n = u.count
 
@@ -43,6 +44,11 @@ enum BlockParser {
                     s.kind = .tableRow
                 } else {
                     inTable = false
+                }
+                // A callout is the whole of a quote that starts with its mark.
+                if s.quoteDepth == 0 { callout = nil } else {
+                    if lines.last?.shape.quoteDepth ?? 0 == 0, s.kind == .paragraph, let found = Callout.parse(u, i + s.markerStart, end) { (callout, s.calloutLength) = found }
+                    s.callout = callout
                 }
             }
             lines.append(Line(start: i, shape: s))

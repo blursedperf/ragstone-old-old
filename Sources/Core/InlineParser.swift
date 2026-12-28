@@ -9,7 +9,7 @@ struct InlineStyle: OptionSet, Hashable {
     static let highlight = InlineStyle(rawValue: 16)
     static let link = InlineStyle(rawValue: 32)
     static let image = InlineStyle(rawValue: 64)
-    /// Markdown punctuation, hidden unless the caret is on the line.
+    /// Markdown punctuation, hidden unless the caret is beside what it marks.
     static let syntax = InlineStyle(rawValue: 128)
 }
 
@@ -20,7 +20,11 @@ struct InlineParser {
     private let u: [UInt16]
     private var out: [InlineStyle]
     private var links: [Link] = []
+    private var marks: [Mark] = []
     private var budget = 200_000
+
+    /// Punctuation, and all of what it marks, itself included: a bold word, or a link.
+    struct Mark: Equatable { var range: Range<Int>, of: Range<Int> }
 
     /// A link to a file, [[Note]] or [label](Note.md), or an embed, which has "!" before it.
     struct Link: Equatable {
@@ -38,11 +42,11 @@ struct InlineParser {
         var note: NoteLink { NoteLink(name: name, heading: heading) }
     }
 
-    /// One style for each UTF-16 unit of `text`, and the links in it.
-    static func parse(_ text: [UInt16]) -> (styles: [InlineStyle], links: [Link]) {
+    /// One style for each UTF-16 unit of `text`, and the links and punctuation in it.
+    static func parse(_ text: [UInt16]) -> (styles: [InlineStyle], links: [Link], marks: [Mark]) {
         var parser = InlineParser(text)
         if text.count <= maxLength { parser.parse(0, text.count, 0) }
-        return (parser.out, parser.links)
+        return (parser.out, parser.links, parser.marks)
     }
 
     static func styles(for text: [UInt16]) -> [InlineStyle] { parse(text).styles }
@@ -54,6 +58,12 @@ struct InlineParser {
 
     private mutating func mark(_ lo: Int, _ hi: Int, _ style: InlineStyle) {
         for i in lo..<hi { out[i].formUnion(style) }
+    }
+
+    /// Marks lo..<hi as the punctuation of `whole`.
+    private mutating func syntax(_ lo: Int, _ hi: Int, of whole: Range<Int>) {
+        mark(lo, hi, .syntax)
+        marks.append(Mark(range: lo..<hi, of: whole))
     }
 
     /// Counts work done. Once the budget is gone, searches fail and text stays plain.
@@ -69,14 +79,14 @@ struct InlineParser {
             let c = u[i]
             switch c {
             case U.backslash where i + 1 < hi && U.isPunctuation(u[i + 1]):
-                mark(i, i + 1, .syntax)
+                syntax(i, i + 1, of: i..<(i + 2))
                 i += 2
             case U.backtick:
                 let n = run(i, hi)
                 if let close = closingBackticks(i + n, hi, n) {
-                    mark(i, i + n, .syntax)
+                    syntax(i, i + n, of: i..<(close + n))
                     mark(i + n, close, .code)
-                    mark(close, close + n, .syntax)
+                    syntax(close, close + n, of: i..<(close + n))
                     i = close + n
                 } else { i += n }
             case U.star, U.underscore:
@@ -84,9 +94,9 @@ struct InlineParser {
             case U.tilde, U.equal:
                 let n = run(i, hi)
                 if n == 2, i + 2 < hi, !U.isSpace(u[i + 2]), let close = closingPair(i + 2, hi, c) {
-                    mark(i, i + 2, .syntax)
+                    syntax(i, i + 2, of: i..<(close + 2))
                     mark(i + 2, close, c == U.tilde ? .strike : .highlight)
-                    mark(close, close + 2, .syntax)
+                    syntax(close, close + 2, of: i..<(close + 2))
                     parse(i + 2, close, depth + 1)
                     i = close + 2
                 } else { i += n }
@@ -154,9 +164,9 @@ struct InlineParser {
             let canClose = !U.isSpace(u[j - 1]) && (c == U.star || j + m == hi || !U.isWord(u[j + m]))
             if canClose, m == n || (m == 3 && n < 3 && innerOpen) {
                 let close = j + m - n
-                mark(i, start, .syntax)
+                syntax(i, start, of: i..<(close + n))
                 mark(start, close, n == 1 ? .italic : n == 2 ? .bold : [.bold, .italic])
-                mark(close, close + n, .syntax)
+                syntax(close, close + n, of: i..<(close + n))
                 parse(start, close, depth + 1)
                 return close + n
             }
@@ -195,9 +205,9 @@ struct InlineParser {
             let nameEnd = bar.map { $0 > labelStart && u[$0 - 1] == U.backslash ? $0 - 1 : $0 } ?? close - 1
             addLink(first..<(close + 1), named: labelStart..<nameEnd, isEmbed: imageMark != nil)
             if let bar, bar + 1 < close - 1 { labelStart = bar + 1 }
-            mark(first, labelStart, .syntax)
+            syntax(first, labelStart, of: first..<(close + 1))
             mark(labelStart, close - 1, style)
-            mark(close - 1, close + 1, .syntax)
+            syntax(close - 1, close + 1, of: first..<(close + 1))
             return close + 1
         }
         // [^footnote]
@@ -219,9 +229,9 @@ struct InlineParser {
         let isAddress = u[close + 1] == U.lparen && (imageMark != nil || close > i + 1)
         defer { if isAddress { addAddress(first..<(end + 1), written: (close + 2)..<end, isEmbed: imageMark != nil) } }
         guard close > i + 1 else { return nil }
-        mark(first, i + 1, .syntax)
+        syntax(first, i + 1, of: first..<(end + 1))
         mark(i + 1, close, style)
-        mark(close, end + 1, .syntax)
+        syntax(close, end + 1, of: first..<(end + 1))
         parse(i + 1, close, depth + 1)
         return end + 1
     }
@@ -266,9 +276,9 @@ struct InlineParser {
     private mutating func autolink(_ i: Int, _ hi: Int) -> Int? {
         guard i + 1 < hi, startsWithURL(i + 1, hi) || u[(i + 1)..<hi].starts(with: "mailto:".utf16),
               let close = u[i..<hi].firstIndex(of: U.gt), !u[i..<close].contains(where: U.isSpace) else { return nil }
-        mark(i, i + 1, .syntax)
+        syntax(i, i + 1, of: i..<(close + 1))
         mark(i + 1, close, .link)
-        mark(close, close + 1, .syntax)
+        syntax(close, close + 1, of: i..<(close + 1))
         return close + 1
     }
 

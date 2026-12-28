@@ -124,16 +124,6 @@ final class EditorTextView: MarkdownTextView {
         return mark.needsCommand && !command ? nil : mark.target
     }
 
-    private func character(at point: NSPoint) -> Int? {
-        guard let layoutManager, let textContainer, let storage = textStorage, storage.length > 0 else { return nil }
-        let p = NSPoint(x: point.x - textContainerOrigin.x, y: point.y - textContainerOrigin.y)
-        let glyph = layoutManager.glyphIndex(for: p, in: textContainer)
-        guard layoutManager.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: textContainer)
-            .insetBy(dx: -2, dy: -2).contains(p) else { return nil }
-        let c = layoutManager.characterIndexForGlyph(at: glyph)
-        return c < storage.length ? c : nil
-    }
-
     override func becomeFirstResponder() -> Bool {
         let ok = super.becomeFirstResponder()
         DispatchQueue.main.async { self.onFocusOrMouseUp() }

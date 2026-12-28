@@ -8,6 +8,7 @@ final class EditorController: NSViewController, NSTextViewDelegate {
 
     private let renderer: NoteRenderer
     private let completer: LinkCompleter
+    let slash: SlashCompleter
     var embeds: EmbedCoordinator { renderer.embeds }
     var tables: TableCoordinator { renderer.tables }
     /// Set when a folder is chosen.
@@ -25,6 +26,7 @@ final class EditorController: NSViewController, NSTextViewDelegate {
         // Not lazy: setting the renderer up makes the text view call back here.
         renderer = NoteRenderer(textView)
         completer = LinkCompleter(textView)
+        slash = SlashCompleter(textView)
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -82,6 +84,7 @@ final class EditorController: NSViewController, NSTextViewDelegate {
         embeds.schedule()
         tables.schedule()
         completer.scrolled()
+        slash.scrolled()
         tables.cellCompleter.scrolled()
     }
 
@@ -143,6 +146,7 @@ final class EditorController: NSViewController, NSTextViewDelegate {
         isFilling = false
         textView.setSelectedRange(NSRange(location: 0, length: 0))
         completer.close()
+        slash.close()
         renderer.load(note: note, finder: finder)
     }
 
@@ -199,18 +203,20 @@ final class EditorController: NSViewController, NSTextViewDelegate {
         document?.changed(in: self)
         renderer.textChanged()
         completer.typed()
+        slash.textChanged()
     }
 
     func textViewDidChangeSelection(_ notification: Notification) {
         renderer.selectionChanged()
         completer.caretMoved()
+        slash.caretMoved()
     }
 
     func textView(_ view: NSTextView, shouldChangeTextIn range: NSRange, replacementString text: String?) -> Bool { text.map { tables.allows(range, $0) } ?? true }
 
     func textView(_ view: NSTextView, willChangeSelectionFromCharacterRange old: NSRange, toCharacterRange new: NSRange) -> NSRange { tables.snapped(new, from: old) }
 
-    func textView(_ view: NSTextView, doCommandBy command: Selector) -> Bool { completer.handle(command) }
+    func textView(_ view: NSTextView, doCommandBy command: Selector) -> Bool { completer.handle(command) || slash.handle(command) }
 
     // MARK: Embedding files
 
@@ -264,6 +270,7 @@ final class EditorController: NSViewController, NSTextViewDelegate {
         textView.setSelectedRange(isUndo && hasKeyboard ? NSRange(location: range.location + text.utf16.count, length: 0) : NSRange(location: start, length: end - start))
         renderer.textChanged()
         completer.close()
+        slash.close()
         if isUndo, hasKeyboard { textView.scrollRangeToVisible(textView.selectedRange()) }
     }
 

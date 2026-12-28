@@ -27,6 +27,8 @@ final class TableCoordinator: NSObject, NSTextViewDelegate {
     var run: TableUndo?
     /// The note is being changed from a table, or its caret moved to follow a cell.
     var isWriting = false, isPlacing = false
+    /// The items and the heights of lines are not in step yet.
+    private var isUpdating = false
     private var isScheduled = false, isEntering = false
     var undo: UndoManager? { textView.undoManager }
 
@@ -57,6 +59,8 @@ final class TableCoordinator: NSObject, NSTextViewDelegate {
 
     /// Call when the text has changed. `moved` says where a line that is the same has gone. Returns the lines to style again.
     func update(_ lines: [Line], _ units: [UInt16], _ moved: (Int) -> Int?) -> Set<Int> {
+        isUpdating = true
+        defer { isUpdating = false }
         if !isWriting { endRun() }
         let all = MarkdownTable.all(in: lines, units), old = items
         var known: [Int: Item] = [:], loose: [Item] = []
@@ -113,7 +117,8 @@ final class TableCoordinator: NSObject, NSTextViewDelegate {
     }
 
     private func apply() {
-        guard !isWriting else { return }
+        // A table that goes away takes the keyboard from its cell, which would lead here.
+        guard !isWriting, !isUpdating else { return }
         let changed = changedLines { $0 }
         if !changed.isEmpty { onHeights(Array(changed)) }
         layout()

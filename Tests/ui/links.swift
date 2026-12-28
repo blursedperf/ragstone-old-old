@@ -29,9 +29,9 @@ func testLinks() throws {
     start.textView.setSelectedRange(NSRange(location: at("last"), length: 0))
     spin()
     check(start.textView.link(at: point("label"), command: false) == "deep NOTE", "a click follows")
-    start.textView.setSelectedRange(NSRange(location: 0, length: 0))
+    start.textView.setSelectedRange(NSRange(location: at("label") + 2, length: 0))
     spin()
-    check(start.textView.link(at: point("label"), command: false) == nil && start.textView.link(at: point("label"), command: true) != nil, "needs Command on the line being edited")
+    check(start.textView.link(at: point("label"), command: false) == nil && start.textView.link(at: point("label"), command: true) != nil, "needs Command in the link being edited")
     snap("11-links")
 
     // Markdown links

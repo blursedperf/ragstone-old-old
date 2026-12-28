@@ -46,6 +46,9 @@ struct LineShape: Equatable {
     var indentColumns = 0
     var markerLength = 0    // "## ", "- ", "12. ", "- [ ] ", "1. [ ] "
     var kind = LineKind.blank
+    /// For every line of one.
+    var callout: Callout?
+    var calloutLength = 0   // "[!note] ", on the first line of one
 
     var markerStart: Int { quoteLength + indentLength }
     var bodyStart: Int { markerStart + markerLength }
