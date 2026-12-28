@@ -17,6 +17,8 @@ struct DrawbridgeResult {
         case useTaskView(TaskView)
         /// Goes to a day's note, which is made if need be.
         case openDay(Day)
+        /// Shows a day in the planner.
+        case openPlanner(Day)
         /// Shows another day on the Daily slab.
         case chooseDay(Day)
         case addToDay(String, Day)
@@ -62,6 +64,8 @@ struct DrawbridgeResult {
     var task: TaskItem?
     /// Set if the row is a week to choose a day from.
     var strip: DayStrip?
+    /// Drawn as a button.
+    var isButton = false
     /// Drawn with a line through it.
     var isStruck = false
 }

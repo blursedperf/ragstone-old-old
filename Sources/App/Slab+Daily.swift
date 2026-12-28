@@ -8,6 +8,7 @@ extension DrawbridgeSearch {
         let all = plan.blocks.compactMap(\.task) + plan.tasks + here
         let progress = all.isEmpty ? "" : "\(all.filter(\.isClosed).count) of \(all.count) done"
         var top = [strip(today, book),
+                   DrawbridgeResult(title: "Open in Planner", icon: "calendar.day.timeline.left", action: .openPlanner(day), isButton: true),
                    DrawbridgeResult(title: day.fullName, detail: hasNote ? progress : "no note yet · ↩ makes it", icon: hasNote ? "doc.text" : "square.and.pencil", action: .openDay(day)),
                    DrawbridgeResult(title: "Add to this day", detail: "such as 9am-10:30am Torts, or a task", icon: "plus", action: .type(DrawbridgeMode.newTask.rawValue))]
         if let (from, tasks) = book.unfinished(before: day, plan), day >= today {

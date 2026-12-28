@@ -68,7 +68,7 @@ how they are grouped. Type `!` and a task to add it to `Tasks.md`.
 
 **Daily** is for planning a day. Each day has a note, `Daily/2026-12-28.md`, with headings for its schedule, tasks and
 notes, and is only made when there is something to put in it. ↓ then ← and → choose a day, and ⌥← and ⌥→ change the
-week. `!9am-10:30am Torts` goes in the schedule and `!Read Mabo` in the tasks. Tasks due that day in other notes show
+week. **Open in Planner**, under the week, shows the chosen day in the planner. `!9am-10:30am Torts` goes in the schedule and `!Read Mabo` in the tasks. Tasks due that day in other notes show
 too, and today can carry over what an earlier day left unfinished.
 
 **Properties** has every property your notes have, by kind, with how many notes have each. ← and → close and open a

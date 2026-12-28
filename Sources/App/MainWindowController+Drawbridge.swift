@@ -70,6 +70,9 @@ extension MainWindowController {
             editor.show(line: item.task.line)
             editor.textView.moveToEndOfParagraph(nil)
         case .openDay(let day): open(day)
+        case .openPlanner(let day):
+            openPlanner(nil)
+            content.planner?.go(to: day, .day)
         case .file(let action, let path): perform(action, path)
         case .moveFile(let path, let folder): move(path, into: folder)
         case .create(let name):
