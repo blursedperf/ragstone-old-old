@@ -128,9 +128,10 @@ final class PanesController: NSViewController {
             guard let self, let holder = window.firstResponder as? NSView else { return }
             guard let (id, pane) = self.panes.first(where: { holder.isDescendant(of: $0.value.view) }) else { return }
             self.use(id)
-            // Once whatever moved the keyboard is done.
-            DispatchQueue.main.async { [weak pane, weak holder] in
-                guard let pane, let holder, window.firstResponder === holder else { return }
+            // Once whatever moved the keyboard is done, unless it went on to open something.
+            let chosen = pane.current
+            DispatchQueue.main.async { [weak pane, weak holder, weak chosen] in
+                guard let pane, let holder, window.firstResponder === holder, pane.current === chosen else { return }
                 pane.use(pane.tabs.firstIndex { holder.isDescendant(of: $0.view) })
             }
         }]
@@ -145,9 +146,9 @@ final class PanesController: NSViewController {
         guard !dividers.contains(where: { !$0.isHidden && $0.frame.contains(point) }),
               let (id, pane) = panes.first(where: { !$0.value.view.isHidden && $0.value.view.frame.contains(point) }) else { return }
         use(id)
-        let page = pane.page(at: pane.view.convert(point, from: view))
-        DispatchQueue.main.async { [weak self, weak pane] in
-            pane?.use(page)
+        let page = pane.page(at: pane.view.convert(point, from: view)), chosen = pane.current
+        DispatchQueue.main.async { [weak self, weak pane, weak chosen] in
+            if pane?.current === chosen { pane?.use(page) }
             guard let self, let pane, self.active == id, (self.view.window?.firstResponder as? NSView)?.isDescendant(of: pane.view) != true else { return }
             pane.current.focus()
         }

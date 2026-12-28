@@ -42,9 +42,24 @@ final class PDFMarkupBar: NSStackView {
             button("plus.magnifyingglass", "Zoom in", #selector(PDFView.zoomIn(_:)), pdfView),
         ], in: .trailing)
         edgeInsets = NSEdgeInsets(top: 0, left: 12, bottom: 0, right: 12)
+        // In a narrow page, what matters least goes first instead of running off the edge.
+        setClippingResistancePriority(.defaultLow, for: .horizontal)
+        for (n, view) in ([notice] + views(in: .trailing).reversed() + [colorButton]).enumerated() { setVisibilityPriority(.init(Float(500 + n)), for: view) }
+        NotificationCenter.default.addObserver(self, selector: #selector(themeChanged), name: ThemeStore.changed, object: nil)
     }
 
     required init?(coder: NSCoder) { nil }
+
+    @objc private func themeChanged() { needsDisplay = true }
+
+    /// Like the tabs' bar, with a line under it.
+    override func draw(_ dirtyRect: NSRect) {
+        let theme = Theme.current
+        theme.color(.chrome).setFill()
+        bounds.fill()
+        theme.color(.line).setFill()
+        NSRect(x: 0, y: isFlipped ? bounds.height - 1 : 0, width: bounds.width, height: 1).fill()
+    }
 
     func allowMarkup(_ ok: Bool) {
         tools.isEnabled = ok

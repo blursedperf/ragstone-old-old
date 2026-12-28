@@ -103,4 +103,32 @@ func testLoosePages() throws {
     back.isLooseleaf = false
     spin()
     check(back.area.spines.isEmpty && back.bar.items.count == 3 && back.tabs.filter { !$0.view.isHidden }.count == 1 && back.current.view.frame == back.area.bounds, "off again")
+
+    // A PDF, which lies over the page before it
+    let pdf = notes.appendingPathComponent("Plan.pdf")
+    Samples.pdf(pdf)
+    back.isLooseleaf = true
+    back.select(1)
+    _ = main.open(pdf)
+    spin(0.3)
+    check(back.current.pdf.url == pdf && back.selected == 2, "opening a file from a page stays on the file")
+    check(back.tabs[1].view.frame.maxX > back.tabs[2].view.frame.minX, "over the one before")
+    /// The colour on screen at a point in the PDF's page, from its top left.
+    func shade(_ x: CGFloat, _ y: CGFloat) -> NSColor? {
+        let content = window.contentView!.superview!, rep = content.bitmapImageRepForCachingDisplay(in: content.bounds)!
+        content.cacheDisplay(in: content.bounds, to: rep)
+        let page = back.current.view, at = page.convert(NSPoint(x: x, y: page.isFlipped ? y : page.bounds.height - y), to: nil), scale = CGFloat(rep.pixelsWide) / content.bounds.width
+        return rep.colorAt(x: Int(at.x * scale), y: Int((content.bounds.height - at.y) * scale))
+    }
+    // The same as the tabs' bar above it.
+    check(shade(6, 6) != nil && shade(6, 6) == shade(6, -12) && shade(6, 20) == shade(6, -12), "its toolbar hides what is under it: \(shade(6, 6) as Any), \(shade(6, -12) as Any)")
+    snap("104-pdf")
+    ThemeStore.shared.choose("Reedlight Day", dark: false)
+    window.appearance = NSAppearance(named: .aqua)
+    window.setContentSize(NSSize(width: 520, height: 600))
+    spin(0.3)
+    func parts(_ view: NSView) -> [NSView] { view.subviews.flatMap { [$0] + parts($0) } }
+    let bar = parts(back.current.view).compactMap { $0 as? PDFMarkupBar }.first!
+    check(bar.bounds.width <= back.current.view.bounds.width && bar.arrangedSubviews.allSatisfy { $0.isHidden || $0.superview == nil || $0.frame.maxX <= bar.bounds.width }, "and fits a narrow page")
+    snap("105-pdf-narrow")
 }

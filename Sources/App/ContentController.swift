@@ -19,7 +19,7 @@ final class ContentController: NSViewController {
     var item: TabItem? { file.map(TabItem.file) ?? (planner != nil ? .planner : waiting) }
 
     override func loadView() {
-        view = NSView(frame: NSRect(x: 0, y: 0, width: 760, height: 640))
+        view = PageView(frame: NSRect(x: 0, y: 0, width: 760, height: 640))
         for child in [editor, pdf, media] as [NSViewController] { add(child) }
         show(editor)
     }
@@ -137,5 +137,21 @@ final class ContentController: NSViewController {
 
     func focus() {
         view.window?.makeFirstResponder(focusView)
+    }
+}
+
+/// Behind everything in a tab. Loose pages lie over one another, so none can be seen through.
+private final class PageView: NSView {
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        NotificationCenter.default.addObserver(self, selector: #selector(themeChanged), name: ThemeStore.changed, object: nil)
+    }
+
+    required init?(coder: NSCoder) { nil }
+    @objc private func themeChanged() { needsDisplay = true }
+
+    override func draw(_ dirtyRect: NSRect) {
+        Theme.current.color(.background).setFill()
+        bounds.fill()
     }
 }
