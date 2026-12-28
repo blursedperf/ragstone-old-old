@@ -47,9 +47,12 @@ enum NoteIO {
         return (text, data)
     }
 
-    /// Writes to a temporary file and swaps it in, so a crash cannot leave half a note.
+    /// Writes to a temporary file and swaps it in, so a crash cannot leave half a note. The new file keeps the date the
+    /// old one was made.
     static func write(_ data: Data, to url: URL) throws {
+        let made = try? FileManager.default.attributesOfItem(atPath: url.path)[.creationDate] as? Date
         try data.write(to: url, options: .atomic)
+        if let made { try? FileManager.default.setAttributes([.creationDate: made], ofItemAtPath: url.path) }
     }
 
     static func validName(_ raw: String) throws -> String {
@@ -86,8 +89,8 @@ final class FileNode: NSObject {
     var name: String { url.lastPathComponent }
     /// Nil for a folder.
     var kind: FileKind? { isFolder ? nil : FileKind(url) }
-    /// Notes are shown without their extension. Other files keep it.
-    var title: String { kind == .note ? url.deletingPathExtension().lastPathComponent : name }
+    /// Notes and databases are shown without their extension. Other files keep it.
+    var title: String { kind?.isTitled == true ? url.deletingPathExtension().lastPathComponent : name }
 
     var children: [FileNode] {
         if loaded == nil { loaded = list() }

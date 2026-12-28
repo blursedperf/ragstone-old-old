@@ -34,10 +34,10 @@ extension MainWindowController {
 
     /// Changes a note in its tab, where it can be undone, or on disk if it is not open.
     /// Returns false if there was nothing to change.
-    func edit(_ path: String, _ make: ([UInt16]) -> TextEdit?) throws -> Bool {
+    func edit(_ path: String, _ make: ([UInt16]) throws -> TextEdit?) throws -> Bool {
         guard let file = tabs.finder?.file(at: path) else { throw NoteError.missing }
         if let editor = panes.allTabs.first(where: { $0.editor.note == file })?.editor {
-            guard let change = make(Array(editor.textView.string.utf16)) else { return false }
+            guard let change = try make(Array(editor.textView.string.utf16)) else { return false }
             editor.apply([change])
             editor.save()
             return true
@@ -45,7 +45,7 @@ extension MainWindowController {
         linkUpdater.wait()
         let (text, data) = try NoteIO.read(file)
         let units = Array(text.utf16)
-        guard let change = make(units) else { return false }
+        guard let change = try make(units) else { return false }
         // Leave the note alone if something else changed it just now.
         guard try NoteIO.readData(file) == data else { return false }
         try NoteIO.write(Data(String(decoding: TextEdit.apply([change], to: units), as: UTF16.self).utf8), to: file)

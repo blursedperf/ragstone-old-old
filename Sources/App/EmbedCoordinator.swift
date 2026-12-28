@@ -49,7 +49,7 @@ final class EmbedCoordinator {
         case .pdf: return Self.pdfHeight
         case .video: return Self.videoHeight
         case .audio: return Self.audioHeight
-        case .note: return 0
+        case .note, .database: return 0
         }
     }
 
@@ -147,7 +147,7 @@ final class EmbedCoordinator {
                 do { view = PDFCard(document: try Media.pdf(file), page: item.embed.page) { [weak self] in self?.onOpen(file) } }
                 catch { view = Self.message(error.localizedDescription) }
             case .audio, .video: view = Media.playerView(file)
-            case .note: return
+            case .note, .database: return
             }
         } else {
             view = Self.message("“\(item.embed.target)” is not in this folder.")

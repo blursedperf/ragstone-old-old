@@ -122,6 +122,8 @@ final class PlannerField: NSTextField, PlannerStop, NSTextFieldDelegate {
     private let done: (PlannerField) -> Void
     /// Escape, or an arrow or Tab that leaves the field.
     var onLeave: (Selector) -> Bool = { _ in false }
+    /// Each time something is typed.
+    var onChange: () -> Void = {}
 
     init(_ key: String, _ hint: String, _ text: String = "", label: String, done: @escaping (PlannerField) -> Void) {
         (self.key, self.done) = (key, done)
@@ -147,6 +149,8 @@ final class PlannerField: NSTextField, PlannerStop, NSTextFieldDelegate {
         if command == #selector(NSResponder.insertNewline(_:)) { submit(); return true }
         return onLeave(command)
     }
+
+    func controlTextDidChange(_ notification: Notification) { onChange() }
 
     func submit() { done(self) }
 }

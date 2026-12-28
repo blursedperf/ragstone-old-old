@@ -4,7 +4,7 @@ enum FileKind: Equatable {
     /// In the order they are tried when a link leaves its extension out.
     static let noteExtensions = ["md", "markdown", "txt", "mdown", "mkd"]
 
-    case note, pdf, audio, video
+    case note, pdf, audio, video, database
 
     init?(_ url: URL) { self.init(ext: url.pathExtension) }
 
@@ -14,9 +14,13 @@ enum FileKind: Equatable {
         case "pdf": self = .pdf
         case "mp3", "m4a", "aac", "wav", "aif", "aiff", "caf", "flac": self = .audio
         case "mp4", "m4v", "mov": self = .video
+        case "base": self = .database
         default: return nil
         }
     }
+
+    /// Whether it is known by its name alone, without the extension.
+    var isTitled: Bool { self == .note || self == .database }
 }
 
 /// A line that holds nothing but a link to a PDF, audio or video file:
@@ -53,7 +57,7 @@ struct Embed: Equatable {
         }
         target = target.trimmingCharacters(in: .whitespaces)
         guard !target.isEmpty, !target.contains("://"), !target.contains("\0"), !target.hasPrefix("/"),
-              let kind = FileKind(ext: (target as NSString).pathExtension), kind != .note else { return nil }
+              let kind = FileKind(ext: (target as NSString).pathExtension), kind != .note, kind != .database else { return nil }
         return Embed(target: target, page: page, kind: kind)
     }
 

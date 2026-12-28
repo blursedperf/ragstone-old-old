@@ -19,14 +19,3 @@ extension TabsController {
         return menu
     }
 }
-
-/// A menu item that carries what it does.
-private final class WorkItem: NSMenuItem {
-    private var work: () -> Void = {}
-    convenience init(_ title: String, _ work: @escaping () -> Void) {
-        self.init(title: title, action: #selector(run), keyEquivalent: "")
-        self.work = work
-        target = self
-    }
-    @objc private func run() { work() }
-}

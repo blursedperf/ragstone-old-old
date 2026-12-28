@@ -47,6 +47,7 @@ enum CommandList {
         Menu(title: "File", groups: [
             [Command("app:new-note", "New Note…", #selector(MainWindowController.newNote(_:)), Shortcut("n"), aliases: ["New file"]),
              Command("templates:new-note", "New Note from Template…", #selector(MainWindowController.newNoteFromTemplate(_:)), aliases: ["Create note from template"]),
+             Command("database:new", "New Database…", #selector(MainWindowController.newDatabase(_:)), aliases: ["Table of notes", "Base", "Properties table"]),
              Command("app:new-folder", "New Folder", #selector(MainWindowController.newFolder(_:)), Shortcut("n", [.command, .shift])),
              Command("tasks:add-task", "New Task", #selector(MainWindowController.addTask(_:)), aliases: ["Add task", "To do"]),
              Command("app:new-tab", "New Tab", #selector(MainWindowController.newTab(_:)), Shortcut("t"))],

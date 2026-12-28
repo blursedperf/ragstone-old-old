@@ -3,7 +3,10 @@ import AppKit
 /// Making, renaming, moving and removing files and folders.
 extension MainWindowController {
     /// Beside the open file, or at the top of the folder.
-    @objc func newNote(_ sender: Any?) { askForNote(in: currentFolder) }
+    @objc func newNote(_ sender: Any?) {
+        // With the keyboard in a database, the note is for it.
+        if let database = content.database, database.hasKeyboard { database.newNote() } else { askForNote(in: currentFolder) }
+    }
     @objc func newFolder(_ sender: Any?) { newFolder(in: currentFolder) }
     @objc func renameFile(_ sender: Any?) { if let file = content.file { askName(for: file) } }
 
@@ -40,8 +43,8 @@ extension MainWindowController {
     }
 
     private func askName(for url: URL) {
-        let isNote = FileKind(url) == .note
-        ask("Rename “\(url.lastPathComponent)”", "Rename", isNote ? url.deletingPathExtension().lastPathComponent : url.lastPathComponent) { [weak self] in
+        let isTitled = FileKind(url)?.isTitled == true
+        ask("Rename “\(url.lastPathComponent)”", "Rename", isTitled ? url.deletingPathExtension().lastPathComponent : url.lastPathComponent) { [weak self] in
             self?.rename(url, to: $0)
         }
     }

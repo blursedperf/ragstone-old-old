@@ -128,6 +128,7 @@ final class FileFinder {
 /// Enough about a file to notice that something else has changed it.
 struct Fingerprint: Equatable {
     private let size: Int64, inode: UInt64, seconds: Int, nanoseconds: Int
+    private let birth: Int
     /// Its contents are only in iCloud.
     let isOffloaded: Bool
 
@@ -137,7 +138,12 @@ struct Fingerprint: Equatable {
         size = Int64(s.st_size)
         isOffloaded = s.st_flags & UInt32(SF_DATALESS) != 0
         inode = s.st_ino
+        birth = s.st_birthtimespec.tv_sec
         seconds = s.st_mtimespec.tv_sec
         nanoseconds = s.st_mtimespec.tv_nsec
     }
+
+    var bytes: Int { Int(size) }
+    var modified: Date { Date(timeIntervalSince1970: Double(seconds)) }
+    var created: Date { Date(timeIntervalSince1970: Double(birth)) }
 }

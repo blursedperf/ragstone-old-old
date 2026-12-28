@@ -153,6 +153,28 @@ task or block: ⌥← and ⌥→ by a day, ⌥↑ and ⌥↓ along the list, by 
 **Settings > Planner** has the hours shown, how long new blocks are, the first day of the week, and whether today's note
 or the planner opens at launch.
 
+### Databases
+
+**New Database…** in the Drawbridge asks for a name and makes a `.base` file beside the open note: a table of your notes, with a
+row for each and a column for each property. It is the same YAML as Obsidian's Bases, so a file opens in either app, and
+settings Ragstone does not know are kept. Every change is saved at once, and the table follows your notes.
+
+- **Filter** has a row for each filter, which reads as a sentence: *Where* court *is* HCA. The table follows as you type.
+  **and** can be switched to **or**, and **Expression…** takes a filter written by hand, such as `year >= 1990 && year < 2000`.
+- **Sort** orders by one property, then by others. **Group** puts notes under a folder or a property's values, and a list puts
+  its note under each of its items. **Columns** chooses what shows, and **Layout** how many lines a cell has and how many
+  notes there are.
+- A **heading** sorts by its column: again for the other way, and a third time to stop. ⇧-click sorts by it as well. Drag it to
+  move the column, or its edge to change the width; double-click the edge to fit the values. Its menu has all this too.
+- **Click** a value, or press ↩ or start typing, to change it. ↩ keeps it, ⇥ keeps it and goes on, ⎋ puts it back, ⌫ clears it
+  and Space ticks a box. Only that property is rewritten in the note. A name opens its note in a new tab, or with ⌘ in this one.
+- **New**, or ⌘N in the table, makes a note that the filters will show, and goes to its first empty value.
+- **↑ ↓ ← →** move through the cells, up to the headings and on to the bar; ⌥← and ⌥→ on a heading change its width, and
+  ⇧F10 opens a menu. ⌘Z undoes changes to the notes and to the database.
+
+A filter that can't be read is named above the table, and every note shows until it is put right. Filters and formulas
+can only compare and work out values: they can't run anything, open files, or take more than a moment.
+
 ### Shortcuts
 
 **Ragstone > Keyboard Shortcuts…** lists every command. Click a shortcut, then type a new one, or press ⌫ for none.

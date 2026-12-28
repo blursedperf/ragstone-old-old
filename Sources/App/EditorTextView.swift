@@ -75,7 +75,7 @@ final class EditorTextView: MarkdownTextView {
 
     private func files(_ info: NSDraggingInfo) -> [URL] {
         let urls = info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
-        return urls.filter { FileKind($0) != nil && FileKind($0) != .note }
+        return urls.filter { FileKind($0).map { !$0.isTitled } ?? false }
     }
 
     private func hasFiles(_ info: NSDraggingInfo) -> Bool { info.draggingPasteboard.types?.contains(.fileURL) == true }

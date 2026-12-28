@@ -1,12 +1,16 @@
 import AppKit
 
-/// What a tab holds: a note, a PDF, a player or the planner, one at a time.
+/// What tabs need from the window.
+typealias TabHost = PlannerHost & DatabaseHost
+
+/// What a tab holds: a note, a PDF, a player, a database or the planner, one at a time.
 final class ContentController: NSViewController {
     let editor = EditorController()
     let pdf = PDFPaneController()
     let media = MediaPaneController()
     private(set) var planner: PlannerController?
-    weak var plannerHost: PlannerHost?
+    private(set) var database: DatabaseController?
+    weak var tabHost: TabHost?
     private var mediaURL: URL?
     /// From the last session, and not read until its tab is first shown.
     private var waiting: TabItem?
@@ -14,7 +18,7 @@ final class ContentController: NSViewController {
     var twin: (URL) -> ContentController? = { _ in nil }
 
     /// The file that is open, of any kind.
-    var file: URL? { editor.note ?? pdf.url ?? mediaURL ?? waiting?.file }
+    var file: URL? { editor.note ?? pdf.url ?? mediaURL ?? database?.url ?? waiting?.file }
     /// Nil if the tab is empty.
     var item: TabItem? { file.map(TabItem.file) ?? (planner != nil ? .planner : waiting) }
 
@@ -47,11 +51,18 @@ final class ContentController: NSViewController {
         guard planner == nil else { return }
         close()
         let planner = PlannerController()
-        planner.host = plannerHost
+        planner.host = tabHost
         self.planner = planner
         add(planner)
         show(planner)
         planner.refresh()
+    }
+
+    private func closeDatabase() {
+        database?.close()
+        database?.view.removeFromSuperview()
+        database?.removeFromParent()
+        database = nil
     }
 
     private func closePlanner() {
@@ -73,6 +84,16 @@ final class ContentController: NSViewController {
             pdf.close()
             editor.close(hasFolder: true)
             show(media)
+        case .database:
+            let new = DatabaseController(url)
+            new.host = tabHost
+            try new.read()
+            close()
+            database = new
+            add(new)
+            show(new)
+            new.refresh()
+            return
         case .note, nil:
             try editor.open(url, sharing: twin(url)?.editor.document)
             closeMedia()
@@ -80,6 +101,7 @@ final class ContentController: NSViewController {
             show(editor)
         }
         closePlanner()
+        closeDatabase()
         waiting = nil
     }
 
@@ -94,6 +116,7 @@ final class ContentController: NSViewController {
     func close() {
         waiting = nil
         closePlanner()
+        closeDatabase()
         closeMedia()
         pdf.close()
         editor.close(hasFolder: true)
@@ -105,7 +128,10 @@ final class ContentController: NSViewController {
         mediaURL = nil
     }
 
-    func save() -> Bool { editor.save() && pdf.save() }
+    func save() -> Bool {
+        database?.finishTyping()
+        return editor.save() && pdf.save()
+    }
 
     /// Whether it can be closed without losing anything, because another pane has it too.
     var isShared: Bool { (editor.document?.editors.count ?? 0) > 1 || (pdf.file?.panes.count ?? 0) > 1 }
@@ -119,7 +145,7 @@ final class ContentController: NSViewController {
     }
 
     func moved(to url: URL) {
-        if waiting?.file != nil { waiting = .file(url) } else if editor.note != nil { editor.noteMoved(to: url) } else if pdf.url != nil { pdf.moved(to: url) } else { mediaURL = url }
+        if waiting?.file != nil { waiting = .file(url) } else if editor.note != nil { editor.noteMoved(to: url) } else if pdf.url != nil { pdf.moved(to: url) } else if let database { database.url = url } else { mediaURL = url }
     }
 
     func diskChanged() {
@@ -129,11 +155,12 @@ final class ContentController: NSViewController {
             pdf.diskChanged()
             if pdf.url == nil { close() }
         }
+        if let database, !database.diskChanged() { close() }
         if let mediaURL, Fingerprint(mediaURL) == nil { close() }
     }
 
     /// What takes the keyboard.
-    var focusView: NSView? { planner != nil ? planner?.stop : editor.note != nil ? editor.textView : pdf.url != nil ? pdf.pdfView : media.playerView }
+    var focusView: NSView? { planner != nil ? planner?.stop : database != nil ? database?.stop : editor.note != nil ? editor.textView : pdf.url != nil ? pdf.pdfView : media.playerView }
 
     func focus() {
         view.window?.makeFirstResponder(focusView)

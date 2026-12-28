@@ -27,7 +27,7 @@ final class TabsController: NSViewController {
     /// Another tab with the same file, in another pane.
     var twin: (ContentController, URL) -> ContentController? = { _, _ in nil }
 
-    weak var plannerHost: PlannerHost? { didSet { for tab in tabs { tab.plannerHost = plannerHost } } }
+    weak var tabHost: TabHost? { didSet { for tab in tabs { tab.tabHost = tabHost } } }
 
     var current: ContentController { tabs[selected] }
 
@@ -78,7 +78,7 @@ final class TabsController: NSViewController {
         tab.editor.embeds.onOpen = { [weak self] in self?.onOpenEmbed($0) }
         tab.editor.onFollow = { [weak self] in self?.onFollow($0) }
         tab.twin = { [weak self, weak tab] url in tab.flatMap { self?.twin($0, url) } }
-        tab.plannerHost = plannerHost
+        tab.tabHost = tabHost
         if finder != nil, tab.item == nil { tab.close() } // Shows the hint about opening files.
         tabs.insert(tab, at: index)
     }
@@ -135,7 +135,7 @@ final class TabsController: NSViewController {
             let tab = ContentController()
             tab.loadViewIfNeeded()
             tab.editor.finder = finder
-            tab.plannerHost = plannerHost
+            tab.tabHost = tabHost
             tab.twin = { [weak self, weak tab] url in tab.flatMap { self?.twin($0, url) } }
             try tab.open(item)
             insert(tab, at: selected + 1)

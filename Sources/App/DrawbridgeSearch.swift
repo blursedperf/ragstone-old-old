@@ -52,7 +52,7 @@ struct DrawbridgeSearch {
     func note(_ path: String, line: Int? = nil) -> DrawbridgeResult {
         let isNote = index.notes[path] != nil
         let kind = FileKind(ext: (path as NSString).pathExtension)
-        let title = isNote ? index.notes[path]!.title : FolderMap.name(path)
+        let title = isNote ? index.notes[path]!.title : kind == .database ? (FolderMap.name(path) as NSString).deletingPathExtension : FolderMap.name(path)
         return DrawbridgeResult(title: title, detail: FolderMap.folder(path), icon: kind.symbol, action: .open(path, line: line),
                            insert: index.linkName(to: path, from: current ?? "").map { "[[\($0)]]" })
     }
@@ -81,20 +81,20 @@ struct DrawbridgeSearch {
             }
             return (Double(hit.score) + usage.score(.note, hit.note), result)
         }
-        var files: [(Double, DrawbridgeResult)] = []
+        var files: [(Double, DrawbridgeResult)] = [], databases = files
         if !hasOperators {
             // Names that fit loosely: "gp" for "Garden plan".
             for path in index.paths where !seen.contains(path) {
                 let result = note(path)
                 guard let score = WordMatch.score(text, result.title) else { continue }
-                if index.notes[path] == nil { files.append((score + usage.score(.note, path), result)) } else {
+                if FileKind(ext: (path as NSString).pathExtension) == .database { databases.append((score + usage.score(.note, path), result)) } else if index.notes[path] == nil { files.append((score + usage.score(.note, path), result)) } else {
                     notes.append((min(score, 60) + usage.score(.note, path), result))
                 }
             }
         }
         let names = Set(index.notes.values.lazy.map { $0.title.lowercased() })
         let create = hasOperators || names.contains(text.lowercased()) ? [] : newNote(text).filter { if case .create = $0.action { true } else { false } }
-        return [("Notes", Self.best(notes)), ("Files", Self.best(files)), ("Commands", matching(text)), ("New note", create)]
+        return [("Notes", Self.best(notes)), ("Databases", Self.best(databases)), ("Files", Self.best(files)), ("Commands", matching(text)), ("New note", create)]
     }
 
     private static func best(_ scored: [(Double, DrawbridgeResult)]) -> [DrawbridgeResult] {

@@ -6,16 +6,11 @@ extension PlannerController {
 
     /// What the keyboard can reach, from the top left.
     var stops: [PlannerStop] {
-        func inside(_ view: NSView) -> [PlannerStop] {
-            view.subviews.flatMap { child -> [PlannerStop] in child.isHidden ? [] : ((child as? PlannerStop).map { [$0] } ?? []) + inside(child) }
-        }
-        return inside(bar) + (page.map(inside) ?? [])
+        PlannerStops.inside(bar) + (page.map(PlannerStops.inside) ?? [])
     }
 
     var focused: PlannerStop? {
-        let holder = view.window?.firstResponder
-        let stop = (holder as? NSTextView)?.delegate as? PlannerField ?? holder as? PlannerStop
-        return stop?.isDescendant(of: view) == true ? stop : nil
+        PlannerStops.focused(in: view)
     }
 
     func focus(_ stop: PlannerStop) {
@@ -23,30 +18,9 @@ extension PlannerController {
         stop.scrollToVisible(stop.place.insetBy(dx: -8, dy: -12))
     }
 
-    private func place(_ stop: PlannerStop) -> NSRect { stop.convert(stop.place, to: view) }
-
-    /// The nearest thing that way.
-    private func next(from stop: PlannerStop, _ way: PaneTree.Side) -> PlannerStop? {
-        func gap(_ a: ClosedRange<CGFloat>, _ b: ClosedRange<CGFloat>) -> CGFloat { max(0, max(a.lowerBound - b.upperBound, b.lowerBound - a.upperBound)) }
-        let from = place(stop)
-        return stops.filter { $0 !== stop }.compactMap { other -> (PlannerStop, CGFloat)? in
-            let to = place(other)
-            let ahead = switch way {
-            case .left: from.minX - to.maxX
-            case .right: to.minX - from.maxX
-            case .up: from.minY - to.maxY
-            case .down: to.minY - from.maxY
-            }
-            guard ahead > -4 else { return nil }
-            let aside = way.isAcross ? gap(from.minY...from.maxY, to.minY...to.maxY) : gap(from.minX...from.maxX, to.minX...to.maxX)
-            let off = way.isAcross ? abs(from.midY - to.midY) : abs(from.minX - to.minX)
-            return (other, ahead + 3 * aside + off / 10)
-        }.min { $0.1 < $1.1 }?.0
-    }
-
     private func go(_ way: PaneTree.Side) {
         if let focused {
-            if let next = next(from: focused, way) { focus(next) } else if way == .up { view.window?.makeFirstResponder(view) }
+            if let next = PlannerStops.next(from: focused, way, among: stops, in: view) { focus(next) } else if way == .up { view.window?.makeFirstResponder(view) }
         } else if way.isAcross { step(way == .left ? -1 : 1) } else if let first = stops.first(where: { $0.isDescendant(of: bar) == (way == .up) }) { focus(first) }
     }
 
@@ -59,7 +33,6 @@ extension PlannerController {
 
     // MARK: Keys
 
-    private static let ways: [NSEvent.SpecialKey: PaneTree.Side] = [.leftArrow: .left, .rightArrow: .right, .upArrow: .up, .downArrow: .down]
 
     /// Keys that nothing in the planner took for itself.
     func handle(_ event: NSEvent) -> Bool {
@@ -67,7 +40,7 @@ extension PlannerController {
         guard event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else { return false }
         if event.specialKey == .tab || event.specialKey == .backTab { tab(shift ? -1 : 1); return true }
         guard !shift else { return false }
-        if let way = event.specialKey.flatMap({ Self.ways[$0] }) { go(way); return true }
+        if let way = event.specialKey.flatMap({ PlannerStops.ways[$0] }) { go(way); return true }
         switch event.charactersIgnoringModifiers {
         case "t": goToToday()
         case "d": show(.day)
@@ -103,7 +76,7 @@ extension PlannerController {
             }
             return true
         }
-        guard held.contains(.option), held.isSubset(of: [.option, .shift]), let way = event.specialKey.flatMap({ Self.ways[$0] }) else { return false }
+        guard held.contains(.option), held.isSubset(of: [.option, .shift]), let way = event.specialKey.flatMap({ PlannerStops.ways[$0] }) else { return false }
         let step = way.isBefore ? -1 : 1
         if way.isAcross {
             guard !held.contains(.shift) else { return false }

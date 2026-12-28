@@ -22,7 +22,7 @@ final class PanesController: NSViewController {
     /// The pane in use, its chosen tab or that tab's file is now a different one, or the layout changed.
     var onChange: () -> Void = {}
     var onOpenEmbed: (URL) -> Void = { _ in }
-    weak var plannerHost: PlannerHost? { didSet { for pane in panes.values { pane.plannerHost = plannerHost } } }
+    weak var tabHost: TabHost? { didSet { for pane in panes.values { pane.tabHost = tabHost } } }
     var onFollow: (NoteLink) -> Void = { _ in }
 
     var current: TabsController { panes[active]! }
@@ -45,7 +45,7 @@ final class PanesController: NSViewController {
         let pane = TabsController()
         panes[id] = pane
         pane.finder = finder
-        pane.plannerHost = plannerHost
+        pane.tabHost = tabHost
         addChild(pane)
         // Below the lines between panes, which reach a little over them to be easier to catch.
         view.addSubview(pane.view, positioned: .below, relativeTo: view.subviews.first)

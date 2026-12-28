@@ -17,6 +17,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     private let plannerEditor = PrivateTextView.forFields()
     /// What the notes hold: their text, headings, tags, properties, links and tasks.
     private(set) var indexer: Indexer?
+    /// The notes as databases see them, until something changes.
+    var rows = DatabaseRows()
 
     init() {
         let window = PointerWindow(contentRect: NSRect(x: 0, y: 0, width: 1080, height: 720),
@@ -45,7 +47,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             guard let self, self.open(url) else { return }
             self.content.focus()
         }
-        panes.plannerHost = self
+        panes.tabHost = self
         setUpDrawbridge()
         setUpBars()
         PlannerSettings.apply()
@@ -80,6 +82,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         panes.reset(finder)
         let indexer = Indexer(root: url)
         self.indexer = indexer
+        rows = DatabaseRows()
         finder.properties = { [weak indexer] in indexer?.index.notes.values.map(\.facts.properties) ?? [] }
         finder.templates = { [weak indexer] in Self.templates(indexer?.index.notes.keys.map { $0 } ?? []) }
         finder.read = { [weak self] in self?.text(of: $0) }
@@ -90,6 +93,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             self?.drawbridge.refresh()
             self?.updateBottomBar()
             self?.refreshPlanners()
+            self?.refreshDatabases()
         }
         indexer.refresh()
         watcher = FolderWatcher(url) { [weak self] in
@@ -170,7 +174,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         if let isOn = validatePaneItem(item) { return isOn }
         return switch item.action {
         case #selector(newNote(_:)), #selector(newFolder(_:)), #selector(newTab(_:)), #selector(toggleDrawbridge(_:)), #selector(showTasks(_:)), #selector(addTask(_:)),
-             #selector(showDaily(_:)), #selector(openPlanner(_:)), #selector(openDay(_:)), #selector(openNextDay(_:)), #selector(carryOverToToday(_:)), #selector(newNoteFromTemplate(_:)): folder != nil
+             #selector(showDaily(_:)), #selector(openPlanner(_:)), #selector(openDay(_:)), #selector(openNextDay(_:)), #selector(carryOverToToday(_:)), #selector(newNoteFromTemplate(_:)), #selector(newDatabase(_:)): folder != nil
         case #selector(nextTab(_:)), #selector(previousTab(_:)): tabs.tabs.count > 1
         case #selector(saveNote(_:)), #selector(togglePin(_:)), #selector(renameFile(_:)): content.file != nil
         case #selector(placeDrawbridge(_:)): placeItem(item)

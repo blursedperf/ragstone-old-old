@@ -118,6 +118,8 @@ enum PropertyParser {
         case "null", "Null", "NULL", "~": return .empty
         default: break
         }
+        // Most values are words, and patterns are slow to make for each of them.
+        guard let first = s.utf8.first, (48...57).contains(first) || first == 43 || first == 45 || first == 46 else { return .text(s) }
         if s.wholeMatch(of: #/\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2})?)?/#) != nil { return .date(s) }
         if s.wholeMatch(of: #/[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?/#) != nil, let n = Double(s), n.isFinite { return .number(n) }
         return .text(s)

@@ -29,6 +29,7 @@ extension Optional where Wrapped == FileKind {
         case .pdf: "doc.richtext"
         case .audio: "waveform"
         case .video: "film"
+        case .database: "tablecells"
         }
     }
 }
