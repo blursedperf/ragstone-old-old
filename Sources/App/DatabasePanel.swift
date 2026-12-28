@@ -39,6 +39,8 @@ class DatabasePanel: NSView {
         rows = makeRows()
         for row in rows { for (view, _) in row { addSubview(view) } }
         for case let field as PlannerField in PlannerStops.inside(self) { field.onLeave = { [weak self, weak field] command in field.flatMap { self?.owner.leave($0, command) } ?? false } }
+        // Its size may well be the same, so it has to be told that what is in it is new.
+        needsLayout = true
         superview?.needsLayout = true
         guard let key, window != nil else { return }
         layoutSubtreeIfNeeded()

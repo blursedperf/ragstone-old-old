@@ -21,6 +21,8 @@ func testFilterValues(_ base: DatabaseController, stop: (String) -> PlannerStop?
     // Before what was typed is saved, and after.
     pick(panel.wayMenu(1), "is")
     check(names() == ["Col", "Mab"] && field.stringValue == "hca", "“is” keeps the value typed before it: \(names()) \(base.current.tests.list)")
+    checkLaidOut(panel, "after choosing “is”")
+    snap("120-is")
     pick(panel.wayMenu(1), "is not")
     check(names() == ["Cap", "Don", "Wag"], "is not: \(names())")
     pick(panel.wayMenu(1), "is")
@@ -30,6 +32,7 @@ func testFilterValues(_ base: DatabaseController, stop: (String) -> PlannerStop?
     command(enter)
     check(field.stringValue == "HL" && names() == ["Cap", "Don"] && PlannerStops.focused(in: panel) === field, "↓ and ↩ choose one: \(field.stringValue) \(names())")
     check(offered.isEmpty, "and the list stays closed")
+    checkLaidOut(panel, "after choosing a value")
     command(down)
     command(down)
     command(escape)
@@ -50,5 +53,20 @@ func testFilterValues(_ base: DatabaseController, stop: (String) -> PlannerStop?
         check(names() == found && field.stringValue == value, "\(property) \(value): \(names()) \(field.stringValue)")
         base.closePanel()
     }
+    // Sort is made the same way.
+    base.changeView { $0.sorts = [.init(property: "note.year"), .init(property: "note.court")] }
+    base.bar.sort.performClick(nil)
+    (stop("down:0") as? PlannerButton)?.performClick(nil)
+    check(base.current.sorts.map(\.property) == ["note.court", "note.year"], "a sort moves down")
+    if let panel = base.panel { checkLaidOut(panel, "after a sort moves") }
+    base.closePanel()
     base.changeView { $0 = was }
+}
+
+/// Every control has a place of its own, inside the drop-down.
+private func checkLaidOut(_ panel: DatabasePanel, _ when: String) {
+    spin(0.2)
+    let frames = panel.subviews.map(\.frame)
+    let isGood = frames.enumerated().allSatisfy { n, a in a.width > 10 && a.height > 10 && panel.bounds.contains(a) && !frames[(n + 1)...].contains { $0.intersects(a) } }
+    check(isGood, "the drop-down is laid out \(when): \(frames)")
 }
