@@ -1,0 +1,90 @@
+import AppKit
+
+/// Something Ragstone can do. The menu bar and the list of shortcuts are both made from these.
+struct Command {
+    /// Stays the same for good, because saved shortcuts refer to it. Reedlight's name for it, if it has one.
+    let id: String
+    let title: String
+    let action: Selector
+    /// The shortcut it has until someone changes it.
+    let shortcut: Shortcut?
+    /// Tells apart commands that share an action.
+    var tag = 0
+    /// Its shortcut is the same in every Mac app, so it stays.
+    var isFixed = false
+    /// Works, but is left out of the menus.
+    var isHidden = false
+
+    init(_ id: String, _ title: String, _ action: Selector, _ shortcut: Shortcut? = nil, tag: Int = 0, fixed: Bool = false, hidden: Bool = false) {
+        (self.id, self.title, self.action, self.shortcut) = (id, title, action, shortcut)
+        (self.tag, isFixed, isHidden) = (tag, fixed, hidden)
+    }
+}
+
+/// Every command, in the order of the menu bar.
+enum CommandList {
+    struct Menu {
+        let title: String
+        /// Lines separate the groups.
+        let groups: [[Command]]
+    }
+
+    static let all: [Command] = menus.flatMap { $0.groups.flatMap { $0 } }
+
+    // No Services submenu: it exists to hand text to other apps.
+    static let menus = [
+        Menu(title: "Ragstone", groups: [
+            [Command("app:about", "About Ragstone", #selector(NSApplication.orderFrontStandardAboutPanel(_:)))],
+            [Command("app:shortcuts", "Keyboard Shortcuts…", #selector(AppDelegate.showShortcuts(_:))),
+             Command("app:secure-input", "Secure Keyboard Entry", #selector(AppDelegate.toggleSecureInput(_:)))],
+            [Command("app:hide", "Hide Ragstone", #selector(NSApplication.hide(_:)), Shortcut("h"), fixed: true),
+             Command("app:hide-others", "Hide Others", #selector(NSApplication.hideOtherApplications(_:)), Shortcut("h", [.command, .option]), fixed: true)],
+            [Command("app:quit", "Quit Ragstone", #selector(NSApplication.terminate(_:)), Shortcut("q"), fixed: true)],
+        ]),
+        Menu(title: "File", groups: [
+            [Command("app:new-note", "New Note", #selector(MainWindowController.newNote(_:)), Shortcut("n")),
+             Command("app:new-folder", "New Folder", #selector(MainWindowController.newFolder(_:)), Shortcut("n", [.command, .shift])),
+             Command("app:new-tab", "New Tab", #selector(MainWindowController.newTab(_:)), Shortcut("t"))],
+            [Command("app:choose-folder", "Choose Folder…", #selector(MainWindowController.chooseFolder(_:)), Shortcut("o"))],
+            [Command("app:save", "Save", #selector(MainWindowController.saveNote(_:)), Shortcut("s"))],
+            [Command("app:close-tab", "Close Tab", #selector(MainWindowController.closeTab(_:)), Shortcut("w")),
+             Command("app:close-window", "Close Window", #selector(NSWindow.performClose(_:)), Shortcut("w", [.command, .shift]))],
+        ]),
+        Menu(title: "Edit", groups: [
+            [Command("editor:undo", "Undo", Selector(("undo:")), Shortcut("z"), fixed: true),
+             Command("editor:redo", "Redo", Selector(("redo:")), Shortcut("z", [.command, .shift]), fixed: true)],
+            [Command("editor:cut", "Cut", #selector(NSText.cut(_:)), Shortcut("x"), fixed: true),
+             Command("editor:copy", "Copy", #selector(NSText.copy(_:)), Shortcut("c"), fixed: true),
+             Command("editor:paste", "Paste", #selector(NSText.paste(_:)), Shortcut("v"), fixed: true),
+             Command("editor:select-all", "Select All", #selector(NSText.selectAll(_:)), Shortcut("a"), fixed: true)],
+            [find("editor:find", "Find…", Shortcut("f"), .showFindPanel),
+             find("editor:find-next", "Find Next", Shortcut("g"), .next),
+             find("editor:find-previous", "Find Previous", Shortcut("g", [.command, .shift]), .previous)],
+            [Command("editor:check-spelling", "Check Spelling While Typing", #selector(NSTextView.toggleContinuousSpellChecking(_:)))],
+        ]),
+        Menu(title: "Insert", groups: [
+            [Command("editor:embed-file", "Embed File…", #selector(MainWindowController.embedFile(_:)), Shortcut("e", [.command, .shift]))],
+        ]),
+        Menu(title: "Format", groups: [
+            [Command("editor:toggle-bold", "Bold", #selector(EditorTextView.toggleBold(_:)), Shortcut("b")),
+             Command("editor:toggle-italic", "Italic", #selector(EditorTextView.toggleItalic(_:)), Shortcut("i"))],
+        ]),
+        Menu(title: "View", groups: [
+            [Command("app:toggle-sidebar", "Toggle Sidebar", #selector(MainWindowController.toggleSidebar(_:)), Shortcut("s", [.command, .control])),
+             Command("app:full-screen", "Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), Shortcut("f", [.command, .control]))],
+        ]),
+        Menu(title: "Window", groups: [
+            [Command("app:minimize", "Minimize", #selector(NSWindow.performMiniaturize(_:)), Shortcut("m"), fixed: true),
+             Command("app:zoom", "Zoom", #selector(NSWindow.performZoom(_:)))],
+            [Command("app:next-tab", "Show Next Tab", #selector(MainWindowController.nextTab(_:)), Shortcut("tab", .control)),
+             Command("app:previous-tab", "Show Previous Tab", #selector(MainWindowController.previousTab(_:)), Shortcut("tab", [.control, .shift]))]
+                + (1...9).map { n in
+                    Command("app:tab-\(n)", "Show Tab \(n)", #selector(MainWindowController.selectTab(_:)), Shortcut("\(n)"), tag: n, fixed: true, hidden: true)
+                },
+        ]),
+    ]
+
+    private static func find(_ id: String, _ title: String, _ shortcut: Shortcut, _ action: NSFindPanelAction) -> Command {
+        Command(id, title, #selector(NSTextView.performFindPanelAction(_:)), shortcut, tag: Int(action.rawValue))
+    }
+}

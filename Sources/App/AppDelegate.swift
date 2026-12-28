@@ -5,6 +5,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private static let secureInputKey = "secureKeyboardEntry"
     private var main: MainWindowController!
     private var secureInputOn = false
+    private var menu: MainMenu!
+    private lazy var shortcuts = ShortcutsWindowController(.shared)
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         UserDefaults.standard.register(defaults: [
@@ -13,7 +15,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             "NSQuitAlwaysKeepsWindows": false,
         ])
         NSWindow.allowsAutomaticWindowTabbing = false
-        NSApp.mainMenu = MainMenu.make()
+        menu = MainMenu(.shared)
+        NSApp.mainMenu = menu.bar
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -39,6 +42,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }
+
+    @objc func showShortcuts(_ sender: Any?) { shortcuts.showWindow(sender) }
 
     // MARK: Secure keyboard entry
 

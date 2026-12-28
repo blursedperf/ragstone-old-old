@@ -100,6 +100,10 @@ for path in ["Attachments/a b.pdf", "x/we[ird]|#1 (2).mp4", "é#page=2.pdf"] {
 }
 
 try testRewriting()
+testFacts()
+testSearch()
+try testIndexer()
+testShortcuts()
 
 // Files
 let fm = FileManager.default

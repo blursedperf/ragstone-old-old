@@ -10,6 +10,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     private var folder: URL?
     private var watcher: FolderWatcher?
     let linkUpdater = LinkUpdater()
+    /// What the notes hold: their text, headings, tags, properties, links and tasks.
+    private(set) var indexer: Indexer?
 
     init() {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1080, height: 720),
@@ -45,6 +47,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         }
         tabs.onFollow = { [weak self] in self?.follow($0) }
         NotificationCenter.default.addObserver(self, selector: #selector(themeChanged), name: ThemeStore.changed, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(shortcutsChanged), name: ShortcutStore.changed, object: nil)
         themeChanged()
     }
 
@@ -77,7 +80,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         folder = url
         sidebar.show(url)
         tabs.reset(finder)
+        let indexer = Indexer(root: url)
+        self.indexer = indexer
+        indexer.refresh()
         watcher = FolderWatcher(url) { [weak self] in
+            indexer.refresh()
             self?.sidebar.refresh()
             // Look for the files again first, so that links and embeds see what is there now.
             finder.refresh { self?.tabs.diskChanged() }
@@ -177,12 +184,20 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         guard id == Self.newNoteItem else { return nil }
         let item = NSToolbarItem(itemIdentifier: id)
         item.label = "New Note"
-        item.toolTip = "New note (⌘N)"
+        showShortcut(on: item)
         item.image = NSImage(systemSymbolName: "square.and.pencil", accessibilityDescription: "New note")
         item.isBordered = true
         item.target = self
         item.action = #selector(newNote(_:))
         return item
+    }
+
+    private func showShortcut(on item: NSToolbarItem) {
+        item.toolTip = "New note" + (ShortcutStore.shared.shortcut(for: "app:new-note").map { " (\($0.symbols))" } ?? "")
+    }
+
+    @objc private func shortcutsChanged() {
+        window?.toolbar?.items.filter { $0.itemIdentifier == Self.newNoteItem }.forEach(showShortcut)
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {

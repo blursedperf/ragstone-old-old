@@ -23,6 +23,11 @@ and embeds that lead to it, in every note.
 
     [[Note]]   [[Folder/Note]]   [[Note|other words]]   [[Note#Heading]]   [[#Heading]]   [[Plan.pdf]]
 
+### Shortcuts
+
+**Ragstone > Keyboard Shortcuts…** lists every command. Click a shortcut, then type a new one, or press ⌫ for none.
+Shortcuts that are the same in every Mac app, such as ⌘C, stay as they are.
+
 ### Themes
 
 Choose one in View > Theme, along with light or dark mode. To make your own, choose Save a Copy to
@@ -68,6 +73,9 @@ code, with no interface. `Sources/App` has one file for each part of the window.
 
 `test.sh` checks the network, folder and signing protections by giving a small program the app's own entitlements and
 having it try to connect, listen and read elsewhere, and by inspecting the finished app.
+
+- What Ragstone knows about your notes, for finding text, tags, links and tasks, is worked out afresh at each launch
+  and is only in memory. Notes that iCloud has moved off this Mac are left alone, so nothing is downloaded.
 
 ## What it cannot protect against
 
