@@ -1,10 +1,12 @@
 import AppKit
+import UniformTypeIdentifiers
 
 final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolbarDelegate, NSMenuItemValidation, SidebarDelegate {
     private static let bookmarkKey = "folderBookmark"
 
     let sidebar = SidebarController()
-    let editor = EditorController()
+    let content = ContentController()
+    var editor: EditorController { content.editor }
     private let split = NSSplitViewController()
     private var folder: URL?
     private var watcher: FolderWatcher?
@@ -17,7 +19,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         let left = NSSplitViewItem(sidebarWithViewController: sidebar)
         left.minimumThickness = 180
         left.maximumThickness = 420
-        let right = NSSplitViewItem(viewController: editor)
+        let right = NSSplitViewItem(viewController: content)
         right.minimumThickness = 380
         split.addSplitViewItem(left)
         split.addSplitViewItem(right)
@@ -34,6 +36,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         window.center()
         window.setFrameAutosaveName("Main")
         sidebar.delegate = self
+        editor.embeds.onOpen = { [weak self] url in
+            guard let self, self.sidebar(open: url) else { return }
+            self.sidebar.setOpenNote(url, reveal: true)
+            self.content.focus()
+        }
     }
 
     required init?(coder: NSCoder) { nil }
@@ -41,7 +48,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     // MARK: Folder
 
     @objc func chooseFolder(_ sender: Any?) {
-        guard editor.save(), let window else { return }
+        guard content.save(), let window else { return }
         let panel = NSOpenPanel()
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
@@ -73,11 +80,12 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     func use(_ url: URL) {
         if let old = folder, old != url { old.stopAccessingSecurityScopedResource() }
         folder = url
-        editor.close(hasFolder: true)
+        content.close()
+        editor.resolver = EmbedResolver(root: url)
         sidebar.show(url)
         watcher = FolderWatcher(url) { [weak self] in
             self?.sidebar.refresh()
-            self?.editor.diskChanged()
+            self?.content.diskChanged()
             self?.syncNote()
         }
         syncNote()
@@ -86,19 +94,21 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
 
     /// Matches the title and the sidebar to the note that is open.
     private func syncNote() {
-        let note = editor.note
-        window?.title = note?.deletingPathExtension().lastPathComponent ?? folder?.lastPathComponent ?? "Cloister"
+        let note = content.file
+        window?.title = note.map(Self.title) ?? folder?.lastPathComponent ?? "Cloister"
         window?.subtitle = note == nil ? "" : folder?.lastPathComponent ?? ""
         sidebar.setOpenNote(note)
     }
 
+    private static func title(_ url: URL) -> String { FileNode(url: url, isFolder: false).title }
+
     // MARK: Sidebar
 
     func sidebar(open url: URL) -> Bool {
-        guard editor.save() else { return false }
+        guard content.save() else { return false }
         do {
-            try editor.open(url)
-            window?.title = url.deletingPathExtension().lastPathComponent
+            try content.open(url)
+            window?.title = Self.title(url)
             window?.subtitle = folder?.lastPathComponent ?? ""
             return true
         } catch {
@@ -110,15 +120,15 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         }
     }
 
-    func sidebarWillChangeFiles() -> Bool { editor.save() }
+    func sidebarWillChangeFiles() -> Bool { content.save() }
 
     func sidebar(moved old: URL, to new: URL) {
-        if let note = editor.note, let moved = SidebarController.path(note, movedFrom: old, to: new) { editor.noteMoved(to: moved) }
+        if let note = content.file, let moved = SidebarController.path(note, movedFrom: old, to: new) { content.moved(to: moved) }
         syncNote()
     }
 
     func sidebar(trashed url: URL) {
-        if let note = editor.note, SidebarController.path(note, movedFrom: url, to: url) != nil { editor.close(hasFolder: true) }
+        if let note = content.file, SidebarController.path(note, movedFrom: url, to: url) != nil { content.close() }
         syncNote()
     }
 
@@ -126,14 +136,36 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
 
     @objc func newNote(_ sender: Any?) { sidebar.newNote(sender) }
     @objc func newFolder(_ sender: Any?) { sidebar.newFolder(sender) }
-    @objc func saveNote(_ sender: Any?) { editor.save() }
-    @objc func focusEditor(_ sender: Any?) { if editor.note != nil { window?.makeFirstResponder(editor.textView) } }
+    @objc func saveNote(_ sender: Any?) { _ = content.save() }
+    @objc func focusEditor(_ sender: Any?) { content.focus() }
     @objc func toggleSidebar(_ sender: Any?) { split.toggleSidebar(sender) }
+
+    @objc func embedFile(_ sender: Any?) {
+        guard editor.note != nil, let window else { return }
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = true
+        panel.allowedContentTypes = [.pdf, .audio, .movie]
+        panel.directoryURL = folder
+        panel.prompt = "Embed"
+        panel.message = "Choose PDF, audio or video files. Files from outside this folder are copied into Attachments."
+        panel.beginSheetModal(for: window) { [weak self] response in
+            guard let self, response == .OK else { return }
+            let files = panel.urls.filter { FileKind($0) != nil }
+            if files.count < panel.urls.count {
+                let alert = NSAlert()
+                alert.messageText = "Some files can’t be embedded"
+                alert.informativeText = "Cloister plays MP3, M4A, AAC, WAV, AIFF, CAF, FLAC, MP4, M4V and MOV files, and shows PDFs."
+                alert.runModal()
+            }
+            if !files.isEmpty { self.editor.embed(files, at: self.editor.textView.selectedRange().location) }
+        }
+    }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
         case #selector(newNote(_:)), #selector(newFolder(_:)): folder != nil
-        case #selector(saveNote(_:)): editor.note != nil
+        case #selector(saveNote(_:)): content.file != nil
+        case #selector(embedFile(_:)): editor.note != nil
         default: true
         }
     }

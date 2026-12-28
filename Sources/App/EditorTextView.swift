@@ -1,11 +1,12 @@
 import AppKit
 
-/// A plain-text view with every system feature that could pass note text to
-/// another process, device or service switched off.
-final class EditorTextView: NSTextView {
+final class EditorTextView: PrivateTextView {
     static let columnWidth: CGFloat = 720
 
     var onFocusOrMouseUp: () -> Void = {}
+    /// Files dropped on the text, and where.
+    var onDropFiles: ([URL], Int) -> Void = { _, _ in }
+    var onResize: () -> Void = {}
     private(set) var isTrackingMouse = false
 
     static func make() -> EditorTextView {
@@ -26,20 +27,7 @@ final class EditorTextView: NSTextView {
         view.usesFindBar = true
         view.isIncrementalSearchingEnabled = true
 
-        view.isRichText = false
-        view.importsGraphics = false
-        view.isAutomaticLinkDetectionEnabled = false
-        view.isAutomaticDataDetectionEnabled = false
-        view.isAutomaticTextCompletionEnabled = false
-        view.isAutomaticTextReplacementEnabled = false
-        view.isAutomaticSpellingCorrectionEnabled = false
-        view.isAutomaticQuoteSubstitutionEnabled = false
-        view.isAutomaticDashSubstitutionEnabled = false
-        view.isContinuousSpellCheckingEnabled = false
-        view.isGrammarCheckingEnabled = false
-        view.smartInsertDeleteEnabled = false
-        view.inlinePredictionType = .no
-        view.writingToolsBehavior = .none
+        view.harden()
         return view
     }
 
@@ -49,46 +37,42 @@ final class EditorTextView: NSTextView {
         super.setFrameSize(size)
         let inset = NSSize(width: max(28, ((size.width - Self.columnWidth) / 2).rounded()), height: 28)
         if textContainerInset != inset { textContainerInset = inset }
+        onResize()
     }
 
-    // MARK: Nothing leaves
+    // MARK: Dropping files
 
-    /// Offers nothing to the Services menu.
-    override func validRequestor(forSendType sendType: NSPasteboard.PasteboardType?,
-                                 returnType: NSPasteboard.PasteboardType?) -> Any? { nil }
+    override var acceptableDragTypes: [NSPasteboard.PasteboardType] { [.string, .fileURL] }
 
-    override var readablePasteboardTypes: [NSPasteboard.PasteboardType] { [.string] }
-    override var acceptableDragTypes: [NSPasteboard.PasteboardType] { [.string] }
-
-    /// Copies for this Mac only, so Universal Clipboard does not send it to other devices.
-    override func copy(_ sender: Any?) {
-        let range = selectedRange()
-        guard range.length > 0 else { return }
-        let board = NSPasteboard.general
-        board.prepareForNewContents(with: .currentHostOnly)
-        board.setString((string as NSString).substring(with: range), forType: .string)
+    private func files(_ info: NSDraggingInfo) -> [URL] {
+        let urls = info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+        return urls.filter { FileKind($0) != nil && FileKind($0) != .note }
     }
 
-    override func cut(_ sender: Any?) {
-        guard selectedRange().length > 0 else { return }
-        copy(sender)
-        delete(sender)
+    private func hasFiles(_ info: NSDraggingInfo) -> Bool { info.draggingPasteboard.types?.contains(.fileURL) == true }
+
+    override func draggingEntered(_ info: NSDraggingInfo) -> NSDragOperation {
+        hasFiles(info) ? (files(info).isEmpty ? [] : .copy) : super.draggingEntered(info)
     }
 
-    /// Replaces the standard menu, which has Look Up, Translate, Search and Share.
+    override func draggingUpdated(_ info: NSDraggingInfo) -> NSDragOperation {
+        hasFiles(info) ? (files(info).isEmpty ? [] : .copy) : super.draggingUpdated(info)
+    }
+
+    override func performDragOperation(_ info: NSDraggingInfo) -> Bool {
+        guard hasFiles(info) else { return super.performDragOperation(info) }
+        let urls = files(info)
+        guard !urls.isEmpty else { return false }
+        onDropFiles(urls, characterIndexForInsertion(at: convert(info.draggingLocation, from: nil)))
+        return true
+    }
+
     override func menu(for event: NSEvent) -> NSMenu? {
-        let menu = NSMenu()
-        menu.allowsContextMenuPlugIns = false
-        menu.addItem(withTitle: "Cut", action: #selector(cut(_:)), keyEquivalent: "")
-        menu.addItem(withTitle: "Copy", action: #selector(copy(_:)), keyEquivalent: "")
-        menu.addItem(withTitle: "Paste", action: #selector(paste(_:)), keyEquivalent: "")
-        menu.addItem(.separator())
-        menu.addItem(withTitle: "Select All", action: #selector(selectAll(_:)), keyEquivalent: "")
+        let menu = super.menu(for: event)
+        menu?.addItem(.separator())
+        menu?.addItem(withTitle: "Embed File…", action: #selector(MainWindowController.embedFile(_:)), keyEquivalent: "")
         return menu
     }
-
-    /// Force-click and three-finger tap look a word up, which can go online.
-    override func quickLook(with event: NSEvent) {}
 
     // MARK: Mouse and focus
 

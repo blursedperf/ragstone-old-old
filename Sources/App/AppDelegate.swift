@@ -27,14 +27,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     func applicationDidResignActive(_ notification: Notification) {
         updateSecureInput()
-        main?.editor.save()
+        _ = main?.content.save()
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if main.editor.save() { return .terminateNow }
+        if main.content.save() { return .terminateNow }
         let alert = NSAlert()
         alert.messageText = "Quit without saving?"
-        alert.informativeText = "Your latest changes to this note have not been saved."
+        alert.informativeText = "Your latest changes to this file have not been saved."
         alert.addButton(withTitle: "Cancel")
         alert.addButton(withTitle: "Quit Without Saving").hasDestructiveAction = true
         return alert.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
@@ -116,6 +116,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             add(m, "Find Previous", find, "g", [.command, .shift], tag: Int(NSFindPanelAction.previous.rawValue))
             m.addItem(.separator())
             add(m, "Check Spelling While Typing", #selector(NSTextView.toggleContinuousSpellChecking(_:)))
+        }
+        menu("Insert") { m in
+            add(m, "Embed File…", #selector(MainWindowController.embedFile(_:)), "e", [.command, .shift])
         }
         menu("Format") { m in
             add(m, "Bold", #selector(EditorTextView.toggleBold(_:)), "b")

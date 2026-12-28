@@ -34,6 +34,14 @@ final class Styler {
     private static let headingSizes: [CGFloat] = [28, 23, 19, 17, 15, 15]
     private static let indentUnit: CGFloat = 8
 
+    /// Space to leave under a line for the file embedded there.
+    var embedHeight: (Embed) -> CGFloat = { _ in 0 }
+
+    static func embed(_ line: Line, _ u: [UInt16]) -> Embed? {
+        guard line.shape.kind == .paragraph, line.shape.quoteDepth == 0 else { return nil }
+        return Embed.parse(u[(line.start + line.shape.markerStart)..<(line.start + line.shape.contentLength)])
+    }
+
     private struct FontKey: Hashable { var size: CGFloat; var mono, bold, italic: Bool }
     private var fonts: [FontKey: NSFont] = [:]
     private let boxFont = NSFont(name: "Apple Symbols", size: 20) ?? .systemFont(ofSize: 18)
@@ -127,7 +135,9 @@ final class Styler {
             style = paragraph(after: 0, first: quoteIndent, head: quoteIndent)
         case .rule:
             inline = false
-        case .blank, .paragraph:
+        case .paragraph:
+            if let embed = Self.embed(line, u) { style = paragraph(after: embedHeight(embed) + 14) }
+        case .blank:
             break
         }
 

@@ -55,8 +55,9 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
         selectOpenNote()
     }
 
-    func setOpenNote(_ url: URL?) {
+    func setOpenNote(_ url: URL?, reveal: Bool = false) {
         openNote = url
+        if reveal, let url { _ = node(for: url, reveal: true) }
         selectOpenNote()
     }
 
@@ -91,10 +92,16 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
         guard let node = item as? FileNode else { return nil }
         let id = NSUserInterfaceItemIdentifier("cell")
         let cell = v.makeView(withIdentifier: id, owner: nil) as? NSTableCellView ?? makeCell(id)
-        cell.textField?.stringValue = node.isFolder ? node.name : node.url.deletingPathExtension().lastPathComponent
+        cell.textField?.stringValue = node.title
         cell.textField?.toolTip = node.name
-        cell.imageView?.image = NSImage(systemSymbolName: node.isFolder ? "folder" : "doc.text",
-                                        accessibilityDescription: node.isFolder ? "Folder" : "Note")
+        let (symbol, label) = switch node.kind {
+        case nil: ("folder", "Folder")
+        case .note: ("doc.text", "Note")
+        case .pdf: ("doc.richtext", "PDF")
+        case .audio: ("waveform", "Audio")
+        case .video: ("film", "Video")
+        }
+        cell.imageView?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)
         return cell
     }
 
@@ -186,7 +193,7 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy command: Selector) -> Bool {
         guard command == #selector(cancelOperation(_:)), let node = renaming else { return false }
-        control.stringValue = node.isFolder ? node.name : node.url.deletingPathExtension().lastPathComponent
+        control.stringValue = node.title
         view.window?.makeFirstResponder(outline)
         return true
     }
@@ -200,7 +207,7 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
         outline.reloadData()
         selectOpenNote()
         // Return moves on to writing. A click elsewhere has already chosen its own target.
-        if !node.isFolder, (notification.userInfo?["NSTextMovement"] as? Int) == NSTextMovement.return.rawValue {
+        if node.kind == .note, (notification.userInfo?["NSTextMovement"] as? Int) == NSTextMovement.return.rawValue {
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.openNote != nil else { return }
                 NSApp.sendAction(#selector(MainWindowController.focusEditor(_:)), to: nil, from: self)
@@ -211,7 +218,7 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
     private func rename(_ node: FileNode, to raw: String) {
         do {
             var name = try NoteIO.validName(raw)
-            if !node.isFolder, !NoteIO.extensions.contains((name as NSString).pathExtension.lowercased()) {
+            if !node.isFolder, FileKind(ext: (name as NSString).pathExtension) != node.kind {
                 name += "." + node.url.pathExtension
             }
             guard name != node.name else { return }

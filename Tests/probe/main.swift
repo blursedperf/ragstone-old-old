@@ -1,4 +1,6 @@
+import AVFoundation
 import Foundation
+import PDFKit
 
 // Signed with the app's own entitlements, then tries what the app must not be able to do.
 func tryConnect(_ family: Int32, _ type: Int32) -> Int32 {
@@ -30,4 +32,26 @@ check(tryListen() == EPERM, "listening is denied by the sandbox")
 let home = String(cString: getpwuid(getuid()).pointee.pw_dir)
 check((try? FileManager.default.contentsOfDirectory(atPath: home + "/Documents")) == nil, "Documents is out of reach")
 check((try? FileManager.default.contentsOfDirectory(atPath: home + "/.ssh")) == nil, ".ssh is out of reach")
+
+// What the app does need must still work under the same restrictions.
+let tmp = FileManager.default.temporaryDirectory
+let pdf = tmp.appendingPathComponent("p.pdf"), video = tmp.appendingPathComponent("v.mp4"), audio = tmp.appendingPathComponent("a.wav")
+Samples.pdf(pdf)
+let marked = PDFDocument(url: pdf)!
+marked.page(at: 0)!.addAnnotation(PDFAnnotation(bounds: CGRect(x: 40, y: 390, width: 90, height: 30), forType: .highlight, withProperties: nil))
+try marked.dataRepresentation()!.write(to: pdf, options: .atomic)
+check(PDFDocument(url: pdf)?.page(at: 0)?.annotations.first?.type == "Highlight", "PDF markup works in the sandbox")
+try Samples.wav(audio)
+try? FileManager.default.removeItem(at: video)
+try Samples.video(video)
+for url in [audio, video] {
+    let player = AVPlayer(url: url)
+    player.isMuted = true
+    player.play()
+    let end = Date().addingTimeInterval(8)
+    while player.currentTime().seconds < 0.2, Date() < end { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }
+    check(player.currentTime().seconds >= 0.2, "\(url.pathExtension) plays in the sandbox: \(String(describing: player.currentItem?.error))")
+}
+let resolver = EmbedResolver(root: tmp)
+check(resolver.resolve("p.pdf", from: tmp.appendingPathComponent("n.md")) != nil, "embeds resolve in the sandbox")
 finish("sandbox probe")

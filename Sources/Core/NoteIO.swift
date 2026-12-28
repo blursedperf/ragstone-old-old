@@ -1,14 +1,16 @@
 import Foundation
 
 enum NoteError: LocalizedError, Equatable {
-    case missing, notRegularFile, tooLarge, notText, badName, exists, system(Int32)
+    case missing, notRegularFile, tooLarge, notText, notPDF, cannotWritePDF, badName, exists, system(Int32)
 
     var errorDescription: String? {
         switch self {
         case .missing: "The file no longer exists."
         case .notRegularFile: "This is not an ordinary file, so it was not opened."
-        case .tooLarge: "This file is larger than 5 MB, so it was not opened."
+        case .tooLarge: "This file is too large, so it was not opened."
         case .notText: "This file is not UTF-8 text. It was not opened, to avoid damaging it."
+        case .notPDF: "This file is damaged or is not a PDF."
+        case .cannotWritePDF: "The marked-up PDF could not be produced. The file on disk has not been changed."
         case .badName: "That name can’t be used. Names can’t be empty, start with a dot, or contain a slash or colon."
         case .exists: "An item with that name already exists."
         case .system(let code): String(cString: strerror(code))
@@ -18,7 +20,7 @@ enum NoteError: LocalizedError, Equatable {
 
 enum NoteIO {
     static let maxBytes = 5 * 1024 * 1024
-    static let extensions: Set<String> = ["md", "markdown", "mdown", "mkd", "txt"]
+    static let maxPDFBytes = 300 * 1024 * 1024
 
     /// Reads a file without following a symbolic link at its path and without
     /// blocking on pipes or devices.
@@ -83,6 +85,10 @@ final class FileNode: NSObject {
     }
 
     var name: String { url.lastPathComponent }
+    /// Nil for a folder.
+    var kind: FileKind? { isFolder ? nil : FileKind(url) }
+    /// Notes are shown without their extension. Other files keep it.
+    var title: String { kind == .note ? url.deletingPathExtension().lastPathComponent : name }
 
     var children: [FileNode] {
         if loaded == nil { loaded = list() }
@@ -114,7 +120,7 @@ final class FileNode: NSObject {
             // Symbolic links are left out: they can point outside the chosen folder.
             guard let v = try? item.resourceValues(forKeys: keys), v.isSymbolicLink != true, v.isPackage != true else { return nil }
             let folder = v.isDirectory == true
-            guard folder || NoteIO.extensions.contains(item.pathExtension.lowercased()) else { return nil }
+            guard folder || FileKind(item) != nil else { return nil }
             return FileNode(url: url.appendingPathComponent(item.lastPathComponent, isDirectory: folder), isFolder: folder)
         }.sorted {
             if $0.isFolder != $1.isFolder { return $0.isFolder }

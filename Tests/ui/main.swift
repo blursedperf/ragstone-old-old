@@ -1,7 +1,9 @@
 import AppKit
 
 // Drives the real window off screen, on a folder of sample notes, and saves pictures of it.
-let scratch = URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent("ui")
+// The second argument picks a half, "notes" or "media", so that both can run at once.
+let part = CommandLine.arguments[2]
+let scratch = URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent("ui-" + part)
 let fm = FileManager.default
 try? fm.removeItem(at: scratch)
 let notes = scratch.appendingPathComponent("Notes")
@@ -69,6 +71,11 @@ func shown(_ needle: String) -> String {
 }
 func caret(_ needle: String) { view.setSelectedRange(NSRange(location: (view.string as NSString).range(of: needle).location, length: 0)) }
 func disk(_ url: URL) -> String { (try? String(contentsOf: url, encoding: .utf8)) ?? "<missing>" }
+
+if part == "media" {
+    try testMedia()
+    finish("ui media")
+}
 
 snap("1-start")
 main.use(notes)
@@ -192,4 +199,4 @@ let typeTime = clock.measure { for _ in 0..<20 { view.insertText("a", replacemen
 print("large note: \(big.utf8.count / 1024) KB, open \(openTime), each key \(typeTime)")
 check(openTime < .seconds(4), "open time")
 check(typeTime < .milliseconds(50), "typing time")
-finish("ui")
+finish("ui notes")

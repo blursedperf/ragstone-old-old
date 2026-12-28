@@ -78,6 +78,19 @@ let a = BlockParser.parse(Array("a\nb\nc".utf16)), b = BlockParser.parse(Array("
 check(LineDiff.common(a, b) == (1, 1), "diff")
 check(LineDiff.index(of: 2, in: a) == 1 && LineDiff.index(of: 5, in: a) == 2, "line index")
 
+// Embeds
+func embed(_ s: String) -> Embed? { Embed.parse(Array(s.utf16)[...]) }
+check(embed("![[a b.pdf]]") == Embed(target: "a b.pdf", page: nil, kind: .pdf), "wiki embed")
+check(embed("![[x/a.pdf#page=3|Label]]") == Embed(target: "x/a.pdf", page: 3, kind: .pdf), "page and label")
+check(embed("![Clip](x/my%20clip.MP4) ") == Embed(target: "x/my clip.MP4", page: nil, kind: .video), "Markdown embed")
+check(embed("![](a(1).mp3)")?.target == "a(1).mp3" && embed("![a](b.wav \"T\")")?.target == "b.wav", "brackets and title")
+for no in ["[[a.pdf]]", "![[a.png]]", "![[a.md]]", "![](https://x.y/a.mp4)", "![[/etc/a.pdf]]", "![a](x.pdf) and ![b](y.pdf)", "![[a.pdf]] and ![[b.pdf]]", "![[]]", "![]()"] {
+    check(embed(no) == nil, "not an embed: \(no)")
+}
+for path in ["Attachments/a b.pdf", "x/we[ird]|#1 (2).mp4", "é#page=2.pdf"] {
+    check(embed(Embed.markdown(for: path))?.target == path || path.contains("#page="), "round trip \(Embed.markdown(for: path))")
+}
+
 // Files
 let fm = FileManager.default
 let dir = URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent(UUID().uuidString)
@@ -109,6 +122,23 @@ check(throwsError(.tooLarge) { _ = try NoteIO.read(bad) }, "too large")
 check(throwsError(.missing) { _ = try NoteIO.read(dir.appendingPathComponent("none.md")) }, "missing")
 for name in ["", " ", ".x", "a/b", "../x", "a:b", "a\nb"] { check(throwsError(.badName) { _ = try NoteIO.validName(name) }, "name \(name)") }
 for f in ["n2.md", ".hidden.md", "image.png"] { try Data().write(to: dir.appendingPathComponent(f)) }
+let outside = dir.deletingLastPathComponent().appendingPathComponent("outside-\(UUID().uuidString).pdf")
+try Data("x".utf8).write(to: outside)
+let inner = dir.appendingPathComponent("Embeds")
+try fm.createDirectory(at: inner.appendingPathComponent("Deep"), withIntermediateDirectories: true)
+try Data("x".utf8).write(to: inner.appendingPathComponent("Deep/in.pdf"))
+try fm.createSymbolicLink(at: inner.appendingPathComponent("link.pdf"), withDestinationURL: outside)
+try fm.createSymbolicLink(at: inner.appendingPathComponent("up"), withDestinationURL: dir.deletingLastPathComponent())
+let resolver = EmbedResolver(root: inner)
+let from = inner.appendingPathComponent("n.md")
+check(resolver.resolve("Deep/in.pdf", from: from)?.path == inner.path + "/Deep/in.pdf", "resolve by path")
+check(resolver.resolve("IN.pdf", from: from)?.path == inner.path + "/Deep/in.pdf", "resolve by name")
+for bad in ["../" + outside.lastPathComponent, "link.pdf", "up/" + outside.lastPathComponent, "none.pdf"] {
+    check(resolver.resolve(bad, from: from) == nil, "stays inside: \(bad)")
+}
+check(resolver.relativePath(outside) == nil && resolver.relativePath(inner.appendingPathComponent("Deep/in.pdf")) == "Deep/in.pdf", "relative path")
+try fm.removeItem(at: inner)
+try fm.removeItem(at: outside)
 let root = FileNode(url: dir, isFolder: true)
 check(root.children.map(\.name) == ["Sub", "bad.md", "n2.md", "n10.md"] || root.children.map(\.name) == ["Sub", "bad.md", "n2.md", "n10.md", "pipe.md"], "tree \(root.children.map(\.name))")
 let kept = root.children[0]

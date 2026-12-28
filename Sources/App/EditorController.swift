@@ -10,6 +10,9 @@ final class EditorController: NSViewController, NSTextViewDelegate, NSTextStorag
     private let chooseButton = NSButton(title: "Choose Folder…", target: nil, action: #selector(MainWindowController.chooseFolder(_:)))
 
     private let styler = Styler()
+    lazy var embeds = EmbedCoordinator(textView)
+    /// Set when a folder is chosen.
+    var resolver: EmbedResolver?
     private var units: [UInt16] = []
     private var lines: [Line] = []
     private var active: Set<Int> = []
@@ -35,6 +38,11 @@ final class EditorController: NSViewController, NSTextViewDelegate, NSTextStorag
         textView.textStorage?.delegate = self
         textView.setAccessibilityLabel("Note text")
         textView.onFocusOrMouseUp = { [weak self] in self?.updateActiveLines() }
+        textView.onResize = { [weak self] in self?.embeds.schedule() }
+        textView.onDropFiles = { [weak self] in self?.embed($0, at: $1) }
+        styler.embedHeight = { [weak self] in self?.embeds.height($0) ?? 0 }
+        scroll.contentView.postsBoundsChangedNotifications = true
+        NotificationCenter.default.addObserver(self, selector: #selector(scrolled), name: NSView.boundsDidChangeNotification, object: scroll.contentView)
         textView.typingLineKind = { [weak self] location in
             guard let self, !self.lines.isEmpty else { return .paragraph }
             return self.lines[LineDiff.index(of: location, in: self.lines)].shape.kind
@@ -69,10 +77,12 @@ final class EditorController: NSViewController, NSTextViewDelegate, NSTextStorag
         showPlaceholder(hasFolder: false)
     }
 
+    @objc private func scrolled() { embeds.schedule() }
+
     func showPlaceholder(hasFolder: Bool) {
-        placeholderTitle.stringValue = hasFolder ? "No note open" : "Choose a folder to work on"
+        placeholderTitle.stringValue = hasFolder ? "Nothing open" : "Choose a folder to work on"
         placeholderDetail.stringValue = hasFolder
-            ? "Select a note in the sidebar, or press ⌘N to make one."
+            ? "Select a file in the sidebar, or press ⌘N to make a note."
             : "Cloister can read and change only the folder you choose. It has no network access."
         chooseButton.isHidden = hasFolder
         placeholder.isHidden = false
@@ -110,8 +120,10 @@ final class EditorController: NSViewController, NSTextViewDelegate, NSTextStorag
         autosavePaused = false
         pendingEdit = nil
         active = []
+        embeds.reset(note: note, resolver: resolver)
         units = Self.units(of: textView.string)
         lines = BlockParser.parse(units)
+        embeds.update(lines, units)
         restyle(Array(lines.indices))
         updateActiveLines()
     }
@@ -147,6 +159,7 @@ final class EditorController: NSViewController, NSTextViewDelegate, NSTextStorag
         let old = lines
         units = Self.units(of: textView.string)
         lines = BlockParser.parse(units)
+        embeds.update(lines, units)
         let (prefix, suffix) = LineDiff.common(old, lines)
         var dirty = Set(prefix..<(lines.count - suffix))
         if let edit = pendingEdit {
@@ -191,6 +204,50 @@ final class EditorController: NSViewController, NSTextViewDelegate, NSTextStorag
         storage.beginEditing()
         for i in indexes { styler.apply(lines[i], text: units, active: active.contains(i), to: storage) }
         storage.endEditing()
+        embeds.schedule()
+    }
+
+    // MARK: Embedding files
+
+    /// Adds links to files on lines of their own. Files from elsewhere are first
+    /// copied into the Attachments folder, off the main thread as they can be large.
+    func embed(_ files: [URL], at location: Int) {
+        guard let note, let resolver else { return }
+        let folder = resolver.root.appendingPathComponent("Attachments", isDirectory: true)
+        DispatchQueue.global(qos: .userInitiated).async {
+            var paths: [String] = []
+            var problem: Error?
+            for file in files {
+                do {
+                    if let path = resolver.relativePath(file) { paths.append(path); continue }
+                    var info = stat()
+                    guard lstat(file.path, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { throw NoteError.notRegularFile }
+                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                    let copy = NoteIO.freeURL(in: folder, base: file.deletingPathExtension().lastPathComponent, ext: file.pathExtension)
+                    try FileManager.default.copyItem(at: file, to: copy)
+                    guard let path = resolver.relativePath(copy) else { throw NoteError.missing }
+                    paths.append(path)
+                } catch { problem = error }
+            }
+            DispatchQueue.main.async {
+                if self.note == note, !paths.isEmpty { self.insert(paths.map(Embed.markdown(for:)), at: location) }
+                if let problem, let window = self.view.window { NSAlert(error: problem).beginSheetModal(for: window) }
+            }
+        }
+    }
+
+    private func insert(_ blocks: [String], at location: Int) {
+        let text = textView.string as NSString
+        let at = min(location, text.length)
+        let line = text.lineRange(for: NSRange(location: at, length: 0))
+        let before = text.substring(with: NSRange(location: line.location, length: at - line.location))
+        let after = text.substring(with: NSRange(location: at, length: NSMaxRange(line) - at))
+        let blank = { (s: String) in s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        let new = (blank(before) ? "" : "\n") + blocks.joined(separator: "\n") + (after.hasPrefix("\n") ? "" : "\n")
+        textView.replace(NSRange(location: at, length: 0), with: new)
+        textView.setSelectedRange(NSRange(location: min(at + new.utf16.count + (after.hasPrefix("\n") ? 1 : 0), textView.string.utf16.count), length: 0))
+        // Files just copied in were not there when their lines were last measured.
+        restyle(embeds.diskChanged())
     }
 
     // MARK: Saving
@@ -211,7 +268,7 @@ final class EditorController: NSViewController, NSTextViewDelegate, NSTextStorag
             let onDisk: Data?
             do { onDisk = try NoteIO.readData(note) } catch NoteError.missing { onDisk = nil }
             if onDisk != savedData, onDisk != data {
-                switch askAboutConflict(note, missing: onDisk == nil) {
+                switch SaveAlerts.conflict(note, missing: onDisk == nil) {
                 case .alertFirstButtonReturn: break
                 case .alertSecondButtonReturn:
                     if onDisk == nil { close(hasFolder: true) } else { try open(note) }
@@ -228,26 +285,14 @@ final class EditorController: NSViewController, NSTextViewDelegate, NSTextStorag
             return true
         } catch {
             autosavePaused = true
-            let alert = NSAlert(error: error)
-            alert.messageText = "“\(note.lastPathComponent)” could not be saved"
-            alert.informativeText = error.localizedDescription + "\n\nYour text is still open. Press ⌘S to try again."
-            alert.runModal()
+            SaveAlerts.failed(note, error)
             return false
         }
     }
 
-    private func askAboutConflict(_ url: URL, missing: Bool) -> NSApplication.ModalResponse {
-        let alert = NSAlert()
-        alert.messageText = missing ? "“\(url.lastPathComponent)” was moved or deleted" : "“\(url.lastPathComponent)” was changed by another app"
-        alert.informativeText = missing ? "You have unsaved changes to this note." : "You also have unsaved changes. Which version do you want to keep?"
-        alert.addButton(withTitle: missing ? "Save It Again" : "Keep Mine")
-        alert.addButton(withTitle: missing ? "Discard Changes" : "Use Version on Disk").hasDestructiveAction = true
-        alert.addButton(withTitle: "Decide Later")
-        return alert.runModal()
-    }
-
     /// Called when something in the folder changed. Unsaved text is never touched here.
     func diskChanged() {
+        if !textView.hasMarkedText() { restyle(embeds.diskChanged()) }
         guard let note, !isDirty else { return }
         do {
             guard try NoteIO.readData(note, limit: NoteIO.maxBytes) != savedData else { return }

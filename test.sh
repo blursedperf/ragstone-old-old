@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Runs every check, or only the parts named: core, ui, app. Parts run side by side.
-# Pictures of the window go to build/test/ui.
+# Pictures of the window go to build/test/ui-notes and ui-media.
 set -euo pipefail
 cd "${0:A:h}"
 out=$PWD/build/test
@@ -14,8 +14,13 @@ $out/core $out
 }
 
 ui() {
-xcrun swiftc -O $flags Tests/check.swift Tests/ui/main.swift Sources/Core/*.swift Sources/App/*.swift -o $out/ui-tests
-$out/ui-tests $out
+xcrun swiftc -O -wmo -num-threads 4 $flags Tests/check.swift Tests/samples.swift Tests/ui/*.swift Sources/Core/*.swift Sources/App/*.swift -o $out/ui-tests
+local one=0 two=0
+$out/ui-tests $out notes & local a=$!
+$out/ui-tests $out media & local b=$!
+wait $a || one=$?
+wait $b || two=$?
+(( one == 0 && two == 0 )) || fail "ui (notes exit $one, media exit $two)"
 }
 
 app() {
@@ -26,7 +31,7 @@ local app=build/Cloister.app; local bin=$app/Contents/MacOS/Cloister
 cat > $out/probe.plist <<P
 <?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>local.cloister.probe</string><key>CFBundleName</key><string>probe</string></dict></plist>
 P
-xcrun swiftc $flags Tests/check.swift Tests/probe/main.swift -o $out/probe \
+xcrun swiftc $flags Tests/check.swift Tests/samples.swift Tests/probe/main.swift Sources/Core/*.swift -o $out/probe \
   -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __info_plist -Xlinker $out/probe.plist
 codesign --force --options runtime --timestamp=none --entitlements Resources/Cloister.entitlements \
   --sign "$(security find-identity -v -p codesigning | awk '/^ *1\)/ {print $2}' | grep . || print -- -)" $out/probe 2>/dev/null
