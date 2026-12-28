@@ -11,12 +11,18 @@ drag it in, choose Insert > Embed File…, or give it a line of its own:
 Files from outside the folder are copied into `Attachments`. PDF markup (highlight, underline,
 strike through, draw, notes) is saved into the PDF itself as standard annotations.
 
+Files open in tabs. Click a file to open it in this tab, or Command-click for a new one. Drag tabs
+to reorder them. ⌘T makes a tab, ⌘W closes one, ⌃⇥ and ⌘1 to ⌘9 switch between them.
+
 To build:
 
     ./build.sh    # makes build/Ragstone.app
     ./test.sh     # runs every check (or: ./test.sh core, ui or app)
 
 It needs Xcode's Swift compiler and nothing else: no packages, no downloads, no web view.
+
+Source files stay under 300 lines, which `test.sh` checks. `Sources/Core` has the parsing and file
+code, with no interface. `Sources/App` has one file for each part of the window.
 
 ## What protects your notes
 

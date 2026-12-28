@@ -8,7 +8,8 @@ func wait(_ seconds: Double, until ok: () -> Bool) {
 }
 
 func testMedia() throws {
-    let content = main.content, embeds = editor.embeds
+    var content = main.content
+    let embeds = editor.embeds
     let files = scratch.appendingPathComponent("Media")
     try fm.createDirectory(at: files.appendingPathComponent("Files"), withIntermediateDirectories: true)
     let pdf = files.appendingPathComponent("Files/Plan.pdf")
@@ -20,7 +21,7 @@ func testMedia() throws {
     try Data(text.utf8).write(to: note)
     window.setContentSize(NSSize(width: 1080, height: 1300))
     main.use(files)
-    check(main.sidebar(open: note), "opens the note")
+    check(main.sidebar(open: note, inNewTab: false), "opens the note")
     sidebar.setOpenNote(note)
     spin(0.3)
     func rect(_ needle: String) -> NSRect {
@@ -61,8 +62,11 @@ func testMedia() throws {
 
     // Markup
     embeds.onOpen(pdf)
+    check(main.tabs.tabs.count == 2 && main.tabs.tabs[0] === content && content.file == note, "the note stays open in its own tab")
+    let noteTab = content
+    content = main.content
     let pane = content.pdf, pv = pane.pdfView
-    check(content.file == pdf && editor.note == nil && window.title == "Plan.pdf", "opens full size")
+    check(content !== noteTab && content.file == pdf && window.title == "Plan.pdf", "opens full size")
     spin(0.3)
     let page = pv.document!.page(at: 0)!
     let markup = { page.annotations.filter { MarkupPDFView.markupTypes.contains($0.type ?? "") }.compactMap(\.type).sorted() }
@@ -89,9 +93,15 @@ func testMedia() throws {
     pv.mouseDown(with: mouse(.leftMouseDown, 150, 425))
     spin()
     check(!markup().contains("Ink"), "erase")
-    view.window!.undoManager!.undo()
+    check(pane.undoManager !== view.undoManager, "separate undo")
+    window.makeFirstResponder(pv)
+    check(window.firstResponder !== window, "the PDF takes the keyboard")
+    window.firstResponder!.tryToPerform(Selector(("undo:")), with: nil)
     spin()
     check(markup().contains("Ink"), "undo the erase")
+    window.firstResponder!.tryToPerform(Selector(("redo:")), with: nil)
+    check(!markup().contains("Ink"), "redo the erase")
+    window.firstResponder!.tryToPerform(Selector(("undo:")), with: nil)
     snap("6-markup")
     check(pane.save() && !pane.isDirty, "saves the PDF")
     let saved = PDFDocument(url: pdf)!
@@ -112,12 +122,12 @@ func testMedia() throws {
     // A password-protected file can be read but not changed.
     let locked = files.appendingPathComponent("Locked.pdf")
     PDFDocument(url: pdf)!.write(to: locked, withOptions: [.ownerPasswordOption: "o", .userPasswordOption: "u"])
-    check(main.sidebar(open: locked) && !pv.canMarkUp, "protected PDF is view only")
+    check(main.sidebar(open: locked, inNewTab: false) && !pv.canMarkUp, "protected PDF is view only")
     try Data("not a pdf".utf8).write(to: files.appendingPathComponent("Bad.pdf"))
     do { try content.open(files.appendingPathComponent("Bad.pdf")); check(false, "damaged PDF") } catch { check(content.file == locked, "a failed open keeps the current file") }
 
     // Playing from the sidebar
-    check(main.sidebar(open: files.appendingPathComponent("Files/Clip.mp4")), "opens a video")
+    check(main.sidebar(open: files.appendingPathComponent("Files/Clip.mp4"), inNewTab: false), "opens a video")
     let player = content.media.playerView!.player!
     wait(5) { player.currentItem?.status == .readyToPlay }
     player.isMuted = true

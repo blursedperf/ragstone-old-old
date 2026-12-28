@@ -40,6 +40,11 @@ final class EditorTextView: PrivateTextView {
         onResize()
     }
 
+    override func viewDidUnhide() {
+        super.viewDidUnhide()
+        onResize()
+    }
+
     // MARK: Dropping files
 
     override var acceptableDragTypes: [NSPasteboard.PasteboardType] { [.string, .fileURL] }

@@ -1,11 +1,10 @@
 import AppKit
-import UniformTypeIdentifiers
 
 final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolbarDelegate, NSMenuItemValidation, SidebarDelegate {
-    private static let bookmarkKey = "folderBookmark"
-
     let sidebar = SidebarController()
-    let content = ContentController()
+    let tabs = TabsController()
+    /// What the chosen tab holds.
+    var content: ContentController { tabs.current }
     var editor: EditorController { content.editor }
     private let split = NSSplitViewController()
     private var folder: URL?
@@ -19,7 +18,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         let left = NSSplitViewItem(sidebarWithViewController: sidebar)
         left.minimumThickness = 180
         left.maximumThickness = 420
-        let right = NSSplitViewItem(viewController: content)
+        let right = NSSplitViewItem(viewController: tabs)
         right.minimumThickness = 380
         split.addSplitViewItem(left)
         split.addSplitViewItem(right)
@@ -36,8 +35,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         window.center()
         window.setFrameAutosaveName("Main")
         sidebar.delegate = self
-        editor.embeds.onOpen = { [weak self] url in
-            guard let self, self.sidebar(open: url) else { return }
+        tabs.onChange = { [weak self] in self?.syncNote() }
+        // The note stays open beside the file it embeds.
+        tabs.onOpenEmbed = { [weak self] url in
+            guard let self, self.sidebar(open: url, inNewTab: true) else { return }
             self.sidebar.setOpenNote(url, reveal: true)
             self.content.focus()
         }
@@ -48,51 +49,27 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     // MARK: Folder
 
     @objc func chooseFolder(_ sender: Any?) {
-        guard content.save(), let window else { return }
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = false
-        panel.canChooseDirectories = true
-        panel.canCreateDirectories = true
-        panel.prompt = "Choose"
-        panel.message = "Choose the folder that holds your notes."
-        panel.beginSheetModal(for: window) { [weak self] response in
-            guard response == .OK, let url = panel.url else { return }
-            // Remembers permission for this one folder, inside the app's own container.
-            if let bookmark = try? url.bookmarkData(options: .withSecurityScope) {
-                UserDefaults.standard.set(bookmark, forKey: Self.bookmarkKey)
-            }
-            self?.use(url)
-        }
+        guard tabs.saveAll(), let window else { return }
+        FolderAccess.choose(in: window) { [weak self] in self?.use($0) }
     }
 
     func reopenLastFolder() {
-        guard let bookmark = UserDefaults.standard.data(forKey: Self.bookmarkKey) else { return }
-        var stale = false
-        // Without UI or mounting, so a bookmark can never cause a network volume to be contacted.
-        guard let url = try? URL(resolvingBookmarkData: bookmark, options: [.withSecurityScope, .withoutUI, .withoutMounting],
-                                 bookmarkDataIsStale: &stale), url.startAccessingSecurityScopedResource() else { return }
-        if stale, let fresh = try? url.bookmarkData(options: .withSecurityScope) {
-            UserDefaults.standard.set(fresh, forKey: Self.bookmarkKey)
-        }
-        use(url)
+        if let url = FolderAccess.reopen() { use(url) }
     }
 
     func use(_ url: URL) {
         if let old = folder, old != url { old.stopAccessingSecurityScopedResource() }
         folder = url
-        content.close()
-        editor.resolver = EmbedResolver(root: url)
         sidebar.show(url)
+        tabs.reset(EmbedResolver(root: url))
         watcher = FolderWatcher(url) { [weak self] in
             self?.sidebar.refresh()
-            self?.content.diskChanged()
-            self?.syncNote()
+            self?.tabs.diskChanged()
         }
-        syncNote()
         window?.makeFirstResponder(sidebar.outline)
     }
 
-    /// Matches the title and the sidebar to the note that is open.
+    /// Matches the title and the sidebar to the chosen tab.
     private func syncNote() {
         let note = content.file
         window?.title = note.map(Self.title) ?? folder?.lastPathComponent ?? "Ragstone"
@@ -104,13 +81,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
 
     // MARK: Sidebar
 
-    func sidebar(open url: URL) -> Bool {
-        guard content.save() else { return false }
+    func sidebar(open url: URL, inNewTab: Bool) -> Bool {
         do {
-            try content.open(url)
-            window?.title = Self.title(url)
-            window?.subtitle = folder?.lastPathComponent ?? ""
-            return true
+            return try tabs.open(url, inNewTab: inNewTab)
         } catch {
             let alert = NSAlert(error: error)
             alert.messageText = "“\(url.lastPathComponent)” could not be opened"
@@ -120,17 +93,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         }
     }
 
-    func sidebarWillChangeFiles() -> Bool { content.save() }
-
-    func sidebar(moved old: URL, to new: URL) {
-        if let note = content.file, let moved = SidebarController.path(note, movedFrom: old, to: new) { content.moved(to: moved) }
-        syncNote()
-    }
-
-    func sidebar(trashed url: URL) {
-        if let note = content.file, SidebarController.path(note, movedFrom: url, to: url) != nil { content.close() }
-        syncNote()
-    }
+    func sidebarWillChangeFiles() -> Bool { tabs.saveAll() }
+    func sidebar(moved old: URL, to new: URL) { tabs.moved(old, to: new) }
+    func sidebar(trashed url: URL) { tabs.trashed(url) }
 
     // MARK: Commands
 
@@ -140,30 +105,27 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     @objc func focusEditor(_ sender: Any?) { content.focus() }
     @objc func toggleSidebar(_ sender: Any?) { split.toggleSidebar(sender) }
 
+    @objc func newTab(_ sender: Any?) { tabs.newTab() }
+    @objc func nextTab(_ sender: Any?) { tabs.step(1) }
+    @objc func previousTab(_ sender: Any?) { tabs.step(-1) }
+    /// The menu item's tag is the tab's number, from 1. As in browsers, 9 is always the last.
+    @objc func selectTab(_ sender: NSMenuItem) { tabs.select(sender.tag == 9 ? tabs.tabs.count - 1 : sender.tag - 1) }
+
+    /// Closing the only tab when it is already empty closes the window.
+    @objc func closeTab(_ sender: Any?) {
+        if tabs.tabs.count == 1, content.file == nil { window?.performClose(sender) } else { tabs.close(tabs.selected) }
+    }
+
     @objc func embedFile(_ sender: Any?) {
         guard editor.note != nil, let window else { return }
-        let panel = NSOpenPanel()
-        panel.allowsMultipleSelection = true
-        panel.allowedContentTypes = [.pdf, .audio, .movie]
-        panel.directoryURL = folder
-        panel.prompt = "Embed"
-        panel.message = "Choose PDF, audio or video files. Files from outside this folder are copied into Attachments."
-        panel.beginSheetModal(for: window) { [weak self] response in
-            guard let self, response == .OK else { return }
-            let files = panel.urls.filter { FileKind($0) != nil }
-            if files.count < panel.urls.count {
-                let alert = NSAlert()
-                alert.messageText = "Some files can’t be embedded"
-                alert.informativeText = "Ragstone plays MP3, M4A, AAC, WAV, AIFF, CAF, FLAC, MP4, M4V and MOV files, and shows PDFs."
-                alert.runModal()
-            }
-            if !files.isEmpty { self.editor.embed(files, at: self.editor.textView.selectedRange().location) }
-        }
+        let editor = editor
+        AttachmentImporter.choose(in: window, startingAt: folder) { editor.embed($0, at: editor.textView.selectedRange().location) }
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
-        case #selector(newNote(_:)), #selector(newFolder(_:)): folder != nil
+        case #selector(newNote(_:)), #selector(newFolder(_:)), #selector(newTab(_:)): folder != nil
+        case #selector(nextTab(_:)), #selector(previousTab(_:)): tabs.tabs.count > 1
         case #selector(saveNote(_:)): content.file != nil
         case #selector(embedFile(_:)): editor.note != nil
         default: true

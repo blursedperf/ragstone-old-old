@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Runs every check, or only the parts named: core, ui, app. Parts run side by side.
-# Pictures of the window go to build/test/ui-notes and ui-media.
+# Pictures of the window go to build/test/ui-*.
 set -euo pipefail
 cd "${0:A:h}"
 out=$PWD/build/test
@@ -15,12 +15,10 @@ $out/core $out
 
 ui() {
 xcrun swiftc -O -wmo -num-threads 4 $flags Tests/check.swift Tests/samples.swift Tests/ui/*.swift Sources/Core/*.swift Sources/App/*.swift -o $out/ui-tests
-local one=0 two=0
-$out/ui-tests $out notes & local a=$!
-$out/ui-tests $out media & local b=$!
-wait $a || one=$?
-wait $b || two=$?
-(( one == 0 && two == 0 )) || fail "ui (notes exit $one, media exit $two)"
+local names=(notes media tabs) running=() bad=0 i
+for i in $names; do $out/ui-tests $out $i & running+=($!); done
+for i in {1..$#names}; do wait $running[i] || { print "FAIL: ui $names[i]"; bad=1 }; done
+return $bad
 }
 
 app() {
@@ -49,6 +47,10 @@ net=$(nm -u $bin | grep -E 'NSURLSession|NSURLConnection|WKWebView|_nw_|CFNetwor
 [[ -z $net ]] || fail "uses network code: $net"
 print "app bundle: all passed"
 }
+
+# Files stay short enough to read in one sitting. Split one by what its parts do.
+long=$(wc -l Sources/**/*.swift Tests/**/*.swift | awk '$2 != "total" && $1 > 300')
+[[ -z $long ]] || fail "over 300 lines: $long"
 
 parts=($@)
 (( $# )) || parts=(core ui app)

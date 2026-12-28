@@ -1,7 +1,7 @@
 import AppKit
 
 // Drives the real window off screen, on a folder of sample notes, and saves pictures of it.
-// The second argument picks a half, "notes" or "media", so that both can run at once.
+// The second argument picks a part, "notes", "media" or "tabs", so that all can run at once.
 let part = CommandLine.arguments[2]
 let scratch = URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent("ui-" + part)
 let fm = FileManager.default
@@ -75,6 +75,11 @@ func disk(_ url: URL) -> String { (try? String(contentsOf: url, encoding: .utf8)
 if part == "media" {
     try testMedia()
     finish("ui media")
+}
+
+if part == "tabs" {
+    try testTabs()
+    finish("ui tabs")
 }
 
 snap("1-start")

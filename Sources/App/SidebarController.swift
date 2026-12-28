@@ -2,7 +2,7 @@ import AppKit
 
 protocol SidebarDelegate: AnyObject {
     /// Returns false if the note could not be opened, or the current one not saved.
-    func sidebar(open url: URL) -> Bool
+    func sidebar(open url: URL, inNewTab: Bool) -> Bool
     func sidebar(moved old: URL, to new: URL)
     func sidebarWillChangeFiles() -> Bool
     func sidebar(trashed url: URL)
@@ -94,14 +94,14 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
         let cell = v.makeView(withIdentifier: id, owner: nil) as? NSTableCellView ?? makeCell(id)
         cell.textField?.stringValue = node.title
         cell.textField?.toolTip = node.name
-        let (symbol, label) = switch node.kind {
-        case nil: ("folder", "Folder")
-        case .note: ("doc.text", "Note")
-        case .pdf: ("doc.richtext", "PDF")
-        case .audio: ("waveform", "Audio")
-        case .video: ("film", "Video")
+        let kind = switch node.kind {
+        case nil: "Folder"
+        case .note: "Note"
+        case .pdf: "PDF"
+        case .audio: "Audio"
+        case .video: "Video"
         }
-        cell.imageView?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)
+        cell.imageView?.image = NSImage(systemSymbolName: node.kind.symbol, accessibilityDescription: kind)
         return cell
     }
 
@@ -132,9 +132,17 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
     }
 
     func outlineViewSelectionDidChange(_ notification: Notification) {
-        guard !isSettingSelection, renaming == nil, let node = outline.item(atRow: outline.selectedRow) as? FileNode,
+        guard !isSettingSelection, renaming == nil else { return }
+        // Command-clicking the open file would leave nothing selected.
+        if outline.selectedRow < 0 { return selectOpenNote() }
+        guard let node = outline.item(atRow: outline.selectedRow) as? FileNode,
               !node.isFolder, node.url != openNote else { return }
-        if delegate?.sidebar(open: node.url) == true { openNote = node.url } else { selectOpenNote() }
+        let inNewTab = NSApp.currentEvent?.modifierFlags.contains(.command) == true
+        if delegate?.sidebar(open: node.url, inNewTab: inNewTab) == true { openNote = node.url } else { selectOpenNote() }
+    }
+
+    @objc private func openInNewTab(_ sender: Any?) {
+        if let node = target, !node.isFolder { _ = delegate?.sidebar(open: node.url, inNewTab: true) }
     }
 
     // MARK: Making, renaming and removing
@@ -167,7 +175,7 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
         refresh()
         guard let node = node(for: url, reveal: true) else { return }
         if let holder = outline.parent(forItem: node) { outline.expandItem(holder) }
-        if !folder, delegate?.sidebar(open: url) == true { openNote = url }
+        if !folder, delegate?.sidebar(open: url, inNewTab: false) == true { openNote = url }
         let row = outline.row(forItem: node)
         guard row >= 0 else { return }
         isSettingSelection = true
@@ -265,6 +273,10 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
         menu.removeAllItems()
         guard root != nil else { return }
         func add(_ title: String, _ action: Selector) { menu.addItem(withTitle: title, action: action, keyEquivalent: "").target = self }
+        if target?.isFolder == false, outline.clickedRow >= 0 {
+            add("Open in New Tab", #selector(openInNewTab(_:)))
+            menu.addItem(.separator())
+        }
         add("New Note", #selector(newNote(_:)))
         add("New Folder", #selector(newFolder(_:)))
         if outline.clickedRow >= 0 {

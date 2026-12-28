@@ -4,11 +4,10 @@ import AppKit
 final class EditorController: NSViewController, NSTextViewDelegate, NSTextStorageDelegate {
     let textView = EditorTextView.make()
     private let scroll = NSScrollView()
-    private let placeholder = NSStackView()
-    private let placeholderTitle = NSTextField(labelWithString: "")
-    private let placeholderDetail = NSTextField(wrappingLabelWithString: "")
-    private let chooseButton = NSButton(title: "Choose Folder…", target: nil, action: #selector(MainWindowController.chooseFolder(_:)))
+    private let placeholder = PlaceholderView()
 
+    /// Each note has its own undo history, so undo never reaches into another tab.
+    private let undo = UndoManager()
     private let styler = Styler()
     lazy var embeds = EmbedCoordinator(textView)
     /// Set when a folder is chosen.
@@ -48,18 +47,6 @@ final class EditorController: NSViewController, NSTextViewDelegate, NSTextStorag
             return self.lines[LineDiff.index(of: location, in: self.lines)].shape.kind
         }
 
-        placeholderTitle.font = .systemFont(ofSize: 20, weight: .semibold)
-        placeholderDetail.textColor = .secondaryLabelColor
-        placeholderDetail.alignment = .center
-        placeholderDetail.preferredMaxLayoutWidth = 340
-        chooseButton.bezelStyle = .rounded
-        chooseButton.controlSize = .large
-        chooseButton.keyEquivalent = "\r"
-        placeholder.orientation = .vertical
-        placeholder.spacing = 10
-        placeholder.setViews([placeholderTitle, placeholderDetail, chooseButton], in: .center)
-        placeholder.setCustomSpacing(18, after: placeholderDetail)
-
         let root = NSView(frame: NSRect(x: 0, y: 0, width: 760, height: 640))
         for v in [scroll, placeholder] {
             v.translatesAutoresizingMaskIntoConstraints = false
@@ -77,14 +64,12 @@ final class EditorController: NSViewController, NSTextViewDelegate, NSTextStorag
         showPlaceholder(hasFolder: false)
     }
 
+    func undoManager(for view: NSTextView) -> UndoManager? { undo }
+
     @objc private func scrolled() { embeds.schedule() }
 
     func showPlaceholder(hasFolder: Bool) {
-        placeholderTitle.stringValue = hasFolder ? "Nothing open" : "Choose a folder to work on"
-        placeholderDetail.stringValue = hasFolder
-            ? "Select a file in the sidebar, or press ⌘N to make a note."
-            : "Ragstone can read and change only the folder you choose. It has no network access."
-        chooseButton.isHidden = hasFolder
+        placeholder.show(hasFolder: hasFolder)
         placeholder.isHidden = false
         scroll.isHidden = true
     }
@@ -111,7 +96,7 @@ final class EditorController: NSViewController, NSTextViewDelegate, NSTextStorag
 
     private func setText(_ text: String, _ data: Data) {
         autosave?.invalidate()
-        textView.undoManager?.removeAllActions()
+        undo.removeAllActions()
         textView.string = text
         textView.typingAttributes = styler.baseAttributes
         textView.setSelectedRange(NSRange(location: 0, length: 0))
@@ -209,30 +194,13 @@ final class EditorController: NSViewController, NSTextViewDelegate, NSTextStorag
 
     // MARK: Embedding files
 
-    /// Adds links to files on lines of their own. Files from elsewhere are first
-    /// copied into the Attachments folder, off the main thread as they can be large.
+    /// Adds links to files on lines of their own, copying them into the folder if need be.
     func embed(_ files: [URL], at location: Int) {
         guard let note, let resolver else { return }
-        let folder = resolver.root.appendingPathComponent("Attachments", isDirectory: true)
-        DispatchQueue.global(qos: .userInitiated).async {
-            var paths: [String] = []
-            var problem: Error?
-            for file in files {
-                do {
-                    if let path = resolver.relativePath(file) { paths.append(path); continue }
-                    var info = stat()
-                    guard lstat(file.path, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { throw NoteError.notRegularFile }
-                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                    let copy = NoteIO.freeURL(in: folder, base: file.deletingPathExtension().lastPathComponent, ext: file.pathExtension)
-                    try FileManager.default.copyItem(at: file, to: copy)
-                    guard let path = resolver.relativePath(copy) else { throw NoteError.missing }
-                    paths.append(path)
-                } catch { problem = error }
-            }
-            DispatchQueue.main.async {
-                if self.note == note, !paths.isEmpty { self.insert(paths.map(Embed.markdown(for:)), at: location) }
-                if let problem, let window = self.view.window { NSAlert(error: problem).beginSheetModal(for: window) }
-            }
+        AttachmentImporter.bringIn(files, resolver) { [weak self] paths, problem in
+            guard let self else { return }
+            if self.note == note, !paths.isEmpty { self.insert(paths.map(Embed.markdown(for:)), at: location) }
+            if let problem, let window = self.view.window { NSAlert(error: problem).beginSheetModal(for: window) }
         }
     }
 

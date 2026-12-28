@@ -18,4 +18,14 @@ enum SaveAlerts {
         alert.informativeText = error.localizedDescription + "\n\nYour changes are still open. Press ⌘S to try again."
         alert.runModal()
     }
+
+    /// Asked when a save has failed or been put off. Returns whether to go ahead and lose the changes.
+    static func discard(_ file: URL?, title: String, button: String) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = "Your latest changes to “\(file?.lastPathComponent ?? "this file")” have not been saved."
+        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: button).hasDestructiveAction = true
+        return alert.runModal() == .alertSecondButtonReturn
+    }
 }

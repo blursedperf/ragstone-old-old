@@ -94,7 +94,9 @@ final class EmbedCoordinator {
     }
 
     private func layout() {
-        guard let manager = textView.layoutManager, let container = textView.textContainer, let storage = textView.textStorage else { return }
+        // A tab in the background keeps its views as they are, so audio there plays on.
+        guard !textView.isHiddenOrHasHiddenAncestor,
+              let manager = textView.layoutManager, let container = textView.textContainer, let storage = textView.textStorage else { return }
         let origin = textView.textContainerOrigin
         // Only files near the visible part of the note are opened.
         let near = textView.visibleRect.insetBy(dx: 0, dy: -500).offsetBy(dx: -origin.x, dy: -origin.y)

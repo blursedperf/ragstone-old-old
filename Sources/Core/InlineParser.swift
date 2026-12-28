@@ -1,0 +1,222 @@
+import Foundation
+
+struct InlineStyle: OptionSet, Hashable {
+    let rawValue: UInt16
+    static let bold = InlineStyle(rawValue: 1)
+    static let italic = InlineStyle(rawValue: 2)
+    static let code = InlineStyle(rawValue: 4)
+    static let strike = InlineStyle(rawValue: 8)
+    static let highlight = InlineStyle(rawValue: 16)
+    static let link = InlineStyle(rawValue: 32)
+    static let image = InlineStyle(rawValue: 64)
+    /// Markdown punctuation, hidden unless the caret is on the line.
+    static let syntax = InlineStyle(rawValue: 128)
+}
+
+struct InlineParser {
+    static let maxLength = 10_000
+    private static let maxDepth = 8
+
+    private let u: [UInt16]
+    private var out: [InlineStyle]
+    private var budget = 200_000
+
+    /// One style for each UTF-16 unit of `text`.
+    static func styles(for text: [UInt16]) -> [InlineStyle] {
+        var parser = InlineParser(text)
+        if text.count <= maxLength { parser.parse(0, text.count, 0) }
+        return parser.out
+    }
+
+    private init(_ text: [UInt16]) {
+        u = text
+        out = Array(repeating: [], count: text.count)
+    }
+
+    private mutating func mark(_ lo: Int, _ hi: Int, _ style: InlineStyle) {
+        for i in lo..<hi { out[i].formUnion(style) }
+    }
+
+    /// Counts work done. Once the budget is gone, searches fail and text stays plain.
+    private mutating func spend() -> Bool {
+        budget -= 1
+        return budget > 0
+    }
+
+    private mutating func parse(_ lo: Int, _ hi: Int, _ depth: Int) {
+        guard depth < Self.maxDepth else { return }
+        var i = lo
+        while i < hi {
+            let c = u[i]
+            switch c {
+            case U.backslash where i + 1 < hi && U.isPunctuation(u[i + 1]):
+                mark(i, i + 1, .syntax)
+                i += 2
+            case U.backtick:
+                let n = run(i, hi)
+                if let close = closingBackticks(i + n, hi, n) {
+                    mark(i, i + n, .syntax)
+                    mark(i + n, close, .code)
+                    mark(close, close + n, .syntax)
+                    i = close + n
+                } else { i += n }
+            case U.star, U.underscore:
+                i = emphasis(i, lo, hi, depth)
+            case U.tilde, U.equal:
+                let n = run(i, hi)
+                if n == 2, i + 2 < hi, !U.isSpace(u[i + 2]), let close = closingPair(i + 2, hi, c) {
+                    mark(i, i + 2, .syntax)
+                    mark(i + 2, close, c == U.tilde ? .strike : .highlight)
+                    mark(close, close + 2, .syntax)
+                    parse(i + 2, close, depth + 1)
+                    i = close + 2
+                } else { i += n }
+            case U.bang where i + 1 < hi && u[i + 1] == U.lbracket:
+                i = link(i + 1, hi, depth, imageMark: i) ?? i + 1
+            case U.lbracket:
+                i = link(i, hi, depth, imageMark: nil) ?? i + 1
+            case U.lt:
+                i = autolink(i, hi) ?? i + 1
+            case 104 where i == lo || !U.isWord(u[i - 1]): // h
+                i = bareURL(i, hi) ?? i + 1
+            default:
+                i += 1
+            }
+        }
+    }
+
+    private func run(_ i: Int, _ hi: Int) -> Int {
+        var j = i
+        while j < hi, u[j] == u[i] { j += 1 }
+        return j - i
+    }
+
+    private mutating func closingBackticks(_ from: Int, _ hi: Int, _ n: Int) -> Int? {
+        var j = from
+        while j < hi {
+            guard spend() else { return nil }
+            if u[j] == U.backtick {
+                let m = run(j, hi)
+                if m == n { return j }
+                j += m
+            } else { j += 1 }
+        }
+        return nil
+    }
+
+    private mutating func closingPair(_ from: Int, _ hi: Int, _ c: UInt16) -> Int? {
+        var j = from
+        while j + 1 < hi {
+            guard spend() else { return nil }
+            if u[j] == U.backslash { j += 2; continue }
+            if u[j] == c, u[j + 1] == c, j > from, !U.isSpace(u[j - 1]) { return j }
+            j += 1
+        }
+        return nil
+    }
+
+    /// Returns where parsing should continue.
+    private mutating func emphasis(_ i: Int, _ lo: Int, _ hi: Int, _ depth: Int) -> Int {
+        let c = u[i], n = run(i, hi), start = i + n
+        guard n <= 3, start < hi, !U.isSpace(u[start]),
+              c == U.star || i == lo || !U.isWord(u[i - 1]) else { return start }
+        var innerOpen = false
+        var j = start
+        while j < hi {
+            guard spend() else { return start }
+            if u[j] == U.backslash { j += 2; continue }
+            if u[j] == U.backtick {
+                let m = run(j, hi)
+                j = closingBackticks(j + m, hi, m).map { $0 + m } ?? j + m
+                continue
+            }
+            guard u[j] == c else { j += 1; continue }
+            let m = run(j, hi)
+            let canClose = !U.isSpace(u[j - 1]) && (c == U.star || j + m == hi || !U.isWord(u[j + m]))
+            if canClose, m == n || (m == 3 && n < 3 && innerOpen) {
+                let close = j + m - n
+                mark(i, start, .syntax)
+                mark(start, close, n == 1 ? .italic : n == 2 ? .bold : [.bold, .italic])
+                mark(close, close + n, .syntax)
+                parse(start, close, depth + 1)
+                return close + n
+            }
+            if m == 3 - n { innerOpen.toggle() }
+            j += m
+        }
+        return start
+    }
+
+    private mutating func closingBracket(_ from: Int, _ hi: Int, _ open: UInt16, _ close: UInt16) -> Int? {
+        var level = 1
+        var j = from
+        while j < hi {
+            guard spend() else { return nil }
+            if u[j] == U.backslash { j += 2; continue }
+            if u[j] == open { level += 1 }
+            if u[j] == close {
+                level -= 1
+                if level == 0 { return j }
+            }
+            j += 1
+        }
+        return nil
+    }
+
+    private mutating func link(_ i: Int, _ hi: Int, _ depth: Int, imageMark: Int?) -> Int? {
+        guard let close = closingBracket(i + 1, hi, U.lbracket, U.rbracket) else { return nil }
+        let first = imageMark ?? i
+        let style: InlineStyle = imageMark == nil ? .link : .image
+
+        // [[Note]] and [[Note|label]]
+        if i + 1 < close, u[i + 1] == U.lbracket, u[close - 1] == U.rbracket, close - i > 3 {
+            var labelStart = i + 2
+            if let bar = u[labelStart..<(close - 1)].firstIndex(of: U.pipe), bar + 1 < close - 1 { labelStart = bar + 1 }
+            mark(first, labelStart, .syntax)
+            mark(labelStart, close - 1, style)
+            mark(close - 1, close + 1, .syntax)
+            return close + 1
+        }
+        // [^footnote]
+        if i + 1 < close, u[i + 1] == U.caret {
+            mark(i, close + 1, .link)
+            return close + 1
+        }
+        // [text](target) and [text][reference]
+        guard close + 1 < hi, close > i + 1 else { return nil }
+        let end: Int?
+        switch u[close + 1] {
+        case U.lparen: end = closingBracket(close + 2, hi, U.lparen, U.rparen)
+        case U.lbracket: end = closingBracket(close + 2, hi, U.lbracket, U.rbracket)
+        default: end = nil
+        }
+        guard let end else { return nil }
+        mark(first, i + 1, .syntax)
+        mark(i + 1, close, style)
+        mark(close, end + 1, .syntax)
+        parse(i + 1, close, depth + 1)
+        return end + 1
+    }
+
+    private func startsWithURL(_ i: Int, _ hi: Int) -> Bool {
+        ["http://", "https://"].contains { u[i..<hi].starts(with: $0.utf16) }
+    }
+
+    private mutating func autolink(_ i: Int, _ hi: Int) -> Int? {
+        guard i + 1 < hi, startsWithURL(i + 1, hi) || u[(i + 1)..<hi].starts(with: "mailto:".utf16),
+              let close = u[i..<hi].firstIndex(of: U.gt), !u[i..<close].contains(where: U.isSpace) else { return nil }
+        mark(i, i + 1, .syntax)
+        mark(i + 1, close, .link)
+        mark(close, close + 1, .syntax)
+        return close + 1
+    }
+
+    private mutating func bareURL(_ i: Int, _ hi: Int) -> Int? {
+        guard startsWithURL(i, hi) else { return nil }
+        var end = i
+        while end < hi, !U.isSpace(u[end]), u[end] != U.gt, u[end] != U.rparen { end += 1 }
+        while end > i, [U.dot, 44, U.colon, 59, U.star, U.bang, 63].contains(u[end - 1]) { end -= 1 }
+        mark(i, end, .link)
+        return end
+    }
+}
