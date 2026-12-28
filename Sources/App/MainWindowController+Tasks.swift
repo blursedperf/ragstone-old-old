@@ -18,7 +18,7 @@ extension MainWindowController {
             // The list may be a moment behind the note.
             if try !edit(item.note, { TaskEditor.edit($0, item.task, change) }) { NSSound.beep() }
         } catch { report(error, item.note) }
-        indexer?.refresh()
+        plansChanged()
     }
 
     func addTask(_ text: String, due: Day?) {
@@ -29,7 +29,7 @@ extension MainWindowController {
             }
             _ = try edit(DrawbridgeSearch.inbox) { TaskEditor.add(text, due: due, to: $0) }
         } catch { report(error, DrawbridgeSearch.inbox) }
-        indexer?.refresh()
+        plansChanged()
     }
 
     /// Changes a note in its tab, where it can be undone, or on disk if it is not open.

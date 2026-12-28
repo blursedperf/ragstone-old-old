@@ -21,7 +21,7 @@ func testTabs() throws {
     check(names() == ["Tools.md", "Garden plan.md", "Beds.md"] && tabs.selected == 2, "new tabs follow this one: \(names())")
     check(open(tools) && tabs.selected == 0 && tabs.tabs.count == 3, "goes to the tab that has the file")
     check(window.title == "Tools", "the title follows the tab")
-    check(TabLabel.labels(for: [tools, twin, beds, nil], root: notes).map(\.title) == ["Tools – Projects", "Tools – Notes", "Beds", "New Tab"], "same names are told apart")
+    check(TabLabel.labels(for: [.file(tools), .file(twin), .file(beds), nil], root: notes).map(\.title) == ["Tools – Projects", "Tools – Notes", "Beds", "New Tab"], "same names are told apart")
     check(tabs.tabs.map { $0.view.isHidden } == [false, true, true], "one tab shows")
     snap("9-tabs")
 

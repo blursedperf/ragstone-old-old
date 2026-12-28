@@ -1,19 +1,22 @@
 import Foundation
 
-/// Remembers which files were open and in which panes, so that they come back at launch. Only their
-/// paths within the notes folder are kept, inside the app's own container.
+/// Remembers which tabs were open and in which panes, so that they come back at launch. Only their
+/// files’ paths within the notes folder are kept, inside the app's own container.
 struct Session {
     static var defaults = UserDefaults.standard
     private static let key = "openTabs"
 
     struct Pane {
-        var files: [URL]
-        var selected: URL?
+        var items: [TabItem]
+        var selected: TabItem?
     }
 
     var tree: PaneTree
     var panes: [Int: Pane]
     var active: Int
+
+    /// How the planner is saved. No path from the top of the folder starts with a slash.
+    private static let planner = "/planner"
 
     /// As saved, with paths from the top of the notes folder.
     private struct Saved: Codable {
@@ -28,8 +31,11 @@ struct Session {
 
     func save(for folder: URL) {
         let inside = folder.path + "/"
-        let path = { (file: URL) in file.path.hasPrefix(inside) ? String(file.path.dropFirst(inside.count)) : nil }
-        let saved = Saved(tree: tree, panes: panes.mapValues { Saved.Pane(files: $0.files.compactMap(path), selected: $0.selected.flatMap(path) ?? "") }, active: active)
+        let path = { (item: TabItem) -> String? in
+            guard let file = item.file else { return Self.planner }
+            return file.path.hasPrefix(inside) ? String(file.path.dropFirst(inside.count)) : nil
+        }
+        let saved = Saved(tree: tree, panes: panes.mapValues { Saved.Pane(files: $0.items.compactMap(path), selected: $0.selected.flatMap(path) ?? "") }, active: active)
         guard let layout = try? JSONEncoder().encode(saved) else { return }
         Self.defaults.set(["folder": folder.path, "layout": layout] as [String: Any], forKey: Self.key)
     }
@@ -46,16 +52,20 @@ struct Session {
             saved = Saved(tree: .pane(1), panes: [1: .init(files: files, selected: dictionary["selected"] as? String ?? "")], active: 1)
         } else { return nil }
 
+        let item = { (path: String) -> TabItem? in
+            if path == planner { return .planner }
+            return finder.file(at: path).flatMap { FileKind($0) == nil ? nil : .file($0) }
+        }
         var panes: [Int: Pane] = [:], tree = saved.tree
         for id in saved.tree.ids {
-            var seen = Set<URL>()
-            let files = (saved.panes[id]?.files ?? []).compactMap(finder.file(at:)).filter { FileKind($0) != nil && seen.insert($0).inserted }
-            guard !files.isEmpty else {
+            var seen = Set<TabItem>()
+            let items = (saved.panes[id]?.files ?? []).compactMap(item).filter { seen.insert($0).inserted }
+            guard !items.isEmpty else {
                 guard let rest = tree.removing(id) else { return nil }
                 tree = rest
                 continue
             }
-            panes[id] = Pane(files: files, selected: saved.panes[id].flatMap { finder.file(at: $0.selected) })
+            panes[id] = Pane(items: items, selected: saved.panes[id].flatMap { item($0.selected) })
         }
         return Session(tree: tree, panes: panes, active: panes[saved.active] == nil ? tree.ids[0] : saved.active)
     }

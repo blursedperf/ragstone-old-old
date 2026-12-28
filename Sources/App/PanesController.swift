@@ -13,8 +13,8 @@ final class PanesController: NSViewController {
     /// Only the pane in use shows, for now.
     var isZoomed = false
     private(set) var finder: FileFinder?
-    /// Files closed since the folder was chosen, latest last.
-    private var closed: [URL] = []
+    /// What was closed since the folder was chosen, latest last.
+    private var closed: [TabItem] = []
     var dividers: [DividerView] = []
     let dropMark = DropMark()
     private var watching: [Any] = []
@@ -22,6 +22,7 @@ final class PanesController: NSViewController {
     /// The pane in use, its chosen tab or that tab's file is now a different one, or the layout changed.
     var onChange: () -> Void = {}
     var onOpenEmbed: (URL) -> Void = { _ in }
+    weak var plannerHost: PlannerHost? { didSet { for pane in panes.values { pane.plannerHost = plannerHost } } }
     var onFollow: (NoteLink) -> Void = { _ in }
 
     var current: TabsController { panes[active]! }
@@ -44,6 +45,7 @@ final class PanesController: NSViewController {
         let pane = TabsController()
         panes[id] = pane
         pane.finder = finder
+        pane.plannerHost = plannerHost
         addChild(pane)
         // Below the lines between panes, which reach a little over them to be easier to catch.
         view.addSubview(pane.view, positioned: .below, relativeTo: view.subviews.first)
@@ -145,10 +147,10 @@ final class PanesController: NSViewController {
 
     // MARK: Opening
 
-    /// Goes to the tab that has the file, in any pane, or opens it in a new one in the pane in use.
-    func open(_ url: URL) throws {
-        if !current.tabs.contains(where: { $0.file == url }), let tab = allTabs.first(where: { $0.file == url }) { return show(tab) }
-        try current.open(url)
+    /// Goes to the tab that shows it, in any pane, or opens it in a new one in the pane in use.
+    func open(_ item: TabItem) throws {
+        if !current.tabs.contains(where: { $0.item == item }), let tab = allTabs.first(where: { $0.item == item }) { return show(tab) }
+        try current.open(item)
     }
 
     /// Chooses a tab and uses its pane.
@@ -160,10 +162,10 @@ final class PanesController: NSViewController {
         }
     }
 
-    /// The file closed last that is still there and is not open.
-    func takeClosed() -> URL? {
-        while let url = closed.popLast() {
-            if Fingerprint(url) != nil, !allTabs.contains(where: { $0.file == url }) { return url }
+    /// What was closed last, if it is still there and is not open.
+    func takeClosed() -> TabItem? {
+        while let item = closed.popLast() {
+            if item.file.map({ Fingerprint($0) != nil }) ?? true, !allTabs.contains(where: { $0.item == item }) { return item }
         }
         return nil
     }
@@ -196,7 +198,7 @@ final class PanesController: NSViewController {
     }
 
     var session: Session {
-        Session(tree: tree, panes: panes.mapValues { Session.Pane(files: $0.tabs.compactMap(\.file), selected: $0.current.file) }, active: active)
+        Session(tree: tree, panes: panes.mapValues { Session.Pane(items: $0.tabs.compactMap(\.item), selected: $0.current.item) }, active: active)
     }
 
     /// Brings back the panes and tabs of the last session, in place of the one empty tab.
@@ -223,7 +225,7 @@ final class PanesController: NSViewController {
         for tab in allTabs {
             if let file = tab.file, let now = FileMove.path(file, movedFrom: old, to: new) { tab.moved(to: now) }
         }
-        closed = closed.map { FileMove.path($0, movedFrom: old, to: new) ?? $0 }
+        closed = closed.map { item in item.file.flatMap { FileMove.path($0, movedFrom: old, to: new) }.map(TabItem.file) ?? item }
         for pane in inOrder { pane.update() }
     }
 

@@ -23,7 +23,13 @@ extension MainWindowController {
     @objc func closeOtherPanes(_ sender: Any?) { panes.closeOtherPanes() }
     @objc func mergePanes(_ sender: Any?) { panes.merge() }
     @objc func closeOtherTabs(_ sender: Any?) { tabs.closeOthers(tabs.selected) }
-    @objc func reopenClosedTab(_ sender: Any?) { if let file = panes.takeClosed() { show(file) } else { NSSound.beep() } }
+    @objc func reopenClosedTab(_ sender: Any?) { 
+        switch panes.takeClosed() {
+        case .file(let url): show(url)
+        case .planner: openPlanner(sender)
+        case nil: NSSound.beep()
+        }
+    }
 
     /// Nil if the item is not one of these.
     func validatePaneItem(_ item: NSMenuItem) -> Bool? {

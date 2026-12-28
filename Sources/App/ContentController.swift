@@ -1,28 +1,34 @@
 import AppKit
 
-/// What a tab holds: a note, a PDF or a player, one at a time.
+/// What a tab holds: a note, a PDF, a player or the planner, one at a time.
 final class ContentController: NSViewController {
     let editor = EditorController()
     let pdf = PDFPaneController()
     let media = MediaPaneController()
+    private(set) var planner: PlannerController?
+    weak var plannerHost: PlannerHost?
     private var mediaURL: URL?
-    /// A file from the last session, not read until its tab is first shown.
-    private var waiting: URL?
+    /// From the last session, and not read until its tab is first shown.
+    private var waiting: TabItem?
     /// Another tab with the same file, in another pane.
     var twin: (URL) -> ContentController? = { _ in nil }
 
     /// The file that is open, of any kind.
-    var file: URL? { editor.note ?? pdf.url ?? mediaURL ?? waiting }
+    var file: URL? { editor.note ?? pdf.url ?? mediaURL ?? waiting?.file }
+    /// Nil if the tab is empty.
+    var item: TabItem? { file.map(TabItem.file) ?? (planner != nil ? .planner : waiting) }
 
     override func loadView() {
         view = NSView(frame: NSRect(x: 0, y: 0, width: 760, height: 640))
-        for child in [editor, pdf, media] as [NSViewController] {
-            addChild(child)
-            child.view.frame = view.bounds
-            child.view.autoresizingMask = [.width, .height]
-            view.addSubview(child.view)
-        }
+        for child in [editor, pdf, media] as [NSViewController] { add(child) }
         show(editor)
+    }
+
+    private func add(_ child: NSViewController) {
+        addChild(child)
+        child.view.frame = view.bounds
+        child.view.autoresizingMask = [.width, .height]
+        view.addSubview(child.view)
     }
 
     private func show(_ visible: NSViewController) {
@@ -30,6 +36,30 @@ final class ContentController: NSViewController {
     }
 
     /// The current file must have been saved first. If this throws, it stays open.
+    func open(_ item: TabItem) throws {
+        switch item {
+        case .file(let url): try open(url)
+        case .planner: openPlanner()
+        }
+    }
+
+    private func openPlanner() {
+        guard planner == nil else { return }
+        close()
+        let planner = PlannerController()
+        planner.host = plannerHost
+        self.planner = planner
+        add(planner)
+        show(planner)
+        planner.refresh()
+    }
+
+    private func closePlanner() {
+        planner?.view.removeFromSuperview()
+        planner?.removeFromParent()
+        planner = nil
+    }
+
     func open(_ url: URL) throws {
         switch FileKind(url) {
         case .pdf:
@@ -49,19 +79,21 @@ final class ContentController: NSViewController {
             pdf.close()
             show(editor)
         }
+        closePlanner()
         waiting = nil
     }
 
-    func openLater(_ url: URL) { waiting = url }
+    func openLater(_ item: TabItem) { waiting = item }
 
     /// Reads the waiting file, now that its tab is showing. If it can't be read, the tab is left empty.
     func wake() {
-        guard let url = waiting else { return }
-        do { try open(url) } catch { close() }
+        guard let item = waiting else { return }
+        do { try open(item) } catch { close() }
     }
 
     func close() {
         waiting = nil
+        closePlanner()
         closeMedia()
         pdf.close()
         editor.close(hasFolder: true)
@@ -83,14 +115,15 @@ final class ContentController: NSViewController {
         view.layoutSubtreeIfNeeded()
         if editor.note != nil, editor.note == other.editor.note { editor.place = other.editor.place }
         if pdf.url != nil, pdf.url == other.pdf.url { pdf.pageNumber = other.pdf.pageNumber }
+        if let planner, let other = other.planner { planner.go(to: other.day, other.mode) }
     }
 
     func moved(to url: URL) {
-        if waiting != nil { waiting = url } else if editor.note != nil { editor.noteMoved(to: url) } else if pdf.url != nil { pdf.moved(to: url) } else { mediaURL = url }
+        if waiting?.file != nil { waiting = .file(url) } else if editor.note != nil { editor.noteMoved(to: url) } else if pdf.url != nil { pdf.moved(to: url) } else { mediaURL = url }
     }
 
     func diskChanged() {
-        if let waiting, Fingerprint(waiting) == nil { self.waiting = nil }
+        if let url = waiting?.file, Fingerprint(url) == nil { waiting = nil }
         editor.diskChanged()
         if pdf.url != nil {
             pdf.diskChanged()
@@ -100,7 +133,7 @@ final class ContentController: NSViewController {
     }
 
     /// What takes the keyboard.
-    var focusView: NSView? { editor.note != nil ? editor.textView : pdf.url != nil ? pdf.pdfView : media.playerView }
+    var focusView: NSView? { planner != nil ? planner?.stop : editor.note != nil ? editor.textView : pdf.url != nil ? pdf.pdfView : media.playerView }
 
     func focus() {
         view.window?.makeFirstResponder(focusView)

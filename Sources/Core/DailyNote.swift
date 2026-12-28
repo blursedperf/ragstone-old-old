@@ -12,6 +12,8 @@ struct DailyNote {
         var time: TimeRange
         var title: String
         var task: TaskItem?
+        /// The whole line as written.
+        var raw = ""
     }
 
     private(set) var blocks: [Block] = []
@@ -35,7 +37,8 @@ struct DailyNote {
             let text = task?.task.text ?? String(decoding: units[(line.start + line.shape.bodyStart)..<(line.start + line.shape.contentLength)], as: UTF16.self)
             // Notes can be written down with the time they were made, which is not a plan.
             if let (time, title) = Self.timed(text), !title.isEmpty, task != nil || section != .notes {
-                blocks.append(Block(line: n, time: time, title: title, task: task))
+                let raw = String(decoding: units[line.start..<(line.start + line.shape.contentLength)], as: UTF16.self)
+                blocks.append(Block(line: n, time: time, title: title, task: task, raw: raw))
             } else if let task, !task.fields.title.isEmpty { tasks.append(task) }
         }
         blocks.sort { ($0.time.start, $0.time.end, $0.line) < ($1.time.start, $1.time.end, $1.line) }
@@ -72,17 +75,32 @@ struct DailyNote {
         return ("- [ ] \(typed)", TaskFields(typed).time == nil ? .tasks : .schedule)
     }
 
+    static func lineBreak(in units: [UInt16]) -> String { units.contains(U.cr) ? "\r\n" : "\n" }
+
+    /// The line a section's heading is on, and the one after its last.
+    static func range(of section: Section, in units: [UInt16], _ lines: [Line]) -> (heading: Int, end: Int)? {
+        let headings = NoteFacts(units).headings
+        guard let i = headings.firstIndex(where: { $0.text.caseInsensitiveCompare(section.rawValue) == .orderedSame }) else { return nil }
+        return (headings[i].line, headings[(i + 1)...].first { $0.level <= headings[i].level }?.line ?? lines.count)
+    }
+
+    /// What is written under Notes.
+    static func notes(in units: [UInt16]) -> String {
+        let lines = BlockParser.parse(units)
+        guard let (heading, end) = range(of: .notes, in: units, lines), heading + 1 < end else { return "" }
+        let upper = end < lines.count ? lines[end].start : units.count
+        return String(decoding: units[lines[heading + 1].start..<upper], as: UTF16.self).trimmingCharacters(in: .newlines)
+    }
+
     /// Adds lines at the end of a section, which is made if it is not there. An empty "- [ ]"
     /// waiting to be filled in is replaced.
     static func add(_ new: [String], to section: Section, in units: [UInt16]) -> TextEdit {
-        let lines = BlockParser.parse(units), headings = NoteFacts(units).headings
-        let lineBreak = units.contains(U.cr) ? "\r\n" : "\n", text = new.joined(separator: lineBreak)
-        guard let i = headings.firstIndex(where: { $0.text.caseInsensitiveCompare(section.rawValue) == .orderedSame }) else {
+        let lines = BlockParser.parse(units), lineBreak = lineBreak(in: units), text = new.joined(separator: lineBreak)
+        guard let (first, next) = Self.range(of: section, in: units, lines) else {
             let end = (units.lastIndex { !U.isSpace($0) } ?? -1) + 1
             let gap = end > 0 ? lineBreak + lineBreak : ""
             return TextEdit(range: NSRange(location: end, length: units.count - end), text: gap + "## " + section.rawValue + lineBreak + text + lineBreak)
         }
-        let first = headings[i].line, next = headings[(i + 1)...].first { $0.level <= headings[i].level }?.line ?? lines.count
         let filled = ((first + 1)..<max(next, first + 1)).filter { lines[$0].shape.kind != .blank }
         if filled.count == 1 {
             let line = lines[filled[0]], raw = String(decoding: units[line.start..<(line.start + line.shape.contentLength)], as: UTF16.self)
@@ -96,7 +114,11 @@ struct DailyNote {
 
     /// Takes a task out, with anything listed under it. Nil if it is no longer there.
     static func take(_ task: NoteFacts.Task, from units: [UInt16]) -> (edit: TextEdit, lines: [String])? {
-        guard let first = TaskEditor.line(of: task, in: units) else { return nil }
+        TaskEditor.line(of: task, in: units).map { take(line: $0, from: units) }
+    }
+
+    /// As above, for the item on a line.
+    static func take(line first: Int, from units: [UInt16]) -> (edit: TextEdit, lines: [String]) {
         let lines = BlockParser.parse(units), top = lines[first].shape
         var end = first + 1
         while end < lines.count {

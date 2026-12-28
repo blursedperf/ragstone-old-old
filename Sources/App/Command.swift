@@ -84,7 +84,8 @@ enum CommandList {
             [Command("app:full-screen", "Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), Shortcut("f", [.command, .control]))],
         ]),
         Menu(title: "Day", groups: [
-            [Command("daily-planner:open-plank", "Show Daily", #selector(MainWindowController.showDaily(_:)), aliases: ["Planner", "Calendar"])],
+            [Command("daily-planner:open-planner", "Planner", #selector(MainWindowController.openPlanner(_:)), aliases: ["Calendar", "Week", "Schedule", "Timetable"]),
+             Command("daily-planner:open-plank", "Show Daily", #selector(MainWindowController.showDaily(_:)))],
             [Command("daily-planner:open-today", "Today’s Note", #selector(MainWindowController.openDay(_:)), aliases: ["Daily note"]),
              Command("daily-planner:open-yesterday", "Yesterday’s Note", #selector(MainWindowController.openDay(_:)), tag: -1),
              Command("daily-planner:open-tomorrow", "Tomorrow’s Note", #selector(MainWindowController.openDay(_:)), tag: 1)],

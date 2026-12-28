@@ -67,6 +67,10 @@ struct Day: Hashable, Comparable {
     /// "28 Dec 2026", in the order used where the user is.
     var name: String { shown(.dateTime.day().month(.abbreviated).year()) }
 
+    /// "28 Dec"
+    var shortName: String { shown(.dateTime.day().month(.abbreviated)) }
+    var isWeekend: Bool { [0, 6].contains(((number + 1) % 7 + 7) % 7) }
+
     /// How a due date reads next to today.
     func name(from today: Day) -> String {
         switch self - today {
@@ -78,4 +82,7 @@ struct Day: Hashable, Comparable {
         default: name
         }
     }
+
+    /// How a day reads when nothing is due on it.
+    func plainName(from today: Day) -> String { (-1...6).contains(self - today) ? name(from: today) : name }
 }

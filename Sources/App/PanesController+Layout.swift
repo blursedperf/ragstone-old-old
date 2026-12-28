@@ -29,7 +29,7 @@ extension PanesController {
 
     // MARK: Splitting and moving
 
-    /// Shows the current file in a new pane beside this one, at the same place.
+    /// Shows what this tab does in a new pane beside this one, at the same place.
     func split(_ side: PaneTree.Side) {
         guard finder != nil else { return }
         let from = current, tab = from.current, beside = active
@@ -37,12 +37,21 @@ extension PanesController {
         isZoomed = false
         use(id)
         current.update()
-        if let file = tab.file {
-            try? current.open(file)
+        if let item = tab.item {
+            try? current.open(item)
             view.layoutSubtreeIfNeeded()
             current.current.match(tab)
         }
         current.current.focus()
+    }
+
+    /// Uses the next pane, or a new one, unless what is about to be opened is open already.
+    func useBeside(for item: TabItem) {
+        guard !allTabs.contains(where: { $0.item == item }) else { return }
+        let from = active
+        isZoomed = false
+        use(tree.neighbour(of: from, .right) ?? tree.neighbour(of: from, .left) ?? makePane { tree.adding($0, beside: from, .right) })
+        current.update()
     }
 
     func canMove(_ side: PaneTree.Side) -> Bool { current.tabs.count > 1 || tree.neighbour(of: active, side) != nil }
@@ -115,14 +124,14 @@ extension PanesController {
         for pane in inOrder where pane !== current { pane.closeAll() }
     }
 
-    /// Brings every tab into the pane in use. A file that is open in several is kept once.
+    /// Brings every tab into the pane in use. What is open in several is kept once.
     func merge() {
         let chosen = current.current
         for id in tree.ids where id != active {
             guard let pane = panes[id] else { continue }
             for _ in pane.tabs {
                 let tab = pane.take(0)
-                if tab.file != nil { current.put(tab, at: .max) }
+                if tab.item != nil { current.put(tab, at: .max) }
             }
             remove(id)
         }

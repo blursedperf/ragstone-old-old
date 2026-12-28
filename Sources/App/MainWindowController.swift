@@ -14,6 +14,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     private var folder: URL?
     private var watcher: FolderWatcher?
     let linkUpdater = LinkUpdater()
+    private let plannerEditor = PrivateTextView.forFields()
     /// What the notes hold: their text, headings, tags, properties, links and tasks.
     private(set) var indexer: Indexer?
 
@@ -43,6 +44,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             guard let self, self.open(url) else { return }
             self.content.focus()
         }
+        panes.plannerHost = self
         setUpDrawbridge()
         setUpBars()
         panes.onFollow = { [weak self] in self?.follow($0) }
@@ -81,6 +83,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         indexer.onChange = { [weak self] in
             self?.drawbridge.refresh()
             self?.updateBottomBar()
+            self?.refreshPlanners()
         }
         indexer.refresh()
         watcher = FolderWatcher(url) { [weak self] in
@@ -98,7 +101,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     /// Matches the title, the Drawbridge and the bottom bar to the chosen tab.
     private func syncNote() {
         let note = content.file
-        window?.title = note.map(Self.title) ?? folder?.lastPathComponent ?? "Ragstone"
+        window?.title = note.map(Self.title) ?? (content.planner != nil ? "Planner" : nil) ?? folder?.lastPathComponent ?? "Ragstone"
         drawbridge.refresh()
         updateBottomBar()
         if let folder { panes.session.save(for: folder) }
@@ -110,7 +113,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
 
     func open(_ url: URL) -> Bool {
         do {
-            try panes.open(url)
+            try panes.open(.file(url))
             if let folder { usage.record(.note, String(url.path.dropFirst(folder.path.count + 1))) }
             return true
         } catch {
@@ -147,7 +150,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
 
     /// Closing the only tab of a pane closes the pane. Closing the only tab of all when it is already empty closes the window.
     @objc func closeTab(_ sender: Any?) {
-        if panes.panes.count == 1, tabs.tabs.count == 1, content.file == nil { window?.performClose(sender) } else { tabs.close(tabs.selected) }
+        if panes.panes.count == 1, tabs.tabs.count == 1, content.item == nil { window?.performClose(sender) } else { tabs.close(tabs.selected) }
     }
 
     @objc func embedFile(_ sender: Any?) {
@@ -160,7 +163,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         if let isOn = validatePaneItem(item) { return isOn }
         return switch item.action {
         case #selector(newNote(_:)), #selector(newFolder(_:)), #selector(newTab(_:)), #selector(toggleDrawbridge(_:)), #selector(showTasks(_:)), #selector(addTask(_:)),
-             #selector(showDaily(_:)), #selector(openDay(_:)), #selector(openNextDay(_:)), #selector(carryOverToToday(_:)): folder != nil
+             #selector(showDaily(_:)), #selector(openPlanner(_:)), #selector(openDay(_:)), #selector(openNextDay(_:)), #selector(carryOverToToday(_:)): folder != nil
         case #selector(nextTab(_:)), #selector(previousTab(_:)): tabs.tabs.count > 1
         case #selector(saveNote(_:)), #selector(togglePin(_:)), #selector(renameFile(_:)): content.file != nil
         case #selector(placeDrawbridge(_:)): placeItem(item)
@@ -172,7 +175,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     @objc private func shortcutsChanged() { showDrawbridgeButton() }
 
     /// Text fields are typed in a hardened editor.
-    func windowWillReturnFieldEditor(_ sender: NSWindow, to client: Any?) -> Any? { client as? NSTextField === drawbridge.view.field ? drawbridge.editor : nil }
+    func windowWillReturnFieldEditor(_ sender: NSWindow, to client: Any?) -> Any? { client as? NSTextField === drawbridge.view.field ? drawbridge.editor : client is PlannerField ? plannerEditor : nil }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         NSApp.terminate(nil)

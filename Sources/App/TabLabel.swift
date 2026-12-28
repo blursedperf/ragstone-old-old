@@ -6,10 +6,11 @@ struct TabLabel: Equatable {
     var symbol: String
     var tip: String
 
-    static func labels(for files: [URL?], root: URL?) -> [TabLabel] {
-        let titles = files.map { $0.map { FileNode(url: $0, isFolder: false).title } }
-        return zip(files, titles).map { file, title in
-            guard let file, let title else { return TabLabel(title: "New Tab", symbol: "square.dashed", tip: "Empty tab") }
+    static func labels(for items: [TabItem?], root: URL?) -> [TabLabel] {
+        let titles = items.map { $0?.file.map { FileNode(url: $0, isFolder: false).title } }
+        return zip(items, titles).map { item, title in
+            if item == .planner { return TabLabel(title: "Planner", symbol: "calendar", tip: "What is planned, by day") }
+            guard let file = item?.file, let title else { return TabLabel(title: "New Tab", symbol: "square.dashed", tip: "Empty tab") }
             // Two files with one name are told apart by their folders.
             let isShared = titles.filter { $0 == title }.count > 1
             let folder = file.deletingLastPathComponent().lastPathComponent

@@ -45,20 +45,15 @@ extension MainWindowController {
         attempt(day) { _ = try edit(make(day)) { DailyNote.add(tasks.map { "- [ ] " + $0.task.text }, to: .tasks, in: $0) } }
     }
 
-    /// Writes the task to its new day before taking it out of the old one, so that it can't be lost.
     func move(_ item: TaskItem, to day: Day) {
-        attempt(day) {
-            guard let text = text(of: item.note), let (_, lines) = DailyNote.take(item.task, from: Array(text.utf16)) else { return NSSound.beep() }
-            let section: DailyNote.Section = DailyNote.timed(item.task.text) == nil ? .tasks : .schedule
-            guard try edit(make(day), { DailyNote.add(lines, to: section, in: $0) }) else { return NSSound.beep() }
-            if try !edit(item.note, { DailyNote.take(item.task, from: $0)?.edit }) { NSSound.beep() }
-        }
+        guard let from = DailyNote.day(of: item.note) else { return }
+        if !move(PlanItem(item, from), PlanDrop(day: day)) { NSSound.beep() }
     }
 
     // MARK: Parts
 
     /// The path of a day's note, which is made if it is not there.
-    private func make(_ day: Day) throws -> String {
+    func make(_ day: Day) throws -> String {
         let path = DailyNote.path(day)
         guard let finder = tabs.finder, finder.file(at: path) == nil else { return path }
         let folder = try finder.makeFolder([DailyNote.folder])
@@ -66,9 +61,9 @@ extension MainWindowController {
         return path
     }
 
-    private func attempt(_ day: Day, _ work: () throws -> Void) {
+    func attempt(_ day: Day, _ work: () throws -> Void) {
         do { try work() } catch { report(error, DailyNote.path(day)) }
-        indexer?.refresh()
+        plansChanged()
     }
 
     /// A note's text as it is in its tab, or else on disk. Nil if it can't be read, or if iCloud

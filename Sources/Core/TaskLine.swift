@@ -115,6 +115,8 @@ enum TaskChange: Equatable {
     /// Nil clears the date and its time.
     case due(Day?)
     case priority(TaskPriority)
+    /// Moves what is due or scheduled on one day to another.
+    case day(from: Day, to: Day)
 }
 
 /// Rewrites a line that holds a task, keeping to the way its fields are already written.
@@ -140,6 +142,8 @@ enum TaskLine {
             return marked(units, at, isClosed ? " " : "x", stamp)
         case .mark(let mark, let stamp): return marked(units, at, mark, stamp)
         case .due(let day): return due(raw, day)
+        case .day(let old, let new):
+            return raw.replacingOccurrences(of: #"((?:📅|🗓|⏳)\uFE0F?\s*|[\[(]\s*(?i:due|scheduled)\s*::\s*)"# + old.text, with: "$1" + new.text, options: .regularExpression)
         case .priority(let priority):
             let hasField = raw.contains(#/[\[(]\s*priority\s*::/#.ignoresCase())
             let isField = hasField || !has("🔺⏫🔼🔽⏬", raw) && usesFields(raw)

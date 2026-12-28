@@ -1,7 +1,7 @@
 import AppKit
 
 /// A pane: a bar of tabs, and the file in the chosen tab.
-/// There is always at least one tab, which may be empty. A file is open in one tab of a pane at most.
+/// There is always at least one tab, which may be empty. Each shows something different.
 final class TabsController: NSViewController {
     private(set) var tabs: [ContentController] = []
     private(set) var selected = 0
@@ -18,9 +18,11 @@ final class TabsController: NSViewController {
     var onFollow: (NoteLink) -> Void = { _ in }
     /// The last file was closed. Returns true if that closed the pane too.
     var onEmpty: () -> Bool = { false }
-    var onClosed: (URL) -> Void = { _ in }
+    var onClosed: (TabItem) -> Void = { _ in }
     /// Another tab with the same file, in another pane.
     var twin: (ContentController, URL) -> ContentController? = { _, _ in nil }
+
+    weak var plannerHost: PlannerHost?
 
     var current: ContentController { tabs[selected] }
 
@@ -64,7 +66,8 @@ final class TabsController: NSViewController {
         tab.editor.embeds.onOpen = { [weak self] in self?.onOpenEmbed($0) }
         tab.editor.onFollow = { [weak self] in self?.onFollow($0) }
         tab.twin = { [weak self, weak tab] url in tab.flatMap { self?.twin($0, url) } }
-        if finder != nil, tab.file == nil { tab.close() } // Shows the hint about opening files.
+        tab.plannerHost = plannerHost
+        if finder != nil, tab.item == nil { tab.close() } // Shows the hint about opening files.
         tabs.insert(tab, at: index)
     }
 
@@ -77,7 +80,7 @@ final class TabsController: NSViewController {
         for (i, tab) in tabs.enumerated() { tab.view.isHidden = i != selected }
         barHeight.constant = finder == nil ? 0 : TabBarView.height
         bar.isHidden = finder == nil
-        bar.show(TabLabel.labels(for: tabs.map(\.file), root: finder?.root), selected: selected)
+        bar.show(TabLabel.labels(for: tabs.map(\.item), root: finder?.root), selected: selected)
         onChange()
     }
 
@@ -86,12 +89,12 @@ final class TabsController: NSViewController {
     /// Brings back the tabs of the last session, in place of the one empty tab.
     /// Only the chosen file is read now, so many tabs do not slow the launch.
     func restore(_ session: Session.Pane) {
-        for file in session.files {
-            let tab = tabs[0].file == nil ? tabs[0] : ContentController()
+        for item in session.items {
+            let tab = tabs[0].item == nil ? tabs[0] : ContentController()
             if tab !== tabs[0] { insert(tab, at: tabs.count) }
-            tab.openLater(file)
+            tab.openLater(item)
         }
-        selected = tabs.firstIndex { $0.file == session.selected } ?? 0
+        selected = tabs.firstIndex { $0.item == session.selected } ?? 0
         update()
     }
 
@@ -106,18 +109,19 @@ final class TabsController: NSViewController {
         update()
     }
 
-    /// Goes to the tab that has the file, or opens it in a new one. An empty tab is used first.
-    func open(_ url: URL) throws {
-        if let index = tabs.firstIndex(where: { $0.file == url }) {
+    /// Goes to the tab that shows it, or opens it in a new one. An empty tab is used first.
+    func open(_ item: TabItem) throws {
+        if let index = tabs.firstIndex(where: { $0.item == item }) {
             selected = index
-        } else if current.file == nil {
-            try current.open(url)
+        } else if current.item == nil {
+            try current.open(item)
         } else {
             let tab = ContentController()
             tab.loadViewIfNeeded()
             tab.editor.finder = finder
+            tab.plannerHost = plannerHost
             tab.twin = { [weak self, weak tab] url in tab.flatMap { self?.twin($0, url) } }
-            try tab.open(url)
+            try tab.open(item)
             insert(tab, at: selected + 1)
             selected += 1
         }
@@ -163,13 +167,13 @@ final class TabsController: NSViewController {
         return tab
     }
 
-    /// Adds a tab from another pane and chooses it. If its file is open here already, that tab is chosen.
+    /// Adds a tab from another pane and chooses it. If what it shows is open here already, that tab is chosen.
     func put(_ tab: ContentController, at index: Int) {
-        if let file = tab.file, let own = tabs.firstIndex(where: { $0.file == file }) {
+        if let item = tab.item, let own = tabs.firstIndex(where: { $0.item == item }) {
             tab.close()
             selected = own
         } else {
-            let isUnused = tabs.count == 1 && current.file == nil
+            let isUnused = tabs.count == 1 && current.item == nil
             insert(tab, at: min(index, tabs.count))
             selected = tabs.firstIndex { $0 === tab } ?? 0
             if isUnused {
@@ -187,17 +191,17 @@ final class TabsController: NSViewController {
     func close(_ index: Int) -> Bool {
         let tab = tabs[index]
         guard tab.save() || tab.isShared || SaveAlerts.discard(tab.file, title: "Close without saving?", button: "Close Without Saving") else { return false }
-        if let file = tab.file { onClosed(file) }
+        if let item = tab.item { onClosed(item) }
         remove([tab])
         return true
     }
 
-    /// Closes every file, and the pane with them if there are others.
+    /// Closes every tab, and the pane with them if there are others.
     func closeAll() {
-        for tab in tabs where tab.file != nil {
+        for tab in tabs where tab.item != nil {
             guard let i = tabs.firstIndex(where: { $0 === tab }), close(i) else { return }
         }
-        if tabs.count == 1, current.file == nil { _ = onEmpty() }
+        if tabs.count == 1, current.item == nil { _ = onEmpty() }
     }
 
     func closeOthers(_ index: Int) {

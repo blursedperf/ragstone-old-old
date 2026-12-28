@@ -39,9 +39,12 @@ final class EditorTextView: PrivateTextView {
         onResize()
     }
 
+    /// The least space round the text.
+    var margin: CGFloat = 28 { didSet { centerColumn() } }
+
     private func centerColumn() {
         let side = ((frame.width - Theme.current.columnWidth) / 2).rounded()
-        let inset = NSSize(width: max(28, side), height: 28)
+        let inset = NSSize(width: max(margin, side), height: margin)
         if textContainerInset != inset { textContainerInset = inset }
     }
 
