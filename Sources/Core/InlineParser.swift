@@ -22,10 +22,18 @@ struct InlineParser {
     private var links: [Link] = []
     private var budget = 200_000
 
-    /// A [[link]]: the units it covers, and what it names.
+    /// A [[link]], or an embed: ![[file.pdf]] or ![label](file.pdf).
     struct Link: Equatable {
+        /// All of it, brackets included.
         var range: Range<Int>
+        /// The name and any #heading.
         var target: String
+        /// The file's name alone, and the units it is written in.
+        var name: String
+        var nameRange: Range<Int>
+        var isEmbed = false
+        /// Written as in a web address, with %20 for a space.
+        var isEncoded = false
     }
 
     /// One style for each UTF-16 unit of `text`, and the links in it.
@@ -181,9 +189,7 @@ struct InlineParser {
         if i + 1 < close, u[i + 1] == U.lbracket, u[close - 1] == U.rbracket, close - i > 3 {
             var labelStart = i + 2
             let bar = u[labelStart..<(close - 1)].firstIndex(of: U.pipe)
-            if imageMark == nil {
-                links.append(Link(range: i..<(close + 1), target: String(decoding: u[labelStart..<(bar ?? close - 1)], as: UTF16.self)))
-            }
+            addLink(first..<(close + 1), named: labelStart..<(bar ?? close - 1), isEmbed: imageMark != nil)
             if let bar, bar + 1 < close - 1 { labelStart = bar + 1 }
             mark(first, labelStart, .syntax)
             mark(labelStart, close - 1, style)
@@ -194,6 +200,9 @@ struct InlineParser {
         if i + 1 < close, u[i + 1] == U.caret {
             mark(i, close + 1, .link)
             return close + 1
+        }
+        if imageMark != nil, close + 1 < hi, u[close + 1] == U.lparen, let end = closingBracket(close + 2, hi, U.lparen, U.rparen) {
+            addAddress(first..<(end + 1), written: (close + 2)..<end)
         }
         // [text](target) and [text][reference]
         guard close + 1 < hi, close > i + 1 else { return nil }
@@ -209,6 +218,27 @@ struct InlineParser {
         mark(close, end + 1, .syntax)
         parse(i + 1, close, depth + 1)
         return end + 1
+    }
+
+    private mutating func addLink(_ range: Range<Int>, named: Range<Int>, isEmbed: Bool) {
+        var name = named.lowerBound..<(u[named].firstIndex(of: U.hash) ?? named.upperBound)
+        while let c = u[name].first, U.isBlank(c) { name = (name.lowerBound + 1)..<name.upperBound }
+        while let c = u[name].last, U.isBlank(c) { name = name.lowerBound..<(name.upperBound - 1) }
+        links.append(Link(range: range, target: String(decoding: u[named], as: UTF16.self),
+                          name: String(decoding: u[name], as: UTF16.self), nameRange: name, isEmbed: isEmbed))
+    }
+
+    /// The address in ![label](address "title"), if it is for a file and not the web.
+    private mutating func addAddress(_ range: Range<Int>, written: Range<Int>) {
+        var name = written
+        if u[name].last == U.quote, let title = name.dropLast().last(where: { u[$0] == U.quote && $0 > name.lowerBound && u[$0 - 1] == U.space }) {
+            name = name.lowerBound..<(title - 1)
+        }
+        if u[name].first == U.lt, u[name].last == U.gt, name.count > 2 { name = (name.lowerBound + 1)..<(name.upperBound - 1) }
+        if let hash = u[name].firstIndex(of: U.hash) { name = name.lowerBound..<hash }
+        let text = String(decoding: u[name], as: UTF16.self)
+        guard !text.isEmpty, !text.contains("://") else { return }
+        links.append(Link(range: range, target: text, name: text.removingPercentEncoding ?? text, nameRange: name, isEmbed: true, isEncoded: true))
     }
 
     private func startsWithURL(_ i: Int, _ hi: Int) -> Bool {

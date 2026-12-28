@@ -26,7 +26,7 @@ final class FileFinder {
     func resolveLink(_ name: String, from note: URL) -> URL? {
         guard !name.isEmpty else { return nil }
         if FileKind(ext: (name as NSString).pathExtension) != nil, let hit = resolve(name, from: note) { return hit }
-        for ext in ["md", "markdown", "txt", "mdown", "mkd"] {
+        for ext in FileKind.noteExtensions {
             if let hit = resolve(name + "." + ext, from: note) { return hit }
         }
         return nil
@@ -42,6 +42,11 @@ final class FileFinder {
                 done()
             }
         }
+    }
+
+    /// Every note, PDF and media file, by path from the top.
+    static func paths(in root: URL) -> [String] {
+        search(root).values.flatMap { $0 }.map { String($0.path.dropFirst(root.path.count + 1)) }.sorted()
     }
 
     /// What to write in a link to each file: its name, or its path if the name is not unique.

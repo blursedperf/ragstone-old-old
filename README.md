@@ -18,7 +18,8 @@ reorder them. ⌘T makes a tab, ⌘W closes one, ⌃⇥ and ⌘1 to ⌘9 switch 
 
 `[[Note]]` links to a note by name. Typing `[[` suggests names. Click a link to follow it, or
 Command-click on the line you are editing. A link to a note that does not exist yet looks different,
-and clicking it offers to make the note.
+and clicking it offers to make the note. Renaming a file or folder in the sidebar updates the links
+and embeds that lead to it, in every note.
 
     [[Note]]   [[Folder/Note]]   [[Note|other words]]   [[Note#Heading]]   [[#Heading]]   [[Plan.pdf]]
 
@@ -86,5 +87,5 @@ to open and close on the same line.
 
 - Password-protected PDFs, and form fields, can be read but not changed.
 - Saving markup rewrites the PDF, which invalidates a digital signature.
-- Renaming a file does not update the notes that link to it or embed it. Moving it within the folder is fine
+- Links are not updated when a file is renamed outside Ragstone, such as in Finder. Moving it within the folder is fine
   while its name is unique.

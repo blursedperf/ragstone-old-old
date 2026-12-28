@@ -9,13 +9,13 @@ flags=(-swift-version 5 -target $(uname -m)-apple-macos15.0)
 fail() { print "FAIL: $1"; exit 1 }
 
 core() {
-xcrun swiftc -O $flags Tests/check.swift Tests/core/main.swift Sources/Core/*.swift -o $out/core
+xcrun swiftc -O $flags Tests/check.swift Tests/core/*.swift Sources/Core/*.swift -o $out/core
 $out/core $out
 }
 
 ui() {
 xcrun swiftc -O -wmo -num-threads 4 $flags Tests/check.swift Tests/samples.swift Tests/ui/*.swift Sources/Core/*.swift Sources/App/*.swift -o $out/ui-tests
-local names=(notes media tabs links themes) running=() bad=0 i
+local names=(notes media tabs links renames themes) running=() bad=0 i
 for i in $names; do $out/ui-tests $out $i & running+=($!); done
 for i in {1..$#names}; do wait $running[i] || { print "FAIL: ui $names[i]"; bad=1 }; done
 return $bad

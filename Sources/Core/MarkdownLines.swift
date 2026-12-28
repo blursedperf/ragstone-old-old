@@ -41,7 +41,7 @@ struct Line: Equatable {
 /// The UTF-16 units that mean something in Markdown.
 enum U {
     static let tab: UInt16 = 9, lf: UInt16 = 10, cr: UInt16 = 13, space: UInt16 = 32
-    static let bang: UInt16 = 33, hash: UInt16 = 35, lparen: UInt16 = 40, rparen: UInt16 = 41
+    static let bang: UInt16 = 33, quote: UInt16 = 34, hash: UInt16 = 35, lparen: UInt16 = 40, rparen: UInt16 = 41
     static let star: UInt16 = 42, plus: UInt16 = 43, dash: UInt16 = 45, dot: UInt16 = 46
     static let colon: UInt16 = 58, lt: UInt16 = 60, equal: UInt16 = 61, gt: UInt16 = 62
     static let lbracket: UInt16 = 91, backslash: UInt16 = 92, rbracket: UInt16 = 93

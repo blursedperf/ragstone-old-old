@@ -9,6 +9,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     private let split = NSSplitViewController()
     private var folder: URL?
     private var watcher: FolderWatcher?
+    let linkUpdater = LinkUpdater()
 
     init() {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1080, height: 720),
@@ -115,8 +116,16 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         }
     }
 
-    func sidebarWillChangeFiles() -> Bool { tabs.saveAll() }
-    func sidebar(moved old: URL, to new: URL) { tabs.moved(old, to: new) }
+    func sidebarWillChangeFiles() -> Bool {
+        linkUpdater.wait()
+        return tabs.saveAll()
+    }
+
+    func sidebar(moved old: URL, to new: URL) {
+        tabs.moved(old, to: new)
+        updateLinks(from: old, to: new)
+    }
+
     func sidebar(trashed url: URL) { tabs.trashed(url) }
 
     // MARK: Commands

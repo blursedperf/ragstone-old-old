@@ -80,7 +80,7 @@ check(LineDiff.index(of: 2, in: a) == 1 && LineDiff.index(of: 5, in: a) == 2, "l
 
 // Links
 check(NoteLink("A/B#C d") == NoteLink(" A/B # C d ") && NoteLink("A").heading == nil && NoteLink("#H").name.isEmpty, "link parts")
-check(InlineParser.parse(Array("a [[N|l]] `[[no]]` ![[e.pdf]] [[M#h]]".utf16)).links.map(\.target) == ["N", "M#h"], "links in a line")
+check(InlineParser.parse(Array("a [[N|l]] `[[no]]` ![[e.pdf]] [[M#h]]".utf16)).links.filter { !$0.isEmbed }.map(\.target) == ["N", "M#h"], "links in a line")
 func openLink(_ s: String) -> Int? { NoteLink.openLink(in: Array(s.utf16)) }
 check(openLink("see [[Gar") == 6 && openLink("[[") == 2, "a link being typed")
 check(openLink("[[a]] b") == nil && openLink("[a") == nil && openLink("[[a|b") == nil && openLink("") == nil, "no link being typed")
@@ -98,6 +98,8 @@ for no in ["[[a.pdf]]", "![[a.png]]", "![[a.md]]", "![](https://x.y/a.mp4)", "![
 for path in ["Attachments/a b.pdf", "x/we[ird]|#1 (2).mp4", "é#page=2.pdf"] {
     check(embed(Embed.markdown(for: path))?.target == path || path.contains("#page="), "round trip \(Embed.markdown(for: path))")
 }
+
+try testRewriting()
 
 // Files
 let fm = FileManager.default

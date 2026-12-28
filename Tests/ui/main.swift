@@ -77,7 +77,7 @@ if part == "media" {
     finish("ui media")
 }
 
-let parts = ["tabs": testTabs, "links": testLinks, "themes": testThemes]
+let parts = ["tabs": testTabs, "links": testLinks, "renames": testRenames, "themes": testThemes]
 if let test = parts[part] {
     try test()
     finish("ui " + part)

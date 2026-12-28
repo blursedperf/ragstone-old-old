@@ -1,6 +1,9 @@
 import Foundation
 
 enum FileKind: Equatable {
+    /// In the order they are tried when a link leaves its extension out.
+    static let noteExtensions = ["md", "markdown", "txt", "mdown", "mkd"]
+
     case note, pdf, audio, video
 
     init?(_ url: URL) { self.init(ext: url.pathExtension) }
@@ -57,8 +60,12 @@ struct Embed: Equatable {
     /// The Markdown for a file, given its path from the notes folder.
     static func markdown(for path: String) -> String {
         guard path.contains(where: { "[]|#^".contains($0) }) else { return "![[\(path)]]" }
+        return "![](\(encoded(path)))"
+    }
+
+    static func encoded(_ path: String) -> String {
         var allowed = CharacterSet.alphanumerics
         allowed.insert(charactersIn: "/-_.~")
-        return "![](\(path.addingPercentEncoding(withAllowedCharacters: allowed) ?? path))"
+        return path.addingPercentEncoding(withAllowedCharacters: allowed) ?? path
     }
 }

@@ -133,6 +133,17 @@ final class EditorController: NSViewController, NSTextViewDelegate {
         textView.scroll(NSPoint(x: 0, y: max(0, line.minY + textView.textContainerOrigin.y - 12)))
     }
 
+    /// Updates links after a file they lead to has moved. Returns how many could not be updated.
+    func updateLinks(_ rewriter: LinkRewriter, path: String) -> Int {
+        let (edits, failed) = rewriter.edits(for: Array(textView.string.utf16), note: path)
+        let selection = textView.selectedRange()
+        for edit in edits.reversed() { textView.replace(edit.range, with: edit.text) }
+        // Keep the caret where it was in the text around it.
+        let shift = edits.filter { NSMaxRange($0.range) <= selection.location }.reduce(0) { $0 + $1.text.utf16.count - $1.range.length }
+        if !edits.isEmpty { textView.setSelectedRange(NSRange(location: selection.location + shift, length: 0)) }
+        return failed
+    }
+
     // MARK: Typing
 
     func textDidChange(_ notification: Notification) {

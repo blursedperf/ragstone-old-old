@@ -223,7 +223,7 @@ final class Styler {
             }
             i = j
         }
-        for link in links {
+        for link in links where !link.isEmbed {
             let r = range(s.bodyStart + link.range.lowerBound, s.bodyStart + link.range.upperBound)
             storage.addAttribute(.mdLink, value: LinkMark(link.target, needsCommand: active), range: r)
             if !active { storage.addAttribute(.cursor, value: NSCursor.pointingHand, range: r) }
