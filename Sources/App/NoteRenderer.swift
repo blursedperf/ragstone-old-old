@@ -101,6 +101,8 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
         }?.start
     }
 
+    func location(ofLine n: Int) -> Int? { lines.indices.contains(n) ? lines[n].start : nil }
+
     // MARK: Edits
 
     func textStorage(_ storage: NSTextStorage, didProcessEditing mask: NSTextStorageEditActions,

@@ -123,7 +123,16 @@ final class EditorController: NSViewController, NSTextViewDelegate {
 
     /// Puts the caret at a heading and scrolls it to the top. Does nothing if there is none.
     func show(heading: String) {
-        guard let location = renderer.location(ofHeading: heading), let layout = textView.layoutManager else { return }
+        if let location = renderer.location(ofHeading: heading) { show(location) }
+    }
+
+    /// The same for a line, counted from 0.
+    func show(line: Int) {
+        if let location = renderer.location(ofLine: line) { show(location) }
+    }
+
+    private func show(_ location: Int) {
+        guard let layout = textView.layoutManager else { return }
         textView.setSelectedRange(NSRange(location: location, length: 0))
         // Lay out as far as the screen after the heading, so that its place is known and can be reached.
         let end = min(location + 5_000, textView.string.utf16.count)

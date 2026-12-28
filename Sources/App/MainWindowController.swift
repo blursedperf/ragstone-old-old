@@ -6,6 +6,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     /// What the chosen tab holds.
     var content: ContentController { tabs.current }
     var editor: EditorController { content.editor }
+    let drawbridge = DrawbridgeController()
+    let usage = Usage(Session.defaults)
     private let split = NSSplitViewController()
     private var folder: URL?
     private var watcher: FolderWatcher?
@@ -45,6 +47,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
             self.sidebar.setOpenNote(url, reveal: true)
             self.content.focus()
         }
+        setUpDrawbridge()
         tabs.onFollow = { [weak self] in self?.follow($0) }
         NotificationCenter.default.addObserver(self, selector: #selector(themeChanged), name: ThemeStore.changed, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(shortcutsChanged), name: ShortcutStore.changed, object: nil)
@@ -82,6 +85,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         tabs.reset(finder)
         let indexer = Indexer(root: url)
         self.indexer = indexer
+        usage.use(folder: url.path)
+        indexer.onChange = { [weak self] in self?.drawbridge.refresh() }
         indexer.refresh()
         watcher = FolderWatcher(url) { [weak self] in
             indexer.refresh()
@@ -113,6 +118,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     func sidebar(open url: URL) -> Bool {
         do {
             try tabs.open(url)
+            if let folder { usage.record(.note, String(url.path.dropFirst(folder.path.count + 1))) }
             return true
         } catch {
             let alert = NSAlert(error: error)
@@ -130,6 +136,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
 
     func sidebar(moved old: URL, to new: URL) {
         tabs.moved(old, to: new)
+        if let folder {
+            let path = { (url: URL) in String(url.path.dropFirst(folder.path.count + 1)) }
+            usage.apply(Move(old: path(old), new: path(new)))
+        }
         updateLinks(from: old, to: new)
     }
 
@@ -142,6 +152,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     @objc func saveNote(_ sender: Any?) { _ = content.save() }
     @objc func focusEditor(_ sender: Any?) { content.focus() }
     @objc func toggleSidebar(_ sender: Any?) { split.toggleSidebar(sender) }
+    func showSidebar() { split.splitViewItems.first?.isCollapsed = false }
 
     @objc func newTab(_ sender: Any?) { tabs.newTab() }
     @objc func nextTab(_ sender: Any?) { tabs.step(1) }
@@ -162,7 +173,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
-        case #selector(newNote(_:)), #selector(newFolder(_:)), #selector(newTab(_:)): folder != nil
+        case #selector(newNote(_:)), #selector(newFolder(_:)), #selector(newTab(_:)), #selector(toggleDrawbridge(_:)): folder != nil
         case #selector(nextTab(_:)), #selector(previousTab(_:)): tabs.tabs.count > 1
         case #selector(saveNote(_:)): content.file != nil
         case #selector(embedFile(_:)): editor.note != nil
@@ -173,31 +184,34 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     // MARK: Toolbar
 
     private static let newNoteItem = NSToolbarItem.Identifier("newNote")
+    private static let drawbridgeItem = NSToolbarItem.Identifier("drawbridge")
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, Self.newNoteItem]
+        [.toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, Self.drawbridgeItem, Self.newNoteItem]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { toolbarDefaultItemIdentifiers(toolbar) }
 
     func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier id: NSToolbarItem.Identifier, willBeInsertedIntoToolbar: Bool) -> NSToolbarItem? {
-        guard id == Self.newNoteItem else { return nil }
+        guard id == Self.newNoteItem || id == Self.drawbridgeItem else { return nil }
+        let isDrawbridge = id == Self.drawbridgeItem
         let item = NSToolbarItem(itemIdentifier: id)
-        item.label = "New Note"
+        item.label = isDrawbridge ? "Drawbridge" : "New Note"
         showShortcut(on: item)
-        item.image = NSImage(systemSymbolName: "square.and.pencil", accessibilityDescription: "New note")
+        item.image = NSImage(systemSymbolName: isDrawbridge ? "magnifyingglass" : "square.and.pencil", accessibilityDescription: item.label)
         item.isBordered = true
         item.target = self
-        item.action = #selector(newNote(_:))
+        item.action = isDrawbridge ? #selector(toggleDrawbridge(_:)) : #selector(newNote(_:))
         return item
     }
 
     private func showShortcut(on item: NSToolbarItem) {
-        item.toolTip = "New note" + (ShortcutStore.shared.shortcut(for: "app:new-note").map { " (\($0.symbols))" } ?? "")
+        let id = item.itemIdentifier == Self.drawbridgeItem ? "app:drawbridge" : "app:new-note"
+        item.toolTip = item.label + (ShortcutStore.shared.shortcut(for: id).map { " (\($0.symbols))" } ?? "")
     }
 
     @objc private func shortcutsChanged() {
-        window?.toolbar?.items.filter { $0.itemIdentifier == Self.newNoteItem }.forEach(showShortcut)
+        window?.toolbar?.items.filter { [Self.newNoteItem, Self.drawbridgeItem].contains($0.itemIdentifier) }.forEach(showShortcut)
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {

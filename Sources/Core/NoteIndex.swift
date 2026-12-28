@@ -19,15 +19,23 @@ final class IndexedNote {
 /// thread can read it. It is only ever in memory: nothing from a note is written anywhere else.
 struct NoteIndex {
     struct Reference: Equatable { var note: String; var line: Int }
-    struct Hit: Equatable { var note: String; var line: Int; var score: Int }
+    struct Hit: Equatable {
+        /// The best place all the words were found together, or the text if there is none.
+        enum Kind: Equatable { case title, heading(String), text }
+        var note: String
+        var line: Int
+        var score: Int
+        var kind: Kind
+    }
 
     let paths: [String]
     let notes: [String: IndexedNote]
     /// For each note, the file each of its links leads to.
     private let targets: [String: [String?]]
     private let references: [String: [Reference]]
+    private let map: FolderMap
 
-    init() { (paths, notes, targets, references) = ([], [:], [:], [:]) }
+    init() { (paths, notes, targets, references, map) = ([], [:], [:], [:], FolderMap([])) }
 
     /// `old` saves working out again what has not changed.
     init(paths: [String], notes: [String: IndexedNote], old: NoteIndex) {
@@ -50,6 +58,7 @@ struct NoteIndex {
                 if let target, target != path { references[target, default: []].append(Reference(note: path, line: link.line)) }
             }
         }
+        self.map = map
         self.targets = targets
         self.references = references
     }
@@ -63,6 +72,12 @@ struct NoteIndex {
     func links(from path: String) -> [(link: NoteFacts.Link, target: String?)] {
         guard let note = notes[path], let targets = targets[path] else { return [] }
         return Array(zip(note.facts.links, targets))
+    }
+
+    /// The shortest name that a [[link]] in `note` can use for a file. Nil if links can't hold its name.
+    func linkName(to path: String, from note: String) -> String? {
+        let short = notes[path] == nil ? path : (path as NSString).deletingPathExtension
+        return [FolderMap.name(short), short, path].first { map.resolveLink($0, from: note) == path && !$0.contains { "[]|#^".contains($0) } }
     }
 
     // MARK: Tags, tasks and properties
@@ -104,21 +119,27 @@ struct NoteIndex {
         let title = SearchText(note.title)
         let wanted = query.phrases.map { ($0, false) } + query.words.map { ($0, true) }
         if query.excluded.contains(where: { title.find($0, isWord: true) != nil || note.text?.find($0, isWord: true) != nil }) { return nil }
-        var score = 0, first: Int?
+        var score = 0, first: Int?, isInTitle = true
         for (needle, isWord) in wanted {
             let inTitle = title.find(needle, isWord: isWord), inText = note.text?.find(needle, isWord: isWord)
             guard inTitle != nil || inText != nil else { return nil }
-            if let inTitle { score += inTitle == 0 ? 120 : 100 }
+            if let inTitle { score += inTitle == 0 ? 120 : 100 } else { isInTitle = false }
             if let inText { first = min(first ?? inText, inText) }
         }
         // Only notes that match get this far, so folding their headings here is cheap.
         var line = first.flatMap { note.text?.line(at: $0) } ?? 0
-        let headings = note.facts.headings.map { (SearchText($0.text), $0.line) }
-        let best = headings.map { h in (wanted.filter { h.0.find($0.0, isWord: $0.1) != nil }.count, h.1) }.max { ($0.0, $1.1) < ($1.0, $0.1) }
+        var kind = isInTitle ? Hit.Kind.title : .text
+        let best = note.facts.headings.map { heading in
+            let text = SearchText(heading.text)
+            return (wanted.filter { text.find($0.0, isWord: $0.1) != nil }.count, heading)
+        }.max { ($0.0, $1.1.line) < ($1.0, $0.1.line) }
         if let best, best.0 > 0 {
             score += best.0 * 30
-            if best.0 == wanted.count { line = best.1 }
+            if best.0 == wanted.count {
+                line = best.1.line
+                if !isInTitle { kind = .heading(best.1.text) }
+            }
         }
-        return Hit(note: note.path, line: line, score: score)
+        return Hit(note: note.path, line: line, score: score, kind: kind)
     }
 }

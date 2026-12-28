@@ -14,10 +14,12 @@ struct Command {
     var isFixed = false
     /// Works, but is left out of the menus.
     var isHidden = false
+    /// Other words people look for it by.
+    var aliases: [String] = []
 
-    init(_ id: String, _ title: String, _ action: Selector, _ shortcut: Shortcut? = nil, tag: Int = 0, fixed: Bool = false, hidden: Bool = false) {
+    init(_ id: String, _ title: String, _ action: Selector, _ shortcut: Shortcut? = nil, tag: Int = 0, fixed: Bool = false, hidden: Bool = false, aliases: [String] = []) {
         (self.id, self.title, self.action, self.shortcut) = (id, title, action, shortcut)
-        (self.tag, isFixed, isHidden) = (tag, fixed, hidden)
+        (self.tag, isFixed, isHidden, self.aliases) = (tag, fixed, hidden, aliases)
     }
 }
 
@@ -35,17 +37,17 @@ enum CommandList {
     static let menus = [
         Menu(title: "Ragstone", groups: [
             [Command("app:about", "About Ragstone", #selector(NSApplication.orderFrontStandardAboutPanel(_:)))],
-            [Command("app:shortcuts", "Keyboard Shortcuts…", #selector(AppDelegate.showShortcuts(_:))),
+            [Command("app:shortcuts", "Keyboard Shortcuts…", #selector(AppDelegate.showShortcuts(_:)), aliases: ["Hotkeys", "Change keys"]),
              Command("app:secure-input", "Secure Keyboard Entry", #selector(AppDelegate.toggleSecureInput(_:)))],
             [Command("app:hide", "Hide Ragstone", #selector(NSApplication.hide(_:)), Shortcut("h"), fixed: true),
              Command("app:hide-others", "Hide Others", #selector(NSApplication.hideOtherApplications(_:)), Shortcut("h", [.command, .option]), fixed: true)],
             [Command("app:quit", "Quit Ragstone", #selector(NSApplication.terminate(_:)), Shortcut("q"), fixed: true)],
         ]),
         Menu(title: "File", groups: [
-            [Command("app:new-note", "New Note", #selector(MainWindowController.newNote(_:)), Shortcut("n")),
+            [Command("app:new-note", "New Note", #selector(MainWindowController.newNote(_:)), Shortcut("n"), aliases: ["New file"]),
              Command("app:new-folder", "New Folder", #selector(MainWindowController.newFolder(_:)), Shortcut("n", [.command, .shift])),
              Command("app:new-tab", "New Tab", #selector(MainWindowController.newTab(_:)), Shortcut("t"))],
-            [Command("app:choose-folder", "Choose Folder…", #selector(MainWindowController.chooseFolder(_:)), Shortcut("o"))],
+            [Command("app:choose-folder", "Choose Folder…", #selector(MainWindowController.chooseFolder(_:)), Shortcut("o"), aliases: ["Open folder", "Switch folder"])],
             [Command("app:save", "Save", #selector(MainWindowController.saveNote(_:)), Shortcut("s"))],
             [Command("app:close-tab", "Close Tab", #selector(MainWindowController.closeTab(_:)), Shortcut("w")),
              Command("app:close-window", "Close Window", #selector(NSWindow.performClose(_:)), Shortcut("w", [.command, .shift]))],
@@ -63,13 +65,14 @@ enum CommandList {
             [Command("editor:check-spelling", "Check Spelling While Typing", #selector(NSTextView.toggleContinuousSpellChecking(_:)))],
         ]),
         Menu(title: "Insert", groups: [
-            [Command("editor:embed-file", "Embed File…", #selector(MainWindowController.embedFile(_:)), Shortcut("e", [.command, .shift]))],
+            [Command("editor:embed-file", "Embed File…", #selector(MainWindowController.embedFile(_:)), Shortcut("e", [.command, .shift]), aliases: ["Insert PDF", "Insert audio", "Insert video", "Attach"])],
         ]),
         Menu(title: "Format", groups: [
             [Command("editor:toggle-bold", "Bold", #selector(EditorTextView.toggleBold(_:)), Shortcut("b")),
              Command("editor:toggle-italic", "Italic", #selector(EditorTextView.toggleItalic(_:)), Shortcut("i"))],
         ]),
         Menu(title: "View", groups: [
+            [Command("app:drawbridge", "Open or Close the Drawbridge", #selector(MainWindowController.toggleDrawbridge(_:)), Shortcut("j"), aliases: ["Search"])],
             [Command("app:toggle-sidebar", "Toggle Sidebar", #selector(MainWindowController.toggleSidebar(_:)), Shortcut("s", [.command, .control])),
              Command("app:full-screen", "Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), Shortcut("f", [.command, .control]))],
         ]),

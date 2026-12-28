@@ -20,6 +20,15 @@ class PrivateTextView: NSTextView {
         writingToolsBehavior = .none
     }
 
+    /// For editing text fields, in place of the window's own.
+    static func forFields() -> PrivateTextView {
+        let editor = PrivateTextView()
+        editor.isFieldEditor = true
+        editor.harden()
+        editor.drawsBackground = false
+        return editor
+    }
+
     /// Offers nothing to the Services menu.
     override func validRequestor(forSendType sendType: NSPasteboard.PasteboardType?,
                                  returnType: NSPasteboard.PasteboardType?) -> Any? { nil }

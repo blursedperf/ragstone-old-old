@@ -68,6 +68,15 @@ final class SidebarController: NSViewController, NSOutlineViewDataSource, NSOutl
         selectOpenNote()
     }
 
+    /// Chooses a folder, and gives the list the keyboard.
+    func reveal(_ url: URL) {
+        guard let node = node(for: url, reveal: true), outline.row(forItem: node) >= 0 else { return }
+        outline.expandItem(node)
+        outline.selectRowIndexes([outline.row(forItem: node)], byExtendingSelection: false)
+        outline.scrollRowToVisible(outline.selectedRow)
+        view.window?.makeFirstResponder(outline)
+    }
+
     private func selectOpenNote() {
         isSettingSelection = true
         defer { isSettingSelection = false }

@@ -3,9 +3,9 @@ import Foundation
 /// What someone typed to search for: words, "exact phrases" and -words to leave out.
 /// Every word and phrase must be in a note. Words match from their start, so "gard" finds "garden".
 struct SearchQuery {
-    fileprivate(set) var words: [[UInt8]] = []
-    fileprivate(set) var phrases: [[UInt8]] = []
-    fileprivate(set) var excluded: [[UInt8]] = []
+    private(set) var words: [[UInt8]] = []
+    private(set) var phrases: [[UInt8]] = []
+    private(set) var excluded: [[UInt8]] = []
 
     init(_ typed: String) {
         // A quote that is still open runs to the end.

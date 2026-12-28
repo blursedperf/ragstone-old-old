@@ -23,6 +23,16 @@ and embeds that lead to it, in every note.
 
     [[Note]]   [[Folder/Note]]   [[Note|other words]]   [[Note#Heading]]   [[#Heading]]   [[Plan.pdf]]
 
+### The Drawbridge
+
+⌘J opens a tray for getting anywhere from the keyboard. Type to search note names, headings and text, and commands.
+Words match from their start, `"a phrase"` matches exactly, `-word` leaves notes out, and initials work for names.
+Start with `>` for commands, `+` for a new note, `#` for tags and folders, `/` for headings in this note, or `?` for
+every shortcut. ↩ opens, ⇧↩ inserts a link in your note, and ⎋ goes back.
+
+To put likely notes first, Ragstone remembers how often and when you opened each note in the current folder. It keeps only
+file names and counts, in its own sandbox folder.
+
 ### Shortcuts
 
 **Ragstone > Keyboard Shortcuts…** lists every command. Click a shortcut, then type a new one, or press ⌫ for none.
