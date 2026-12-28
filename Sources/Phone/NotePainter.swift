@@ -1,9 +1,10 @@
 import UIKit
 
 /// Keeps a note's styling in step with its text: restyles only the lines that an edit changed, and shows the marks
-/// beside the caret. Tables and properties show as they are written for now.
+/// beside the caret. Tables show as they are written for now.
 final class NotePainter: NSObject, NSTextStorageDelegate {
     private unowned let view: NoteView
+    private(set) lazy var properties = NoteProperties(view)
     private var styler = Styler()
     private(set) var units: [UInt16] = []
     private(set) var lines: [Line] = []
@@ -22,6 +23,7 @@ final class NotePainter: NSObject, NSTextStorageDelegate {
         super.init()
         view.textStorage.delegate = self
         setUp()
+        properties.onHeights = { [weak self] in self?.restyle($0) }
     }
 
     private func setUp() {
@@ -43,12 +45,14 @@ final class NotePainter: NSObject, NSTextStorageDelegate {
         (pending, shown, linkExists) = (nil, [:], [:])
         units = Array(view.text.utf16)
         lines = BlockParser.parse(units)
+        _ = properties.update(lines, units)
         restyle(Array(lines.indices))
         view.typingAttributes = styler.baseAttributes
     }
 
     func themeChanged() {
         setUp()
+        _ = properties.update(lines, units)
         restyle(Array(lines.indices))
     }
 
@@ -86,16 +90,18 @@ final class NotePainter: NSObject, NSTextStorageDelegate {
     func textChanged() {
         // Restyling would break text that a keyboard is still composing.
         guard view.markedTextRange == nil, let edit = pending else { return }
-        let old = lines
+        let old = lines, before = units
         units = Array(view.text.utf16)
+        view.undo.add(.init(start: edit.location, old: Array(before[edit.location..<(NSMaxRange(edit) + before.count - units.count)]), new: Array(units[edit.lowerBound..<edit.upperBound])))
         lines = BlockParser.parse(units)
         let (prefix, suffix) = LineDiff.common(old, lines), shift = lines.count - old.count
         var dirty = Set(prefix..<(lines.count - suffix))
         dirty.formUnion(LineDiff.index(of: edit.location, in: lines)...LineDiff.index(of: NSMaxRange(edit), in: lines))
         pending = nil
-        let before = Dictionary(shown.compactMap { n, parts in n < prefix ? (n, parts) : n >= old.count - suffix ? (n + shift, parts) : nil }, uniquingKeysWith: { a, _ in a })
+        dirty.formUnion(properties.update(lines, units))
+        let was = Dictionary(shown.compactMap { n, parts in n < prefix ? (n, parts) : n >= old.count - suffix ? (n + shift, parts) : nil }, uniquingKeysWith: { a, _ in a })
         shown = partsAtCaret()
-        restyle(Array(dirty.union(changes(from: before))))
+        restyle(Array(dirty.union(changes(from: was))))
         view.typingAttributes = styler.baseAttributes
     }
 
@@ -126,7 +132,7 @@ final class NotePainter: NSObject, NSTextStorageDelegate {
         guard !indexes.isEmpty else { return }
         let storage = view.textStorage
         storage.beginEditing()
-        for i in indexes { styler.apply(lines[i], text: units, showing: shown[i] ?? [], to: storage) }
+        for i in indexes { if let height = properties.height(ofLine: i) { styler.reserve(height, for: lines[i], in: storage) } else { styler.apply(lines[i], text: units, showing: shown[i] ?? [], to: storage) } }
         storage.endEditing()
     }
 }

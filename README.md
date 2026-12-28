@@ -245,7 +245,10 @@ has what else can be done with it. If a note was also changed on another device,
 keeps yours beside it as “Name (conflict 2026-12-29)”. If iCloud itself chose between two versions, both apps
 bring the hidden one out beside the note in the same way. Notes that are only in iCloud are fetched so that they can be searched.
 
-Not on the phone yet: tables and properties as boxes (they show as they are written), databases, the planner's page,
+A note's **properties** are a box at its top. Tap a value to change it, or a check box to check it off. The symbol beside a
+name changes its kind, renames or removes it, and `</>` shows them as text. ⋯ › Add Property starts a note's first.
+
+Not on the phone yet: tables as boxes (they show as they are written), databases, the planner's page,
 marking up PDFs, and showing files inside notes (tap one to open it).
 
 `./phone.sh run` opens it in the Simulator, and `./phone.sh touch` tries scrolling and tapping there with real touches. To put it on a phone, put `DEVELOPMENT_TEAM = ` and your Apple team's ID in

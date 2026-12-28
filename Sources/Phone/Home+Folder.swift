@@ -13,6 +13,7 @@ extension Home {
             pins.use(folder: place)
             usage.use(folder: place)
             FolderSettings.use(folder: place)
+            finder.properties = { [weak indexer] in indexer?.index.notes.values.map(\.facts.properties) ?? [] }
             setAside = SetAsideWatch(root: url)
             setAside?.onFind = { [weak self] found in
                 let (title, text) = SetAsideWatch.words(found)

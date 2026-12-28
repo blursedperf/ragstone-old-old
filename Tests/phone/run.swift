@@ -84,6 +84,7 @@ func makeNotes() throws {
         window.rootViewController = home
         await testStart(home)
         await testNote(home)
+        await testProperties(home)
         await testDrawbridge(home)
         await testFiles(home)
         await testLooks(home)

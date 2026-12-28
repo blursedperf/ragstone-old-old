@@ -7,10 +7,13 @@ final class NoteView: UITextView {
     var onChange: () -> Void = {}
     var onFollow: (NoteLink) -> Void = { _ in }
     var onOpen: (Embed) -> Void = { _ in }
+    var onLayout: () -> Void = {}
     /// The file embedded by the line at a place in the text.
     var embedAt: (Int) -> Embed? = { _ in nil }
     private let storage: NSTextStorage
     private let taps = TapRule()
+    let undo = NoteUndo()
+    override var undoManager: UndoManager? { undo }
 
     init() {
         storage = NSTextStorage()
@@ -25,6 +28,7 @@ final class NoteView: UITextView {
         isFindInteractionEnabled = true
         adjustsFontForContentSizeCategory = false
         harden()
+        undo.onApply = { [weak self] in self?.put($0) }
         let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
         tap.delegate = taps
         taps.wants = { [weak self] in self?.target(at: $0) != nil }
@@ -52,13 +56,31 @@ final class NoteView: UITextView {
         setNeedsDisplay()
     }
 
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        onLayout()
+    }
+
+    /// A finger that lands on a button in the note can still scroll it.
+    override func touchesShouldCancel(in view: UIView) -> Bool { true }
+
     // MARK: Changing text
 
-    /// Goes through the text view, so that it can be undone.
+    /// Changes exactly this and nothing else, and can be undone. The caret goes to the end of it. UITextView's own way,
+    /// `replace(_:withText:)`, is not used, because without the keyboard it can turn dashes and quotes nearby into
+    /// others, whatever `harden` says.
     func replace(_ range: NSRange, with text: String) {
-        guard let start = position(from: beginningOfDocument, offset: range.location), let end = position(from: start, offset: range.length),
-              let place = textRange(from: start, to: end) else { return }
-        replace(place, withText: text)
+        undo.isMade = true
+        put(TextEdit(range: range, text: text))
+        undo.isMade = false
+    }
+
+    private func put(_ edit: TextEdit) {
+        guard edit.range.location >= 0, NSMaxRange(edit.range) <= storage.length else { return }
+        inputDelegate?.textWillChange(self)
+        storage.replaceCharacters(in: edit.range, with: NSAttributedString(string: edit.text, attributes: typingAttributes))
+        inputDelegate?.textDidChange(self)
+        selectedRange = NSRange(location: edit.range.location + edit.text.utf16.count, length: 0)
         onChange()
     }
 

@@ -18,7 +18,7 @@ final class NotePage: Page, UITextViewDelegate {
     var isDirty: Bool { revision != savedRevision }
 
     /// What is in the notes folder.
-    var finder: FileFinder? { didSet { painter.finder = finder } }
+    var finder: FileFinder? { didSet { painter.finder = finder; readKinds() } }
     var onFollow: (NoteLink) -> Void = { _ in }
     var onOpen: (Embed) -> Void = { _ in }
     var onSave: () -> Void = {}
@@ -43,6 +43,7 @@ final class NotePage: Page, UITextViewDelegate {
         text.embedAt = { [weak self] in self?.painter.embed(at: $0) }
         text.isEditable = false
         painter.note = url
+        setUpProperties()
         view.add(wait)
         NSLayoutConstraint.activate([wait.centerXAnchor.constraint(equalTo: view.centerXAnchor), wait.centerYAnchor.constraint(equalTo: view.centerYAnchor)])
         themeChanged()
@@ -90,6 +91,7 @@ final class NotePage: Page, UITextViewDelegate {
     // MARK: Typing
 
     func textView(_ view: UITextView, shouldChangeTextIn range: NSRange, replacementText new: String) -> Bool {
+        guard properties.allows(range, new) else { return false }
         guard new == "\n", range.length == 0 else { return true }
         let (line, typed) = text.caretLine
         switch LineTools.newline(in: Array(typed.utf16), at: range.location - line.location, kind: painter.kind(at: range.location)) {
@@ -107,13 +109,15 @@ final class NotePage: Page, UITextViewDelegate {
 
     func textViewDidChangeSelection(_ view: UITextView) {
         guard isLoaded else { return }
+        properties.selectionChanged()
         painter.caretMoved()
         tools.update()
     }
 
-    func textViewDidBeginEditing(_ view: UITextView) { painter.caretMoved(); tools.update() }
+    func textViewDidBeginEditing(_ view: UITextView) { properties.selectionChanged(); painter.caretMoved(); tools.update() }
 
     func textViewDidEndEditing(_ view: UITextView) {
+        properties.stoppedTyping()
         painter.caretMoved()
         save()
     }
@@ -178,6 +182,7 @@ final class NotePage: Page, UITextViewDelegate {
     /// Unsaved text is never touched here.
     override func diskChanged() {
         guard isLoaded else { return }
+        readKinds()
         painter.diskChanged()
         guard !isDirty else { return }
         file.readIfChanged { [weak self] result in

@@ -188,4 +188,5 @@ check(root.children.map(\.name) == ["Sub", "bad.md", "n2.md", "n10.md"] || root.
 try fm.removeItem(at: dir)
 testLineTools()
 try testSetAside()
+testUndoSteps()
 finish("core")

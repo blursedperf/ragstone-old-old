@@ -40,6 +40,7 @@ enum CommandList {
         ]]),
         Menu(title: "Edit", groups: [[
             Command("editor:find", "Find in Note…", "Search", needsNote: true) { $0.notePage?.text.findInteraction?.presentFindNavigator(showingReplace: false) },
+            Command("editor:add-property", "Add Property…", "Properties", "YAML", "Front matter", "Metadata", needsNote: true) { $0.notePage?.addProperty() },
             Command("editor:undo", "Undo", needsNote: true) { $0.notePage?.text.undoManager?.undo() },
             Command("editor:redo", "Redo", needsNote: true) { $0.notePage?.text.undoManager?.redo() },
         ]]),
@@ -69,10 +70,10 @@ extension Home {
         let trash = shown.flatMap(path).map { path in
             UIAction(title: "Delete…", image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in self?.perform(.trash, path) }
         }
-        let find = notePage == nil ? nil : item("editor:find", "magnifyingglass")
+        let find = notePage == nil ? nil : item("editor:find", "magnifyingglass"), property = notePage == nil ? nil : item("editor:add-property", "list.bullet.rectangle")
         return [
             UIMenu(options: .displayInline, children: [item("app:new-note", "square.and.pencil"), item("daily:today", "calendar")].compactMap { $0 }),
-            UIMenu(options: .displayInline, children: [find, item("app:rename-note", "pencil"), pin, trash, item("app:close-tab", "xmark")].compactMap { $0 }),
+            UIMenu(options: .displayInline, children: [find, property, item("app:rename-note", "pencil"), pin, trash, item("app:close-tab", "xmark")].compactMap { $0 }),
             UIMenu(options: .displayInline, children: [item("app:switch-coffer", "house"), item("app:settings", "gearshape")].compactMap { $0 }),
         ]
     }
