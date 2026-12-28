@@ -44,7 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     // MARK: Secure keyboard entry
 
-    /// While Cloister is in front, stops other processes from watching the keyboard.
+    /// While Ragstone is in front, stops other processes from watching the keyboard.
     /// The system counts calls, so each enable needs exactly one disable.
     private func updateSecureInput() {
         let wanted = NSApp.isActive && UserDefaults.standard.bool(forKey: Self.secureInputKey)
@@ -83,15 +83,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             item.tag = tag
         }
         // No Services submenu: it exists to hand text to other apps.
-        menu("Cloister") { m in
-            add(m, "About Cloister", #selector(NSApplication.orderFrontStandardAboutPanel(_:)))
+        menu("Ragstone") { m in
+            add(m, "About Ragstone", #selector(NSApplication.orderFrontStandardAboutPanel(_:)))
             m.addItem(.separator())
             add(m, "Secure Keyboard Entry", #selector(toggleSecureInput(_:)))
             m.addItem(.separator())
-            add(m, "Hide Cloister", #selector(NSApplication.hide(_:)), "h")
+            add(m, "Hide Ragstone", #selector(NSApplication.hide(_:)), "h")
             add(m, "Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option])
             m.addItem(.separator())
-            add(m, "Quit Cloister", #selector(NSApplication.terminate(_:)), "q")
+            add(m, "Quit Ragstone", #selector(NSApplication.terminate(_:)), "q")
         }
         menu("File") { m in
             add(m, "New Note", #selector(MainWindowController.newNote(_:)), "n")

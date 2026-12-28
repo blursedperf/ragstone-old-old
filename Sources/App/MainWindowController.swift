@@ -25,7 +25,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         split.addSplitViewItem(right)
         window.contentViewController = split
         window.setContentSize(NSSize(width: 1080, height: 720))
-        window.title = "Cloister"
+        window.title = "Ragstone"
         // Keeps window contents out of the system's saved application state.
         window.isRestorable = false
         window.delegate = self
@@ -95,7 +95,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     /// Matches the title and the sidebar to the note that is open.
     private func syncNote() {
         let note = content.file
-        window?.title = note.map(Self.title) ?? folder?.lastPathComponent ?? "Cloister"
+        window?.title = note.map(Self.title) ?? folder?.lastPathComponent ?? "Ragstone"
         window?.subtitle = note == nil ? "" : folder?.lastPathComponent ?? ""
         sidebar.setOpenNote(note)
     }
@@ -154,7 +154,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
             if files.count < panel.urls.count {
                 let alert = NSAlert()
                 alert.messageText = "Some files can’t be embedded"
-                alert.informativeText = "Cloister plays MP3, M4A, AAC, WAV, AIFF, CAF, FLAC, MP4, M4V and MOV files, and shows PDFs."
+                alert.informativeText = "Ragstone plays MP3, M4A, AAC, WAV, AIFF, CAF, FLAC, MP4, M4V and MOV files, and shows PDFs."
                 alert.runModal()
             }
             if !files.isEmpty { self.editor.embed(files, at: self.editor.textView.selectedRange().location) }

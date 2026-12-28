@@ -1,4 +1,4 @@
-# Cloister
+# Ragstone
 
 An offline Markdown editor for macOS 15 and later. Choose a folder, pick a note in the
 sidebar, and Markdown is rendered as you type. The line the caret is on shows its raw marks.
@@ -13,7 +13,7 @@ strike through, draw, notes) is saved into the PDF itself as standard annotation
 
 To build:
 
-    ./build.sh    # makes build/Cloister.app
+    ./build.sh    # makes build/Ragstone.app
     ./test.sh     # runs every check (or: ./test.sh core, ui or app)
 
 It needs Xcode's Swift compiler and nothing else: no packages, no downloads, no web view.
@@ -25,7 +25,7 @@ It needs Xcode's Swift compiler and nothing else: no packages, no downloads, no 
 | No network | App Sandbox with no network entitlement, so macOS itself refuses connections in and out |
 | Only your folder | The sandbox allows the folder you choose and nothing else of yours; symbolic links are not listed or opened |
 | No debuggers or injected code | Hardened runtime with no exceptions, plus Apple's hardened-process options |
-| No key logging | Secure Keyboard Entry is on while Cloister is in front (switch it off in the Cloister menu if it blocks a text expander) |
+| No key logging | Secure Keyboard Entry is on while Ragstone is in front (switch it off in the Ragstone menu if it blocks a text expander) |
 | No side doors | No Services, Look Up, Translate, Share, Writing Tools, dictation menu or AppleScript dictionary |
 | Copies stay on this Mac | Copy and Cut are marked as not for Universal Clipboard |
 | Hostile files | Notes: 5 MB limit, UTF-8 only, bounded parsing work, no HTML. Web links are never opened, in notes or PDFs |

@@ -25,15 +25,15 @@ wait $b || two=$?
 
 app() {
 ./build.sh
-local app=build/Cloister.app; local bin=$app/Contents/MacOS/Cloister
+local app=build/Ragstone.app; local bin=$app/Contents/MacOS/Ragstone
 
 # The same entitlements on a program that tries to break out.
 cat > $out/probe.plist <<P
-<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>local.cloister.probe</string><key>CFBundleName</key><string>probe</string></dict></plist>
+<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>local.ragstone.probe</string><key>CFBundleName</key><string>probe</string></dict></plist>
 P
 xcrun swiftc $flags Tests/check.swift Tests/samples.swift Tests/probe/main.swift Sources/Core/*.swift -o $out/probe \
   -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __info_plist -Xlinker $out/probe.plist
-codesign --force --options runtime --timestamp=none --entitlements Resources/Cloister.entitlements \
+codesign --force --options runtime --timestamp=none --entitlements Resources/Ragstone.entitlements \
   --sign "$(security find-identity -v -p codesigning | awk '/^ *1\)/ {print $2}' | grep . || print -- -)" $out/probe 2>/dev/null
 $out/probe
 

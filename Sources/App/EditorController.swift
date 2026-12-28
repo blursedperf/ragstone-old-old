@@ -83,7 +83,7 @@ final class EditorController: NSViewController, NSTextViewDelegate, NSTextStorag
         placeholderTitle.stringValue = hasFolder ? "Nothing open" : "Choose a folder to work on"
         placeholderDetail.stringValue = hasFolder
             ? "Select a file in the sidebar, or press ⌘N to make a note."
-            : "Cloister can read and change only the folder you choose. It has no network access."
+            : "Ragstone can read and change only the folder you choose. It has no network access."
         chooseButton.isHidden = hasFolder
         placeholder.isHidden = false
         scroll.isHidden = true
