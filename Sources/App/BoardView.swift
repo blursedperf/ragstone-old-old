@@ -25,7 +25,8 @@ final class BoardView: NSView {
         self.owner = owner
         super.init(frame: .zero)
         scroll.documentView = self
-        scroll.hasHorizontalScroller = true
+        scroll.useOwnScroller(across: true)
+        scroll.hasVerticalScroller = false
         scroll.scrollerStyle = .overlay
         scroll.autohidesScrollers = true
         scroll.automaticallyAdjustsContentInsets = false
@@ -44,7 +45,7 @@ final class BoardView: NSView {
 
     var card: BoardCard? { columns.indices.contains(place.column) && columns[place.column].cards.cards.indices.contains(place.card) ? columns[place.column].cards.cards[place.card] : nil }
 
-    private func chooseGroup() { owner.groupMenu().popUp(positioning: nil, at: NSPoint(x: 0, y: choose.bounds.maxY + 2), in: choose) }
+    private func chooseGroup() { OpenMenu.show(owner.groupMenu(), under: choose) }
 
     // MARK: What is shown
 

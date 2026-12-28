@@ -79,10 +79,8 @@ func testTemplates() throws {
 
     // Settings
     let settings = DailyNotesPage { main }
-    let panel = NSWindow(contentViewController: settings)
-    settings.viewWillAppear()
-    spin()
-    shot(panel, "93-settings")
+    settings.fill()
+    check(settings.fit(600, at: 0) > 300, "its settings")
     check(DailyNotesPage.heading("Plan") == "## Plan" && DailyNotesPage.heading("# Plan ") == "# Plan" && DailyNotesPage.heading("##") == nil, "headings as typed")
     check(FolderSettings.folder(" /a/ b /") == "a/b" && FolderSettings.folder("../x") == nil && FolderSettings.folder("") == "", "folders as typed")
 }

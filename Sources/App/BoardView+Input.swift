@@ -20,7 +20,7 @@ extension BoardView: PointerView {
         }
         if (key == .f10 && held == .shift) || key == .menu {
             let column = columns[place.column], box = convert(card.frame, from: column.cards)
-            menu(place).popUp(positioning: nil, at: NSPoint(x: box.minX, y: box.maxY), in: self)
+            OpenMenu.show(menu(place), under: box, of: self)
             return true
         }
         guard held.isEmpty else { return false }
@@ -139,10 +139,10 @@ extension BoardView: PointerView {
         return isMoved
     }
 
-    override func rightMouseDown(with event: NSEvent) {
+    override func menu(for event: NSEvent) -> NSMenu? {
         window?.makeFirstResponder(self)
-        guard let at = place(at: convert(event.locationInWindow, from: nil)) else { return }
+        guard let at = place(at: convert(event.locationInWindow, from: nil)) else { return NSMenu() }
         place = at
-        NSMenu.popUpContextMenu(menu(at), with: event, for: self)
+        return menu(at)
     }
 }

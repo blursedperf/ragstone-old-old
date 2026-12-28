@@ -42,10 +42,7 @@ extension MainWindowController {
 
     private func explainTemplates() {
         guard let window else { return }
-        let alert = NSAlert()
-        alert.messageText = "There are no templates yet"
-        alert.informativeText = "Notes in the folder “\(FolderSettings.current.templates)” are templates. Save as Template… in the Insert menu makes one from a note, or from what is selected in it."
-        alert.beginSheetModal(for: window)
+        Dialog.tell("There are no templates yet", "Notes in the folder “\(FolderSettings.current.templates)” are templates. Save as Template… in the Insert menu makes one from a note, or from what is selected in it.", over: window)
     }
 
     // MARK: New notes
@@ -63,8 +60,7 @@ extension MainWindowController {
             var folder = FolderMap.folder(path)
             while !folder.isEmpty, folders.insert(folder).inserted { folder = FolderMap.folder(folder) }
         }
-        let sheet = NewNoteSheet(folders: folders.sorted { $0.localizedStandardCompare($1) == .orderedAscending }, in: here, templates: finder.templates(), choosing: fromTemplate)
-        if let title { sheet.alert.messageText = title }
+        let sheet = NewNoteSheet(folders: folders.sorted { $0.localizedStandardCompare($1) == .orderedAscending }, in: here, templates: finder.templates(), choosing: fromTemplate, title: title)
         sheet.show(in: window, done)
     }
 

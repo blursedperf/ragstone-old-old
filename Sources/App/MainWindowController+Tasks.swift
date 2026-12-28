@@ -53,9 +53,6 @@ extension MainWindowController {
     }
 
     func report(_ error: Error, _ path: String) {
-        let alert = NSAlert(error: error)
-        alert.messageText = "“\(FolderMap.name(path))” could not be changed"
-        alert.informativeText = error.localizedDescription
-        if let window { alert.beginSheetModal(for: window) }
+        Dialog.tell("“\(FolderMap.name(path))” could not be changed", error.localizedDescription, over: window)
     }
 }

@@ -12,7 +12,7 @@ final class BoardColumn: NSView {
         clipsToBounds = true
         scroll.documentView = cards
         scroll.goesAcross = false
-        scroll.hasVerticalScroller = true
+        scroll.useOwnScroller()
         scroll.scrollerStyle = .overlay
         scroll.autohidesScrollers = true
         scroll.drawsBackground = false

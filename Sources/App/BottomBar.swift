@@ -37,7 +37,7 @@ final class BottomBar: NSView {
         button.imagePosition = .imageLeading
         button.imageHugsTitle = true
         button.refusesFirstResponder = true
-        button.toolTip = tip
+        button.tip = tip
         return button
     }
 

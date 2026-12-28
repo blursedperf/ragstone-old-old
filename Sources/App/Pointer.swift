@@ -42,19 +42,23 @@ enum Pointer {
     }
 }
 
-/// The main window.
-final class PointerWindow: NSWindow {
+/// Looks after the pointer, and shows menus in the theme's colours.
+class PointerWindow: NSWindow {
     override func sendEvent(_ event: NSEvent) {
+        if OpenMenu.take(event, in: self) { return }
         super.sendEvent(event)
         Pointer.follow(event, in: self)
+        Tip.follow(event, in: self)
     }
 }
 
 /// A panel of things to choose.
 class PointerPanel: NSPanel {
     override func sendEvent(_ event: NSEvent) {
+        if OpenMenu.take(event, in: self) { return }
         super.sendEvent(event)
         Pointer.follow(event, in: self)
+        Tip.follow(event, in: self)
     }
 }
 

@@ -49,6 +49,10 @@ class PrivateTextView: NSTextView {
 
     /// Replaces the standard menu, which has Look Up, Translate, Search and Share.
     override func menu(for event: NSEvent) -> NSMenu? {
+        window?.makeFirstResponder(self)
+        let place = characterIndexForInsertion(at: convert(event.locationInWindow, from: nil))
+        // The caret goes there, unless the click is on what is selected.
+        if !NSLocationInRange(place, selectedRange()) { setSelectedRange(NSRange(location: place, length: 0)) }
         let menu = NSMenu()
         menu.allowsContextMenuPlugIns = false
         menu.addItem(withTitle: "Cut", action: #selector(cut(_:)), keyEquivalent: "")

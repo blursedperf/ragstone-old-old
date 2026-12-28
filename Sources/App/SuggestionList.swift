@@ -3,7 +3,7 @@ import AppKit
 /// A list that opens beside the caret while something is being typed. It never takes the keyboard, so typing goes on.
 final class SuggestionList: NSObject, NSTableViewDataSource, NSTableViewDelegate {
     struct Row { var title: String, symbol: String? = nil, hint = "" }
-    private static let rowHeight: CGFloat = 24, mostRows = 10
+    private static let rowHeight: CGFloat = 26, mostRows = 10
 
     var onChoose: (Int) -> Void = { _ in }
     var onDismiss: () -> Void = {}
@@ -16,21 +16,12 @@ final class SuggestionList: NSObject, NSTableViewDataSource, NSTableViewDelegate
     private unowned let textView: NSTextView
     private let label: String
     private let table = PointerTable(), scroll = NSScrollView()
-    private lazy var panel = makePanel()
+    private lazy var panel = PopupPanel(back)
+    private let back = NSView()
 
-    init(_ textView: NSTextView, label: String) { (self.textView, self.label) = (textView, label) }
-
-    private func makePanel() -> NSPanel {
-        let panel = PointerPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.hasShadow = true
-        panel.acceptsMouseMovedEvents = true
-        let back = NSVisualEffectView()
-        back.material = .menu
-        back.state = .active
-        back.wantsLayer = true
-        back.layer?.cornerRadius = 8
+    init(_ textView: NSTextView, label: String) {
+        (self.textView, self.label) = (textView, label)
+        super.init()
         table.addTableColumn(NSTableColumn(identifier: .init("name")))
         table.headerView = nil
         table.style = .plain
@@ -44,11 +35,9 @@ final class SuggestionList: NSObject, NSTableViewDataSource, NSTableViewDelegate
         table.setAccessibilityLabel(label)
         scroll.documentView = table
         scroll.drawsBackground = false
-        scroll.hasVerticalScroller = true
+        scroll.useOwnScroller()
         scroll.scrollerStyle = .overlay
         back.addSubview(scroll)
-        panel.contentView = back
-        return panel
     }
 
     // MARK: Opening and closing
@@ -72,18 +61,17 @@ final class SuggestionList: NSObject, NSTableViewDataSource, NSTableViewDelegate
             if origin.y < screen.minY { origin.y = text.maxY + 4 }
             origin.x = min(origin.x, screen.maxX - size.width)
         }
-        panel.setFrame(NSRect(origin: origin, size: size), display: true)
+        panel.appearance = window.appearance
         scroll.frame = NSRect(x: 0, y: 4, width: size.width, height: size.height - 8)
         table.tableColumns[0].width = size.width
-        if panel.parent == nil { window.addChildWindow(panel, ordered: .above) }
+        panel.show(NSRect(origin: origin, size: size), over: window)
     }
 
     func close() {
         guard isOpen else { return }
         rows = []
         table.reloadData()
-        panel.parent?.removeChildWindow(panel)
-        panel.orderOut(nil)
+        panel.hide()
     }
 
     // MARK: Keys and clicks
@@ -128,13 +116,17 @@ final class SuggestionList: NSObject, NSTableViewDataSource, NSTableViewDelegate
     func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? { SuggestionRow() }
 
     func tableView(_ tableView: NSTableView, viewFor column: NSTableColumn?, row: Int) -> NSView? {
-        let row = rows[row], cell = NSTableCellView(), title = NSTextField(labelWithString: row.title), hint = NSTextField(labelWithString: row.hint)
+        let row = rows[row], theme = Theme.drawbridge, cell = NSTableCellView(), title = NSTextField(labelWithString: row.title), hint = NSTextField(labelWithString: row.hint)
         title.lineBreakMode = .byTruncatingMiddle
         title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        hint.textColor = .secondaryLabelColor
-        hint.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        title.font = PlannerLook.font()
+        title.textColor = theme.color(.text)
+        hint.textColor = theme.color(.secondary)
+        hint.font = PlannerLook.font(11)
         cell.textField = title
         let icon = NSImageView()
+        icon.contentTintColor = theme.color(.secondary)
+        icon.symbolConfiguration = .init(pointSize: 12, weight: .regular)
         icon.image = row.symbol.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) }
         for view in [icon, title, hint] {
             view.translatesAutoresizingMaskIntoConstraints = false
@@ -154,10 +146,9 @@ final class SuggestionList: NSObject, NSTableViewDataSource, NSTableViewDelegate
 
 /// Looks chosen although the list never has the keyboard.
 private final class SuggestionRow: NSTableRowView {
-    override var isEmphasized: Bool { get { true } set {} }
+    override var isEmphasized: Bool { get { false } set {} }
 
     override func drawSelection(in dirtyRect: NSRect) {
-        Theme.current.color(.fill).setFill()
-        NSBezierPath(roundedRect: bounds.insetBy(dx: 4, dy: 0), xRadius: 5, yRadius: 5).fill()
+        PlannerLook.highlight(bounds.insetBy(dx: 4, dy: 1), .drawbridge)
     }
 }

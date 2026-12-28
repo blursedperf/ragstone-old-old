@@ -17,7 +17,7 @@ final class PagesView: NSView {
     private var labels: [TabLabel] = []
     private var selected = 0
     var isInUse = true { didSet { if isInUse != oldValue { showSpines() } } }
-    private let scroller = NSScroller(frame: NSRect(x: 0, y: 0, width: 100, height: 14))
+    private let scroller = ScrollBar(frame: NSRect(x: 0, y: 0, width: 100, height: 14))
     private var slide: (from: Double, to: Double, start: CFTimeInterval)?
     private var link: CADisplayLink?
     private var waiting: Timer?

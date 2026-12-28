@@ -1,147 +1,144 @@
 import AppKit
 
-/// The Settings window. Changes are made at once, and saved in the app's own container.
+/// The Settings window: its pages down the left, and the chosen one beside them. Changes are made at once, and saved in
+/// the app's own container.
 final class SettingsWindowController: NSWindowController {
     private weak var main: MainWindowController?
+    private(set) lazy var view = SettingsView([
+        ("Appearance", "paintpalette", AppearancePage()), ("Drawbridge", "sidebar.left", DrawbridgePage { [weak self] in self?.main?.drawbridge }),
+        ("Planner", "calendar", PlannerSettingsPage()), ("Daily Notes", "sun.max", DailyNotesPage { [weak self] in self?.main }), ("Files", "folder", FilesPage()), ("Security", "lock", SecurityPage()),
+    ])
 
     init() {
-        let pages = NSTabViewController()
-        pages.tabStyle = .toolbar
-        let window = NSWindow(contentViewController: pages)
-        window.styleMask = [.titled, .closable]
-        window.isRestorable = false
+        let window = SideWindow("Settings", NSSize(width: 820, height: 580), least: NSSize(width: 620, height: 360))
         super.init(window: window)
-        for (title, symbol, page) in [("Appearance", "paintpalette", AppearancePage()), ("Drawbridge", "sidebar.left", DrawbridgePage { [weak self] in self?.main?.drawbridge }),
-                                      ("Planner", "calendar", PlannerSettingsPage()), ("Daily Notes", "sun.max", DailyNotesPage { [weak self] in self?.main }), ("Files", "folder", FilesPage()), ("Security", "lock", SecurityPage())] as [(String, String, SettingsPage)] {
-            page.title = title
-            let item = NSTabViewItem(viewController: page)
-            item.label = title
-            item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
-            pages.addTabViewItem(item)
-        }
+        window.contentView = view
+        window.onCancel = { [weak window] in window?.performClose(nil) }
         window.center()
+        NotificationCenter.default.addObserver(self, selector: #selector(closing), name: NSWindow.willCloseNotification, object: window)
     }
 
     required init?(coder: NSCoder) { nil }
 
     func show(_ main: MainWindowController) {
         self.main = main
+        view.choose(view.chosen)
         showWindow(nil)
         window?.makeKeyAndOrderFront(nil)
     }
+
+    /// Uses what was being typed.
+    @objc private func closing() { window?.makeFirstResponder(nil) }
 }
 
-/// A page of settings: a name on the left, and a control with a line about it on the right.
-class SettingsPage: NSViewController {
-    private let grid = NSGridView()
+/// The parts of the Settings window.
+final class SettingsView: NSView {
+    private static let side: CGFloat = 190, top: CGFloat = 36, pad: CGFloat = 32
+    let pages: [SettingsPage]
+    private let tabs: [SettingsTab], scroll = NSScrollView(), title = PlannerText("Settings", size: 13, .semibold)
+    private(set) var chosen = 0
 
-    override func loadView() {
-        grid.rowSpacing = 14
-        grid.columnSpacing = 14
-        grid.translatesAutoresizingMaskIntoConstraints = false
-        view = NSView()
-        view.addSubview(grid)
-        NSLayoutConstraint.activate([
-            grid.topAnchor.constraint(equalTo: view.topAnchor, constant: 22), grid.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -22),
-            grid.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 28), grid.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -28),
-            view.widthAnchor.constraint(equalToConstant: 600),
-        ])
+    init(_ pages: [(name: String, symbol: String, page: SettingsPage)]) {
+        self.pages = pages.map(\.page)
+        var choose: (Int) -> Void = { _ in }
+        tabs = pages.enumerated().map { n, page in SettingsTab(page.name, page.symbol) { choose(n) } }
+        super.init(frame: NSRect(x: 0, y: 0, width: 820, height: 580))
+        choose = { [weak self] in self?.choose($0) }
+        scroll.drawsBackground = false
+        scroll.automaticallyAdjustsContentInsets = false
+        scroll.useOwnScroller()
+        for view in tabs + [title, scroll] as [NSView] { addSubview(view) }
+        for page in self.pages { page.onChange = { [weak self] in self?.needsLayout = true } }
+        NotificationCenter.default.addObserver(self, selector: #selector(themeChanged), name: ThemeStore.changed, object: nil)
     }
 
-    override func viewWillAppear() {
-        super.viewWillAppear()
-        fill()
-        preferredContentSize = view.fittingSize
+    required init?(coder: NSCoder) { nil }
+    override var isFlipped: Bool { true }
+
+    @objc private func themeChanged() {
+        needsDisplay = true
+        for tab in tabs { tab.needsDisplay = true }
+        title.needsDisplay = true
+        guard window?.isVisible == true else { return }
+        // Once the control that changed it is done.
+        DispatchQueue.main.async { [weak self] in self.map { $0.pages[$0.chosen].fill() } }
     }
 
-    func fill() {
-        while grid.numberOfRows > 0 {
-            let row = grid.row(at: 0)
-            for n in 0..<row.numberOfCells { row.cell(at: n).contentView?.removeFromSuperview() }
-            grid.removeRow(at: 0)
-        }
-        addRows()
-        if grid.numberOfColumns > 1 {
-            grid.column(at: 0).xPlacement = .trailing
-            grid.column(at: 0).width = 170
-        }
+    func choose(_ n: Int) {
+        window?.makeFirstResponder(nil)
+        let isNew = n != chosen || scroll.documentView == nil
+        chosen = n
+        for (k, tab) in tabs.enumerated() { tab.isOn = k == n }
+        pages[n].fill()
+        scroll.documentView = pages[n]
+        needsLayout = true
+        layoutSubtreeIfNeeded()
+        if isNew { pages[n].scroll(.zero) }
+        window?.makeFirstResponder(tabs[n])
     }
 
-    /// For each page to add its own.
-    func addRows() {}
-
-    func add(_ name: String, _ control: NSView, _ about: String = "", _ extra: NSView? = nil) {
-        let label = NSTextField(labelWithString: name.isEmpty ? "" : name + ":")
-        let note = NSTextField(wrappingLabelWithString: about)
-        note.font = .systemFont(ofSize: 11)
-        note.textColor = .secondaryLabelColor
-        note.isSelectable = false
-        note.preferredMaxLayoutWidth = 340
-        let right = NSStackView(views: [control] + (extra.map { [$0] } ?? []) + (about.isEmpty ? [] : [note]))
-        right.orientation = .vertical
-        right.alignment = .leading
-        right.spacing = 5
-        grid.addRow(with: [label, right]).rowAlignment = .firstBaseline
+    override func layout() {
+        super.layout()
+        title.frame = NSRect(x: 84, y: 0, width: Self.side - 90, height: 32)
+        for (n, tab) in tabs.enumerated() { tab.frame = NSRect(x: 0, y: Self.top + 4 + CGFloat(n) * 30, width: Self.side - 9, height: 28) }
+        scroll.frame = NSRect(x: Self.side, y: Self.top, width: bounds.width - Self.side, height: bounds.height - Self.top)
+        let page = pages[chosen], width = min(scroll.frame.width - 2 * Self.pad, 720)
+        page.frame = NSRect(x: 0, y: 0, width: scroll.frame.width, height: max(page.fit(width, at: Self.pad) + Self.pad, scroll.frame.height))
     }
 
-    /// What was typed is used on Return, or when the keyboard goes elsewhere. False puts back what was there.
-    func field(_ text: String, _ placeholder: String, _ change: @escaping (String) -> Bool) -> NSTextField { SettingField(text, placeholder, change) }
-
-    override func viewWillDisappear() {
-        super.viewWillDisappear()
-        view.window?.makeFirstResponder(nil)
-    }
-
-    func popUp(_ choices: [String], _ chosen: Int?, _ change: @escaping (Int) -> Void) -> NSPopUpButton {
-        let button = PopUp(change)
-        // Not addItems(withTitles:), which drops repeats.
-        for title in choices { button.menu?.addItem(NSMenuItem(title: title, action: nil, keyEquivalent: "")) }
-        button.selectItem(at: chosen ?? 0)
-        button.widthAnchor.constraint(greaterThanOrEqualToConstant: 200).isActive = true
-        return button
-    }
-
-    func checkBox(_ title: String, _ isOn: Bool, _ change: @escaping (Bool) -> Void) -> NSButton { CheckBox(title, isOn, change) }
-
-    func button(_ title: String, _ action: Selector, _ target: AnyObject? = nil) -> NSButton { NSButton(title: title, target: target, action: action) }
-}
-
-private final class SettingField: NSTextField, NSTextFieldDelegate {
-    private var change: (String) -> Bool = { _ in true }
-    private var saved = ""
-    convenience init(_ text: String, _ placeholder: String, _ change: @escaping (String) -> Bool) {
-        self.init(string: text)
-        (saved, self.change, placeholderString, delegate) = (text, change, placeholder, self)
-        widthAnchor.constraint(equalToConstant: 240).isActive = true
-    }
-    func controlTextDidEndEditing(_ notification: Notification) {
-        guard stringValue != saved else { return }
-        if change(stringValue) { saved = stringValue } else {
-            NSSound.beep()
-            stringValue = saved
-        }
+    override func draw(_ dirtyRect: NSRect) {
+        let theme = theme, side = NSRect(x: 0, y: 0, width: Self.side, height: bounds.height)
+        theme.color(.sidebar).withAlphaComponent(1).setFill()
+        bounds.fill()
+        theme.blend(.text, 0.04, into: .sidebar).setFill()
+        side.fill()
+        theme.color(.hairline).setFill()
+        NSRect(x: side.maxX - 1, y: 0, width: 1, height: bounds.height).fill()
     }
 }
 
-private final class PopUp: NSPopUpButton {
-    private var change: (Int) -> Void = { _ in }
-    convenience init(_ change: @escaping (Int) -> Void) {
-        self.init(frame: .zero, pullsDown: false)
-        self.change = change
+/// The name of a page, with a bar at its left when it is the one shown.
+private final class SettingsTab: NSButton, PlannerStop, PointerView {
+    let key: String
+    private let symbol: String, run: () -> Void
+    var isOn = false { didSet { needsDisplay = true; setAccessibilityValue(isOn) } }
+
+    init(_ name: String, _ symbol: String, _ run: @escaping () -> Void) {
+        (key, self.symbol, self.run) = ("tab:" + name, symbol, run)
+        super.init(frame: .zero)
+        title = name
+        isBordered = false
+        focusRingType = .none
         target = self
-        action = #selector(chosen)
+        action = #selector(pressed)
+        setAccessibilityRole(.radioButton)
+        setAccessibilitySubrole(.tabButtonSubrole)
+        setAccessibilityLabel(name)
     }
-    @objc private func chosen() { change(indexOfSelectedItem) }
-}
 
-private final class CheckBox: NSButton {
-    private var change: (Bool) -> Void = { _ in }
-    convenience init(_ title: String, _ isOn: Bool, _ change: @escaping (Bool) -> Void) {
-        self.init(checkboxWithTitle: title, target: nil, action: nil)
-        self.change = change
-        state = isOn ? .on : .off
-        target = self
-        action = #selector(chosen)
+    required init?(coder: NSCoder) { nil }
+    @objc private func pressed() { run() }
+    func pointer(at point: NSPoint, command: Bool) -> NSCursor? { .pointingHand }
+    override var acceptsFirstResponder: Bool { true }
+    override func becomeFirstResponder() -> Bool {
+        needsDisplay = true
+        // Going to one with the arrows shows it.
+        if !isOn { run() }
+        return true
     }
-    @objc private func chosen() { change(state == .on) }
+    override func resignFirstResponder() -> Bool { needsDisplay = true; return true }
+    override func keyDown(with event: NSEvent) { nextResponder?.keyDown(with: event) }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let theme = theme, words = PlannerLook.text(title, PlannerLook.font(13, isOn ? .medium : .regular), theme.color(isOn ? .text : .secondary))
+        if isOn {
+            theme.color(.accent).setFill()
+            NSRect(x: 0, y: 3, width: 3, height: bounds.height - 6).fill()
+            let isHeld = window?.firstResponder === self
+            theme.blend(.accent, isHeld ? 0.2 : 0.1, into: .sidebar).setFill()
+            NSBezierPath(roundedRect: NSRect(x: 9, y: 0, width: bounds.width - 9, height: bounds.height), xRadius: 4, yRadius: 4).fill()
+        }
+        PlannerLook.draw(symbol: symbol, in: NSRect(x: 18, y: 0, width: 16, height: bounds.height), size: 12, theme.color(isOn ? .accent : .secondary))
+        words.draw(at: NSPoint(x: 42, y: ((bounds.height - words.size().height) / 2).rounded()))
+    }
 }

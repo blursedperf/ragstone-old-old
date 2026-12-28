@@ -38,7 +38,7 @@ final class EditorController: NSViewController, NSTextViewDelegate {
 
     override func loadView() {
         scroll.documentView = textView
-        scroll.hasVerticalScroller = true
+        scroll.useOwnScroller()
         scroll.drawsBackground = true
         textView.delegate = self
         textView.setAccessibilityLabel("Note text")
@@ -235,7 +235,7 @@ final class EditorController: NSViewController, NSTextViewDelegate {
         AttachmentImporter.bringIn(files, finder) { [weak self] paths, problem in
             guard let self else { return }
             if self.note == note, !paths.isEmpty { self.insert(paths.map(Embed.markdown(for:)), at: location) }
-            if let problem, let window = self.view.window { NSAlert(error: problem).beginSheetModal(for: window) }
+            if let problem { Dialog.tell(problem.localizedDescription, over: self.view.window) }
         }
     }
 

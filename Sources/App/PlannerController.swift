@@ -52,7 +52,7 @@ final class PlannerController: NSViewController {
         root.onKey = { [weak self] in self?.handle($0) ?? false }
         root.onLayout = { [weak self] in self?.arrange() }
         root.onShow = { [weak self] in self?.refresh() }
-        scroll.hasVerticalScroller = true
+        scroll.useOwnScroller()
         scroll.automaticallyAdjustsContentInsets = false
         root.addSubview(bar)
         root.addSubview(scroll)

@@ -40,7 +40,7 @@ final class DatabaseCard: NSView {
 
     override func keyDown(with event: NSEvent) {}
     override func mouseDown(with event: NSEvent) {}
-    override func rightMouseDown(with event: NSEvent) {}
+    override func menu(for event: NSEvent) -> NSMenu? { NSMenu() }
 }
 
 extension DatabaseController {

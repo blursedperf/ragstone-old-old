@@ -1,31 +1,23 @@
 import AppKit
 
 enum SaveAlerts {
-    /// First button: keep mine. Second: use what is on disk. Third: decide later.
-    static func conflict(_ url: URL, missing: Bool) -> NSApplication.ModalResponse {
-        let alert = NSAlert()
-        alert.messageText = missing ? "“\(url.lastPathComponent)” was moved or deleted" : "“\(url.lastPathComponent)” was changed by another app"
-        alert.informativeText = missing ? "You have unsaved changes to it." : "You also have unsaved changes. Which version do you want to keep?"
-        alert.addButton(withTitle: missing ? "Save It Again" : "Keep Mine")
-        alert.addButton(withTitle: missing ? "Discard Changes" : "Use Version on Disk").hasDestructiveAction = true
-        alert.addButton(withTitle: "Decide Later")
-        return alert.runModal()
+    /// What to do with changes that clash with the file.
+    enum Answer: Int { case keepMine, useDisk, later }
+
+    static func conflict(_ url: URL, missing: Bool) -> Answer {
+        let name = url.lastPathComponent
+        let answer = Dialog(missing ? "“\(name)” was moved or deleted" : "“\(name)” was changed by another app",
+                            missing ? "You have unsaved changes to it." : "You also have unsaved changes. Which version do you want to keep?",
+                            buttons: [(missing ? "Save It Again" : "Keep Mine", .prominent), (missing ? "Discard Changes" : "Use Version on Disk", .warning), ("Decide Later", .plain)]).run()
+        return Answer(rawValue: answer) ?? .later
     }
 
     static func failed(_ url: URL, _ error: Error) {
-        let alert = NSAlert(error: error)
-        alert.messageText = "“\(url.lastPathComponent)” could not be saved"
-        alert.informativeText = error.localizedDescription + "\n\nYour changes are still open. Press ⌘S to try again."
-        alert.runModal()
+        Dialog.tell("“\(url.lastPathComponent)” could not be saved", error.localizedDescription + "\n\nYour changes are still open. Press ⌘S to try again.", over: nil)
     }
 
     /// Asked when a save has failed or been put off. Returns whether to go ahead and lose the changes.
     static func discard(_ file: URL?, title: String, button: String) -> Bool {
-        let alert = NSAlert()
-        alert.messageText = title
-        alert.informativeText = "Your latest changes to “\(file?.lastPathComponent ?? "this file")” have not been saved."
-        alert.addButton(withTitle: "Cancel")
-        alert.addButton(withTitle: button).hasDestructiveAction = true
-        return alert.runModal() == .alertSecondButtonReturn
+        Dialog(title, "Your latest changes to “\(file?.lastPathComponent ?? "this file")” have not been saved.", buttons: [(button, .warning), ("Cancel", .prominent)]).run() == 0
     }
 }

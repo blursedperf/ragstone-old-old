@@ -150,14 +150,10 @@ extension TableView {
         tables.write(item, isRow ? table.moved(row: from, to: to) : table.moved(column: from, to: to), isRow ? Cell(row: to, column: 0) : Cell(row: -1, column: to))
     }
 
-    override func rightMouseDown(with event: NSEvent) {
-        let point = convert(event.locationInWindow, from: nil), cell = item.layout.cell(at: inTable(point))
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let cell = item.layout.cell(at: inTable(convert(event.locationInWindow, from: nil)))
         // Within a block, the menu is about all of it.
         if block?.contains(cell) != true { edit(cell, .end) }
-        super.rightMouseDown(with: event)
-    }
-
-    override func menu(for event: NSEvent) -> NSMenu? {
         let menu = NSMenu()
         menu.allowsContextMenuPlugIns = false
         menu.addItem(withTitle: "Cut", action: #selector(cut(_:)), keyEquivalent: "")

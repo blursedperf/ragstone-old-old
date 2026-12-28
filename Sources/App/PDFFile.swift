@@ -77,11 +77,11 @@ final class PDFFile {
             let now = Fingerprint(url)
             if now != print {
                 switch SaveAlerts.conflict(url, missing: now == nil) {
-                case .alertFirstButtonReturn: break
-                case .alertSecondButtonReturn:
+                case .keepMine: break
+                case .useDisk:
                     if now == nil { closeAll() } else { try reload() }
                     return true
-                default:
+                case .later:
                     autosavePaused = true
                     return false
                 }

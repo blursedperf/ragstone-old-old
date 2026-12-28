@@ -126,11 +126,8 @@ func testMonth() throws {
 
     // Its page in Settings, in a narrow pane, and dark
     let settings = PlannerSettingsPage()
-    let holder = NSWindow(contentViewController: settings)
-    holder.isReleasedWhenClosed = false
-    settings.viewWillAppear()
-    check(settings.view.fittingSize.height > 200, "has its settings")
-    holder.close()
+    settings.fill()
+    check(settings.fit(600, at: 0) > 200 && settings.subviews.contains { $0 is DropDown }, "has its settings")
     main.openPlanner(nil)
     main.panes.split(.right)
     spin()

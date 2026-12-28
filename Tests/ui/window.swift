@@ -102,12 +102,11 @@ func testWindow() throws {
     // Settings
     let settings = SettingsWindowController()
     settings.show(main)
-    let pages = settings.window!.contentViewController as! NSTabViewController
-    for (n, item) in pages.tabViewItems.enumerated() {
-        pages.selectedTabViewItemIndex = n
+    for (n, page) in settings.view.pages.enumerated() {
+        settings.view.choose(n)
         spin(0.1)
-        check(item.viewController!.view.fittingSize.height > 60, "\(item.label) has something on it")
-        shot(settings.window!, "25-settings-\(item.label)")
+        check(page.subviews.count > 2 && page.superview != nil, "page \(n) has something on it")
+        shot(settings.window!, "25-settings-\(n)")
     }
     settings.close()
 }

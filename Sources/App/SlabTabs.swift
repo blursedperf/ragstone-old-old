@@ -14,7 +14,7 @@ final class SlabTabs: NSStackView {
         button.imagePosition = .imageLeading
         button.imageHugsTitle = true
         button.refusesFirstResponder = true
-        button.toolTip = "\(slab.title) (⌘\(n + 1))"
+        button.tip = "\(slab.title) (⌘\(n + 1))"
         button.setAccessibilityRole(.radioButton)
         return button
     }

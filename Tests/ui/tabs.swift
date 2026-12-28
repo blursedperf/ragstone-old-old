@@ -56,7 +56,7 @@ func testTabs() throws {
     for x in stride(from: 60, through: 50 + first.frame.width * 1.2, by: 20) { first.mouseDragged(with: mouse(.leftMouseDragged, x)) }
     first.mouseUp(with: mouse(.leftMouseUp, 50 + first.frame.width * 1.2))
     check(names() == ["Beds.md", "Garden plan.md", "Tools.md"] && tabs.current.file == plan && tabs.selected == 1, "drag: \(names()) \(tabs.selected)")
-    check(bar.items.map(\.frame.minX) == bar.items.map(\.frame.minX).sorted() && bar.items.map { $0.toolTip! }.map { ($0 as NSString).lastPathComponent } == names(), "bar matches the tabs")
+    check(bar.items.map(\.frame.minX) == bar.items.map(\.frame.minX).sorted() && bar.items.map { $0.tip! }.map { ($0 as NSString).lastPathComponent } == names(), "bar matches the tabs")
 
     // Files that move or go away
     let renamed = file("Work/Tools.md")

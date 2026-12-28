@@ -2,12 +2,12 @@ import AppKit
 
 /// Words, which can wrap, with a symbol before them if there is one.
 final class PlannerText: NSView, PlannerPart {
-    private let words: NSAttributedString
+    private let text: (words: String, font: NSFont, color: ThemeColor)
     private let symbol: String?
     private let isRight: Bool
 
     init(_ words: String, size: CGFloat = 12, _ weight: NSFont.Weight = .regular, _ color: ThemeColor = .text, symbol: String? = nil, right: Bool = false) {
-        self.words = PlannerLook.text(words, PlannerLook.font(size, weight), Theme.current.color(color), wraps: true)
+        text = (words, PlannerLook.font(size, weight), color)
         (self.symbol, isRight) = (symbol, right)
         super.init(frame: .zero)
         setAccessibilityElement(!words.isEmpty)
@@ -17,6 +17,7 @@ final class PlannerText: NSView, PlannerPart {
 
     required init?(coder: NSCoder) { nil }
     override var isFlipped: Bool { true }
+    private var words: NSAttributedString { PlannerLook.text(text.words, text.font, theme.color(text.color), wraps: true) }
     var width: CGFloat { words.size().width.rounded(.up) + (symbol == nil ? 0 : 20) + 1 }
     private var x: CGFloat { symbol == nil ? 0 : 20 }
 
@@ -28,7 +29,8 @@ final class PlannerText: NSView, PlannerPart {
 
     override func draw(_ dirtyRect: NSRect) {
         let height = min(height(bounds.width), bounds.height), y = ((bounds.height - height) / 2).rounded()
-        if let symbol { PlannerLook.draw(symbol: symbol, in: NSRect(x: 0, y: 0, width: 14, height: bounds.height), size: 12, Theme.current.color(.secondary)) }
+        if let symbol { PlannerLook.draw(symbol: symbol, in: NSRect(x: 0, y: 0, width: 14, height: bounds.height), size: 12, theme.color(.secondary)) }
+        let words = words
         let left = isRight ? max(0, bounds.width - words.size().width) : x
         words.draw(with: NSRect(x: left, y: y, width: bounds.width - left, height: height), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
     }

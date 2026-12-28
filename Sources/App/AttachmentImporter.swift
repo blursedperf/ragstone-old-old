@@ -14,10 +14,7 @@ enum AttachmentImporter {
             guard response == .OK else { return }
             let files = panel.urls.filter { FileKind($0) != nil }
             if files.count < panel.urls.count {
-                let alert = NSAlert()
-                alert.messageText = "Some files can’t be embedded"
-                alert.informativeText = "Ragstone plays MP3, M4A, AAC, WAV, AIFF, CAF, FLAC, MP4, M4V and MOV files, and shows PDFs."
-                alert.runModal()
+                Dialog.tell("Some files can’t be embedded", "Ragstone plays MP3, M4A, AAC, WAV, AIFF, CAF, FLAC, MP4, M4V and MOV files, and shows PDFs.", over: nil)
             }
             if !files.isEmpty { use(files) }
         }

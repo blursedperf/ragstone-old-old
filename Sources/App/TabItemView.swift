@@ -34,7 +34,7 @@ final class TabItemView: NSView {
         closeButton.image = NSImage(systemSymbolName: "xmark", accessibilityDescription: "Close tab")
         closeButton.symbolConfiguration = .init(pointSize: 9, weight: .semibold)
         closeButton.isBordered = false
-        closeButton.toolTip = "Close tab (⌘W)"
+        closeButton.tip = "Close tab (⌘W)"
         closeButton.target = self
         closeButton.action = #selector(closeTab)
         for v in [icon, title, closeButton] {
@@ -62,7 +62,7 @@ final class TabItemView: NSView {
     func show(_ label: TabLabel, isSelected: Bool) {
         title.stringValue = label.title
         icon.image = NSImage(systemSymbolName: label.symbol, accessibilityDescription: nil)
-        toolTip = label.tip
+        tip = label.tip
         self.isSelected = isSelected
         themeChanged()
         setAccessibilityLabel(label.title)

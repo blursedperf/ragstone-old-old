@@ -22,8 +22,7 @@ final class GridView: NSView {
         super.init(frame: .zero)
         clipsToBounds = true
         scroll.documentView = space
-        scroll.hasVerticalScroller = true
-        scroll.hasHorizontalScroller = true
+        scroll.useOwnScroller(across: true)
         scroll.scrollerStyle = .overlay
         scroll.autohidesScrollers = true
         scroll.automaticallyAdjustsContentInsets = false

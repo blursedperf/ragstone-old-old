@@ -111,7 +111,7 @@ extension GridView {
         guard let grid else { return }
         let id = grid.columns[place.column], box = frame(place)
         let menu = place.line < 0 ? owner.headingMenu(id) : grid.row(place.line).map { owner.rowMenu($0, id) }
-        menu?.popUp(positioning: nil, at: NSPoint(x: box.minX, y: box.maxY), in: self)
+        if let menu { OpenMenu.show(menu, under: box, of: self) }
     }
 
     /// Copies the value as it is shown.

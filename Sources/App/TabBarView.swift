@@ -35,7 +35,7 @@ final class TabBarView: NSView {
         scroll.automaticallyAdjustsContentInsets = false
         scroll.verticalScrollElasticity = .none
         add.image = NSImage(systemSymbolName: "plus", accessibilityDescription: "New tab")
-        add.toolTip = "New tab (⌘T)"
+        add.tip = "New tab (⌘T)"
         add.isBordered = false
         add.target = self
         add.action = #selector(addTab)

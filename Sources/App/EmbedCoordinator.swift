@@ -167,7 +167,7 @@ final class EmbedCoordinator {
 
     private static func message(_ text: String) -> NSView {
         let label = NSTextField(labelWithString: text)
-        label.textColor = .secondaryLabelColor
+        label.textColor = Theme.current.color(.secondary)
         label.lineBreakMode = .byTruncatingMiddle
         return label
     }
@@ -176,16 +176,16 @@ final class EmbedCoordinator {
 /// An embedded PDF: a scrolling view, with a button that opens it full size for markup.
 private final class PDFCard: NSView {
     private let open: () -> Void
+    private let name = NSTextField(labelWithString: "")
 
     init(document: PDFDocument, page: Int?, open: @escaping () -> Void) {
         self.open = open
         super.init(frame: .zero)
-        let name = NSTextField(labelWithString: "\(document.pageCount) page\(document.pageCount == 1 ? "" : "s")")
-        name.textColor = .secondaryLabelColor
+        name.stringValue = "\(document.pageCount) page\(document.pageCount == 1 ? "" : "s")"
+        name.font = PlannerLook.font()
         name.lineBreakMode = .byTruncatingMiddle
         name.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let button = NSButton(title: "Open and Mark Up", target: self, action: #selector(openFile))
-        button.controlSize = .small
+        let button = PlannerButton("open", "Open and Mark Up") { [weak self] in self?.open() }
         let pdf = SafePDFView(frame: .zero)
         for v in [name, button, pdf] {
             v.translatesAutoresizingMaskIntoConstraints = false
@@ -203,17 +203,22 @@ private final class PDFCard: NSView {
             pdf.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -1),
         ])
         pdf.show(document, page: page)
+        NotificationCenter.default.addObserver(self, selector: #selector(themeChanged), name: ThemeStore.changed, object: nil)
+        themeChanged()
+    }
+
+    @objc private func themeChanged() {
+        name.textColor = Theme.current.color(.secondary)
+        for view in subviews + [self] { view.needsDisplay = true }
     }
 
     required init?(coder: NSCoder) { nil }
 
     override func draw(_ dirtyRect: NSRect) {
         let shape = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 6, yRadius: 6)
-        NSColor.controlBackgroundColor.setFill()
+        theme.color(.chrome).setFill()
         shape.fill()
-        NSColor.separatorColor.setStroke()
+        theme.color(.line).setStroke()
         shape.stroke()
     }
-
-    @objc private func openFile() { open() }
 }

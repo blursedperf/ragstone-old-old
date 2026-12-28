@@ -32,7 +32,8 @@ final class DrawbridgeView: NSView {
     private let empty = NSTextField(labelWithString: "")
     private let hints = NSTextField(labelWithString: "")
     private let place = NSButton(), shut = NSButton()
-    private var isDocked = false
+    private var isDocked: Bool { position != .top }
+    private var position = DrawbridgePosition.top
     /// Command with a number, which would otherwise choose a tab. Returns false to leave it alone.
     var onNumber: (Int) -> Bool = { _ in false }
     var onPosition: (DrawbridgePosition) -> Void = { _ in }
@@ -60,7 +61,7 @@ final class DrawbridgeView: NSView {
             button.symbolConfiguration = .init(pointSize: 12, weight: .regular)
             button.isBordered = false
             button.refusesFirstResponder = true
-            button.toolTip = tip
+            button.tip = tip
             button.target = self
             button.action = action
             button.setContentCompressionResistancePriority(.required, for: .horizontal)
@@ -74,7 +75,7 @@ final class DrawbridgeView: NSView {
         table.setAccessibilityLabel("Results")
         let scroll = NSScrollView()
         scroll.documentView = table
-        scroll.hasVerticalScroller = true
+        scroll.useOwnScroller()
         scroll.drawsBackground = false
         for v in [mode, field, place, shut, tabs, scroll, empty, hints] {
             v.translatesAutoresizingMaskIntoConstraints = false
@@ -117,10 +118,10 @@ final class DrawbridgeView: NSView {
     }
 
     func show(_ position: DrawbridgePosition) {
-        isDocked = position != .top
+        self.position = position
         tabs.isNarrow = isDocked
         field.font = .systemFont(ofSize: isDocked ? 13 : 18)
-        shut.image = NSImage(systemSymbolName: isDocked ? "sidebar.\(position.rawValue)" : "xmark", accessibilityDescription: shut.toolTip)
+        shut.image = NSImage(systemSymbolName: isDocked ? "sidebar.\(position.rawValue)" : "xmark", accessibilityDescription: shut.tip)
         needsDisplay = true
     }
 
@@ -132,8 +133,9 @@ final class DrawbridgeView: NSView {
             let item = menu.addItem(withTitle: position.title, action: #selector(placeChosen), keyEquivalent: "")
             item.target = self
             item.tag = position.tag
+            item.state = position == self.position ? .on : .off
         }
-        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: -4), in: place)
+        OpenMenu.show(menu, under: place)
     }
 
     @objc private func placeChosen(_ item: NSMenuItem) { onPosition(DrawbridgePosition.allCases[item.tag]) }

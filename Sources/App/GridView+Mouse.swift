@@ -56,19 +56,19 @@ extension GridView: PointerView {
         }
     }
 
-    override func rightMouseDown(with event: NSEvent) {
+    override func menu(for event: NSEvent) -> NSMenu? {
         let point = convert(event.locationInWindow, from: nil)
         finishTyping(saving: true)
         window?.makeFirstResponder(self)
-        guard let grid else { return }
+        guard let grid else { return NSMenu() }
         switch part(at: point) {
         case .heading(let column), .edge(let column):
             place = Place(line: -1, column: column)
-            NSMenu.popUpContextMenu(owner.headingMenu(grid.columns[column]), with: event, for: self)
+            return owner.headingMenu(grid.columns[column])
         case .cell(let place, _):
             self.place = place
-            if let row = grid.row(place.line) { NSMenu.popUpContextMenu(owner.rowMenu(row, grid.columns[place.column]), with: event, for: self) }
-        default: break
+            return grid.row(place.line).map { owner.rowMenu($0, grid.columns[place.column]) } ?? NSMenu()
+        default: return NSMenu()
         }
     }
 

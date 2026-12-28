@@ -50,7 +50,7 @@ final class DrawbridgeDock: NSView {
         button.symbolConfiguration = .init(pointSize: 14, weight: .regular)
         button.isBordered = false
         button.refusesFirstResponder = true
-        button.toolTip = tip
+        button.tip = tip
         button.tag = tag
         return button
     }

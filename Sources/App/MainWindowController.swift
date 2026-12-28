@@ -127,10 +127,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
             if let folder { usage.record(.note, String(url.path.dropFirst(folder.path.count + 1))) }
             return true
         } catch {
-            let alert = NSAlert(error: error)
-            alert.messageText = "“\(url.lastPathComponent)” could not be opened"
-            alert.informativeText = error.localizedDescription
-            if let window { alert.beginSheetModal(for: window) }
+            Dialog.tell("“\(url.lastPathComponent)” could not be opened", error.localizedDescription, over: window)
             return false
         }
     }

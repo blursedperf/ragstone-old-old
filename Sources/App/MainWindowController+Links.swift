@@ -14,9 +14,7 @@ extension MainWindowController {
             content.focus()
             if let heading = link.heading { editor.show(heading: heading) }
         } catch {
-            let alert = NSAlert(error: error)
-            alert.messageText = "“\(link.name)” could not be made"
-            if let window { alert.beginSheetModal(for: window) }
+            Dialog.tell("“\(link.name)” could not be made", error.localizedDescription, over: window)
         }
     }
 
@@ -41,12 +39,7 @@ extension MainWindowController {
     }
 
     private func confirmNewNote(_ name: String) -> Bool {
-        let alert = NSAlert()
-        alert.messageText = "Make a note called “\(name)”?"
-        alert.informativeText = "This link does not lead to a note yet."
-        alert.addButton(withTitle: "Make Note")
-        alert.addButton(withTitle: "Cancel")
-        return alert.runModal() == .alertFirstButtonReturn
+        Dialog("Make a note called “\(name)”?", "This link does not lead to a note yet.", buttons: [("Make Note", .prominent), ("Cancel", .plain)]).run() == 0
     }
 
     // MARK: Renaming
@@ -74,10 +67,7 @@ extension MainWindowController {
     }
 
     private func reportLinks(_ notes: [String], _ file: URL) {
-        let alert = NSAlert()
-        alert.messageText = "Some links to “\(file.lastPathComponent)” could not be updated"
         let shown = notes.prefix(8).joined(separator: "\n") + (notes.count > 8 ? "\nand \(notes.count - 8) more" : "")
-        alert.informativeText = "Links can’t hold the characters [ ] | # or ^, and a note that was being changed is left alone. Check these notes:\n\n" + shown
-        if let window { alert.beginSheetModal(for: window) }
+        Dialog.tell("Some links to “\(file.lastPathComponent)” could not be updated", "Links can’t hold the characters [ ] | # or ^, and a note that was being changed is left alone. Check these notes:\n\n" + shown, over: window)
     }
 }

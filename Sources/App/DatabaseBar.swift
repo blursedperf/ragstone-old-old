@@ -20,7 +20,7 @@ final class DatabaseBar: NSView {
             PlannerButton(key, title, symbol: symbol, tip: tip) { [weak owner] in
                 guard let owner, let button = owner.bar.button(key) else { return }
                 owner.closePanel()
-                make(owner).popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.maxY + 2), in: button)
+                OpenMenu.show(make(owner), under: button)
             }
         }
         filter = PlannerButton("filter", "Filter", symbol: "line.3.horizontal.decrease", tip: "Choose which notes show") { [weak owner] in owner?.togglePanel(.filter) }

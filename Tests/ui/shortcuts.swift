@@ -93,7 +93,7 @@ func testShortcuts() throws {
     try rep.representation(using: .png, properties: [:])!.write(to: scratch.appendingPathComponent("12-shortcuts.png"))
     let all = panel.table.numberOfRows
     panel.search.stringValue = "⌥⌘k"
-    panel.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification))
+    panel.search.onChange()
     check(all == CommandList.all.count - 9 && panel.table.numberOfRows == 1, "search by shortcut: \(panel.table.numberOfRows) of \(all)")
 
     // The index is there once a folder is open, and follows changes

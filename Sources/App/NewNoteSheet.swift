@@ -7,42 +7,22 @@ final class NewNoteSheet {
         var name = "", folder = "", source = Source.none
     }
 
-    let alert = NSAlert()
-    let name = NSTextField(string: ""), folder = NSPopUpButton(), template = NSPopUpButton()
+    let dialog: Dialog
+    private let name = PlannerField("name", "Untitled", label: "Name") { _ in }, folder: DropDown, template: DropDown
     private let folders: [String], sources: [Choice.Source]
 
     /// `folders` and `templates` are paths from the top of the notes folder, which is "".
-    init(folders: [String], in chosen: String, templates: [String], choosing first: Bool) {
+    init(folders: [String], in chosen: String, templates: [String], choosing first: Bool, title: String? = nil) {
         self.folders = folders
         sources = [.none] + templates.map { .note($0) } + Template.builtIn.indices.map { .builtIn($0) }
-        alert.messageText = first ? "New note from a template" : "New note"
-        alert.addButton(withTitle: "Make")
-        alert.addButton(withTitle: "Cancel")
-        name.placeholderString = "Untitled"
-        name.setAccessibilityLabel("Name")
-        for path in folders { folder.menu?.addItem(NSMenuItem(title: path.isEmpty ? "Top folder" : path, action: nil, keyEquivalent: "")) }
-        folder.selectItem(at: folders.firstIndex(of: chosen) ?? 0)
-        template.menu?.addItem(NSMenuItem(title: "None", action: nil, keyEquivalent: ""))
-        for path in templates { template.menu?.addItem(NSMenuItem(title: ((path as NSString).lastPathComponent as NSString).deletingPathExtension, action: nil, keyEquivalent: "")) }
-        for item in Template.builtIn { template.menu?.addItem(NSMenuItem(title: item.name + " (built in)", action: nil, keyEquivalent: "")) }
-        template.selectItem(at: first ? 1 : 0)
-
-        let rows: [(String, NSView)] = [("Name:", name), ("In:", folder), ("Template:", template)]
-        let grid = NSGridView(views: rows.map { [NSTextField(labelWithString: $0.0), $0.1] })
-        grid.rowSpacing = 8
-        grid.column(at: 0).xPlacement = .trailing
-        for row in 0..<3 { grid.row(at: row).rowAlignment = .firstBaseline }
-        for control in [name, folder, template] as [NSView] { control.widthAnchor.constraint(equalToConstant: 220).isActive = true }
-        grid.frame.size = grid.fittingSize
-        alert.accessoryView = grid
-        alert.window.initialFirstResponder = first ? template : name
+        folder = DropDown("folder", folders.map { $0.isEmpty ? "Top folder" : $0 }, chosen: folders.firstIndex(of: chosen) ?? 0)
+        template = DropDown("template", ["None"] + templates.map { (($0 as NSString).lastPathComponent as NSString).deletingPathExtension } + Template.builtIn.map { $0.name + " (built in)" }, chosen: first ? 1 : 0)
+        dialog = Dialog(title ?? (first ? "New note from a template" : "New note"), rows: [.init(name: "Name", control: PlannerFieldBox(name)), .init(name: "Folder", control: folder), .init(name: "Template", control: template)],
+                        buttons: [("Make", .prominent), ("Cancel", .plain)])
+        if first { dialog.window.initialFirstResponder = template }
     }
 
-    var choice: Choice {
-        Choice(name: name.stringValue.trimmingCharacters(in: .whitespaces), folder: folders[max(0, folder.indexOfSelectedItem)], source: sources[max(0, template.indexOfSelectedItem)])
-    }
+    var choice: Choice { Choice(name: name.stringValue.trimmingCharacters(in: .whitespaces), folder: folders[folder.chosen], source: sources[template.chosen]) }
 
-    func show(in window: NSWindow, _ done: @escaping (Choice) -> Void) {
-        alert.beginSheetModal(for: window) { if $0 == .alertFirstButtonReturn { done(self.choice) } }
-    }
+    func show(in window: NSWindow, _ done: @escaping (Choice) -> Void) { dialog.show(over: window) { if $0 == 0 { done(self.choice) } } }
 }

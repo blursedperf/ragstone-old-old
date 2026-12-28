@@ -10,25 +10,19 @@ final class AppearancePage: SettingsPage {
             let themes = store.themes(dark: isDark), chosen = isDark ? store.dark : store.light
             add(name, popUp(themes.map(\.name), themes.firstIndex { $0.name == chosen.name }) { [weak self] in
                 self?.store.choose(themes[$0].name, dark: isDark)
-                self?.fill()
-            }, "", Swatches((isDark ? chosen.dark : chosen.light) ?? [:]))
+            }, under: Swatches((isDark ? chosen.dark : chosen.light) ?? [:]))
         }
-        add("Headings", checkBox("Coloured", !store[.plainHeadings]) { [weak self] in self?.store[.plainHeadings] = !$0 }, "Off, headings are in the colour of the text.")
+        add("Coloured headings", toggle(!store[.plainHeadings]) { [weak self] in self?.store[.plainHeadings] = !$0 }, about: "Off, headings are in the colour of the text.")
         let shapes: [TabStyle.Shape?] = [nil, .joined, .pills]
         add("Tabs", popUp(["As the theme", "Joined to the page", "Pills"], shapes.firstIndex(of: store.tabShape)) { [weak self] in self?.store.tabShape = shapes[$0] })
-        add("Looseleaf tabs", checkBox("Show tabs above the pages too", Session.defaults.bool(forKey: TabsController.stripKey)) {
+        add("Tabs above loose pages", toggle(Session.defaults.bool(forKey: TabsController.stripKey)) {
             Session.defaults.set($0, forKey: TabsController.stripKey)
             NotificationCenter.default.post(name: ThemeStore.changed, object: nil)
-        }, "Off, the pages’ spines are their tabs. Looseleaf Tabs in the Panes menu lays a pane’s tabs side by side.")
-        add("Drawbridge", popUp(["Light, as the theme", "Dark"], store[.darkDrawbridgeInLight] ? 1 : 0) { [weak self] in self?.store[.darkDrawbridgeInLight] = $0 == 1 },
-            "In light mode. Dark uses the theme’s own colours for it, such as Reedlight Day’s walnut.")
-        add("", popUp(["Dark, as the theme", "Light"], store[.lightDrawbridgeInDark] ? 1 : 0) { [weak self] in self?.store[.lightDrawbridgeInDark] = $0 == 1 }, "In dark mode.")
-        add("Your own themes", button("Import…", #selector(importTheme), self), "A theme is a small file of colours, fonts and tab sizes.", button("Save a Copy to Edit…", #selector(ThemeMenu.exportTheme), ThemeMenu.shared))
-    }
-
-    @objc private func importTheme() {
-        ThemeMenu.shared.importTheme()
-        fill()
+        }, about: "Off, the pages’ spines are their tabs. Looseleaf Tabs in the Panes menu lays a pane’s tabs side by side.")
+        add("Drawbridge in light mode", popUp(["Light, as the theme", "Dark"], store[.darkDrawbridgeInLight] ? 1 : 0) { [weak self] in self?.store[.darkDrawbridgeInLight] = $0 == 1 },
+            about: "Menus, dialogs and this window match it. Dark uses the theme’s own colours for it, such as Reedlight Day’s walnut.")
+        add("Drawbridge in dark mode", popUp(["Dark, as the theme", "Light"], store[.lightDrawbridgeInDark] ? 1 : 0) { [weak self] in self?.store[.lightDrawbridgeInDark] = $0 == 1 })
+        add("Your own themes", button("Import…") { ThemeMenu.shared.importTheme() }, button("Save a Copy to Edit…") { ThemeMenu.shared.exportTheme() }, about: "A theme is a small file of colours, fonts and tab sizes.")
     }
 }
 
@@ -50,7 +44,7 @@ private final class Swatches: NSView {
             let chip = NSBezierPath(roundedRect: NSRect(x: CGFloat(n) * 22 + 0.5, y: 0.5, width: 17, height: 17), xRadius: 3, yRadius: 3)
             color.setFill()
             chip.fill()
-            NSColor.separatorColor.setStroke()
+            theme.color(.line).setStroke()
             chip.stroke()
         }
     }
@@ -61,7 +55,7 @@ final class DrawbridgePage: SettingsPage {
 
     init(_ drawbridge: @escaping () -> DrawbridgeController?) {
         self.drawbridge = drawbridge
-        super.init(nibName: nil, bundle: nil)
+        super.init()
     }
 
     required init?(coder: NSCoder) { nil }
@@ -69,26 +63,26 @@ final class DrawbridgePage: SettingsPage {
     override func addRows() {
         let all = DrawbridgePosition.allCases
         add("Where it is", popUp(all.map(\.title), drawbridge()?.position.tag) { [weak self] in self?.drawbridge()?.move(to: all[$0]) },
-            "A tray comes down over the page and goes when you are done. A sidebar stays, and can be folded to a strip or made wider by dragging its edge.")
-        add("Shortcuts", button("Keyboard Shortcuts…", #selector(AppDelegate.showShortcuts(_:))))
+            about: "A tray comes down over the page and goes when you are done. A sidebar stays, and can be folded to a strip or made wider by dragging its edge.")
+        add("Shortcuts", button("Keyboard Shortcuts…") { NSApp.sendAction(#selector(AppDelegate.showShortcuts(_:)), to: nil, from: nil) })
     }
 }
 
 final class FilesPage: SettingsPage {
     override func addRows() {
-        add("Folder", button("Choose Folder…", #selector(AppDelegate.chooseFolder(_:))), "Ragstone can read and change only the folder you choose.")
+        add("Folder", button("Choose Folder…") { NSApp.sendAction(#selector(AppDelegate.chooseFolder(_:)), to: nil, from: nil) }, about: "Ragstone can read and change only the folder you choose.")
         add("Templates folder", field(FolderSettings.current.templates, Template.folder) {
             guard let folder = FolderSettings.folder($0) else { return false }
             FolderSettings.change { $0.templates = folder.isEmpty ? Template.folder : folder }
             return true
-        }, "Notes in it are templates, for new notes and in the / menu. {{title}}, {{date}}, {{time}} and {{date:D MMMM YYYY}} are filled in, and {{cursor}} is where the caret goes.")
+        }, about: "Notes in it are templates, for new notes and in the / menu. {{title}}, {{date}}, {{time}} and {{date:D MMMM YYYY}} are filled in, and {{cursor}} is where the caret goes.")
     }
 }
 
 final class SecurityPage: SettingsPage {
     override func addRows() {
-        add("Keyboard", checkBox("Secure keyboard entry", UserDefaults.standard.bool(forKey: AppDelegate.secureInputKey)) { _ in NSApp.sendAction(#selector(AppDelegate.toggleSecureInput(_:)), to: nil, from: nil) },
-            "While Ragstone is in front, other apps can’t watch what you type.")
-        add("Network", NSTextField(labelWithString: "None"), "Ragstone has no permission to use the network, and macOS enforces that.")
+        add("Secure keyboard entry", toggle(UserDefaults.standard.bool(forKey: AppDelegate.secureInputKey)) { _ in NSApp.sendAction(#selector(AppDelegate.toggleSecureInput(_:)), to: nil, from: nil) },
+            about: "While Ragstone is in front, other apps can’t watch what you type.")
+        add("Network", PlannerText("None", size: 13, .regular, .secondary, right: true), about: "Ragstone has no permission to use the network, and macOS enforces that.")
     }
 }

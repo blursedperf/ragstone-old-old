@@ -63,10 +63,7 @@ final class ThemeMenu: NSObject, NSMenuDelegate {
 
     private func attempt(_ title: String, _ work: () throws -> Void) {
         do { try work() } catch {
-            let alert = NSAlert(error: error)
-            alert.messageText = title
-            alert.informativeText = error.localizedDescription
-            alert.runModal()
+            Dialog.tell(title, error.localizedDescription, over: nil)
         }
     }
 }

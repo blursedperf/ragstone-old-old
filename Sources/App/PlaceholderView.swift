@@ -4,16 +4,14 @@ import AppKit
 final class PlaceholderView: NSStackView {
     private let title = NSTextField(labelWithString: "")
     private let detail = NSTextField(wrappingLabelWithString: "")
-    private let choose = NSButton(title: "Choose Folder…", target: nil, action: #selector(MainWindowController.chooseFolder(_:)))
+    private let choose = PlannerButton("choose", "Choose Folder…", .prominent) { NSApp.sendAction(#selector(MainWindowController.chooseFolder(_:)), to: nil, from: nil) }
 
     init() {
         super.init(frame: .zero)
         title.font = .systemFont(ofSize: 20, weight: .semibold)
-        detail.textColor = .secondaryLabelColor
         detail.alignment = .center
         detail.preferredMaxLayoutWidth = 340
-        choose.bezelStyle = .rounded
-        choose.controlSize = .large
+        choose.pad = 16
         choose.keyEquivalent = "\r"
         orientation = .vertical
         spacing = 10
@@ -26,6 +24,7 @@ final class PlaceholderView: NSStackView {
     func apply(_ theme: Theme) {
         title.textColor = theme.color(.text)
         detail.textColor = theme.color(.secondary)
+        choose.needsDisplay = true
     }
 
     func show(hasFolder: Bool) {

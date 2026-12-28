@@ -20,7 +20,7 @@ extension MainWindowController {
         let button = layout.top.button
         button.keys = ShortcutStore.shared.shortcut(for: "app:drawbridge")?.symbols ?? ""
         button.symbol = drawbridge.isDocked ? "sidebar.\(drawbridge.position.rawValue)" : drawbridge.isOpen ? "chevron.up" : "chevron.down"
-        button.toolTip = drawbridge.isOpen && !drawbridge.isDocked ? "Close the Drawbridge" : "Open the Drawbridge"
+        button.tip = drawbridge.isOpen && !drawbridge.isDocked ? "Close the Drawbridge" : "Open the Drawbridge"
     }
 
     /// Waits for a pause in the typing, because counting a long note takes a moment.
@@ -45,7 +45,7 @@ extension MainWindowController {
         let menu = NSMenu()
         menu.addItem(withTitle: "Choose Folder…", action: #selector(chooseFolder(_:)), keyEquivalent: "").target = self
         if tabs.finder != nil { menu.addItem(withTitle: "Show in Finder", action: #selector(showFolderInFinder), keyEquivalent: "").target = self }
-        menu.popUp(positioning: menu.items.last, at: NSPoint(x: 0, y: sender.bounds.height), in: sender)
+        OpenMenu.show(menu, under: sender)
     }
 
     @objc private func showFolderInFinder() {

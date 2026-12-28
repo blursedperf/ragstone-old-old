@@ -97,19 +97,13 @@ extension MainWindowController {
 
     func ask(_ title: String, _ button: String, _ name: String, _ done: @escaping (String) -> Void) {
         guard let window else { return }
-        let alert = NSAlert(), field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
-        alert.messageText = title
-        alert.addButton(withTitle: button)
-        alert.addButton(withTitle: "Cancel")
-        field.stringValue = name
-        alert.accessoryView = field
-        alert.window.initialFirstResponder = field
-        alert.beginSheetModal(for: window) { if $0 == .alertFirstButtonReturn { done(field.stringValue) } }
+        let field = PlannerField("name", "", name, label: title) { _ in }
+        Dialog(title, rows: [.init(control: PlannerFieldBox(field))], buttons: [(button, .prominent), ("Cancel", .plain)]).show(over: window) { if $0 == 0 { done(field.stringValue) } }
     }
 
     func attempt(_ work: () throws -> Void) {
         do { try work() } catch {
-            if let window { NSAlert(error: error).beginSheetModal(for: window) }
+            Dialog.tell(error.localizedDescription, over: window)
         }
     }
 }

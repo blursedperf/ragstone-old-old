@@ -62,11 +62,11 @@ final class NoteDocument {
             do { onDisk = try NoteIO.readData(url) } catch NoteError.missing { onDisk = nil }
             if onDisk != savedData, onDisk != data {
                 switch SaveAlerts.conflict(url, missing: onDisk == nil) {
-                case .alertFirstButtonReturn: break
-                case .alertSecondButtonReturn:
+                case .keepMine: break
+                case .useDisk:
                     if onDisk == nil { closeAll() } else { try reload() }
                     return true
-                default:
+                case .later:
                     autosavePaused = true
                     return false
                 }

@@ -6,7 +6,7 @@ final class DailyNotesPage: SettingsPage {
 
     init(_ main: @escaping () -> MainWindowController?) {
         self.main = main
-        super.init(nibName: nil, bundle: nil)
+        super.init()
     }
 
     required init?(coder: NSCoder) { nil }
@@ -16,20 +16,20 @@ final class DailyNotesPage: SettingsPage {
         add("Folder", field(style.folder, "Top of the notes folder") { [weak self] in
             guard let folder = FolderSettings.folder($0) else { return false }
             return self?.change { $0.folder = folder } ?? false
-        }, "Notes already made stay where they are.")
+        }, about: "Notes already made stay where they are.")
         add("Name", field(style.format, "YYYY-MM-DD") { [weak self] in
             let format = $0.trimmingCharacters(in: CharacterSet(charactersIn: "/ "))
             guard format.isEmpty || DailyStyle.isUsable(format) else { return false }
             return self?.change { $0.format = format.isEmpty ? DailyStyle().format : format } ?? false
-        }, "Today’s is \(DailyNote.path(.today())). It needs a year (YYYY), month (MM, MMM or MMMM) and day (DD or D), and can have folders, as in YYYY/MM/YYYY-MM-DD.")
+        }, about: "Today’s is \(DailyNote.path(.today())). It needs a year (YYYY), month (MM, MMM or MMMM) and day (DD or D), and can have folders, as in YYYY/MM/YYYY-MM-DD.")
         let found = main()?.tabs.finder?.templates() ?? [], paths = [""] + found + (style.template.isEmpty || found.contains(style.template) ? [] : [style.template])
         add("Template", popUp(paths.map { $0.isEmpty ? "Ragstone’s own" : ($0 as NSString).deletingPathExtension }, paths.firstIndex(of: style.template)) { [weak self] n in _ = self?.change { $0.template = paths[n] } },
-            "Notes in the folder “\(FolderSettings.current.templates)”. {{day}}, {{yesterday}} and {{tomorrow}} are filled in as well.")
+            about: "Notes in the folder “\(FolderSettings.current.templates)”. {{day}}, {{yesterday}} and {{tomorrow}} are filled in as well.")
         for (name, path) in [("Schedule heading", \DailyStyle.schedule), ("Tasks heading", \.tasks), ("Notes heading", \.notes)] {
             add(name, field(style[keyPath: path], DailyStyle()[keyPath: path]) { [weak self] in
                 guard let heading = Self.heading($0) else { return false }
                 return self?.change { $0[keyPath: path] = heading.isEmpty ? DailyStyle()[keyPath: path] : heading } ?? false
-            }, path == \.notes ? "The planner puts things under these headings, and reads them from there." : "")
+            }, about: path == \.notes ? "The planner puts things under these headings, and reads them from there." : "")
         }
     }
 

@@ -67,7 +67,7 @@ extension PropertiesView: PointerView {
     func showKinds(_ n: Int) {
         finish(saving: true)
         move(to: .type(n))
-        menu(for: n).popUp(positioning: nil, at: NSPoint(x: layout.rows[n].icon.minX, y: layout.rows[n].icon.maxY + 2), in: self)
+        OpenMenu.show(menu(for: n), under: layout.rows[n].icon, of: self)
     }
 
     private func menu(for n: Int) -> NSMenu {

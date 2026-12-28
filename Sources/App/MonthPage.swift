@@ -58,7 +58,7 @@ final class MonthCell: NSView, PlannerStop {
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
         setAccessibilityLabel(([summary.day.fullName] + items.prefix(5).map(\.title)).joined(separator: ", "))
-        toolTip = items.isEmpty ? nil : items.prefix(20).map { [$0.time?.text, $0.title].compactMap { $0 }.joined(separator: " ") }.joined(separator: "\n")
+        tip = items.isEmpty ? nil : items.prefix(20).map { [$0.time?.text, $0.title].compactMap { $0 }.joined(separator: " ") }.joined(separator: "\n")
     }
 
     required init?(coder: NSCoder) { nil }

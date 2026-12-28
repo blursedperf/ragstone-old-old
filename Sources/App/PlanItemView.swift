@@ -21,7 +21,7 @@ final class PlanItemView: NSView, PlannerPart, PlannerStop {
         (self.item, self.look, self.planner, self.detail) = (item, look, planner, detail)
         key = Self.key(item, item.day)
         super.init(frame: .zero)
-        toolTip = item.title
+        tip = item.title
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
         setAccessibilityLabel([item.time?.text, item.title, detail].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", "))

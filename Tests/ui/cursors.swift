@@ -63,7 +63,7 @@ func testPointer() throws {
     spin()
     find(MiniCalendar.self)[0].scrollToVisible(find(MiniCalendar.self)[0].bounds)
     spin()
-    let calendar = find(MiniCalendar.self)[0], add = find(PlannerFieldBox.self)[0], button = find(PlannerButton.self).first { $0.isEnabled }!
+    let calendar = find(MiniCalendar.self)[0], add = find(PlannerFieldBox.self)[0], button = find(PlannerButton.self).first { $0.isEnabled && !$0.isHiddenOrHasHiddenAncestor }!
     for (one, wanted) in [(calendar, hand), (add, bar), (button, hand)] as [(NSView, NSCursor)] {
         one.scrollToVisible(one.bounds)
         spin()

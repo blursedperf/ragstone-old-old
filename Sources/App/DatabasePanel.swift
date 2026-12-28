@@ -82,7 +82,7 @@ class DatabasePanel: NSView {
     func choice(_ key: String, _ title: String, label: String, _ menu: @escaping () -> NSMenu) -> PlannerButton {
         let button = PlannerButton(key, title, symbol: "chevron.up.chevron.down") { [weak self] in
             guard let self, let button = PlannerStops.inside(self).first(where: { $0.key == key }) else { return }
-            menu().popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.maxY + 2), in: button)
+            OpenMenu.show(menu(), under: button, isDropDown: true)
         }
         button.setAccessibilityLabel("\(label): \(title)")
         return button

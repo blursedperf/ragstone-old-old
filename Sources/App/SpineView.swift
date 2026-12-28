@@ -29,7 +29,7 @@ final class SpineView: NSView, PointerView {
 
     func show(_ label: TabLabel, isSelected: Bool, isInUse: Bool) {
         (self.label, self.isSelected, self.isInUse) = (label.title, isSelected, isInUse)
-        toolTip = label.tip
+        tip = label.tip
         setAccessibilityLabel(label.title)
         setAccessibilityValue(isSelected)
         needsDisplay = true

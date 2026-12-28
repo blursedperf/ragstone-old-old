@@ -76,9 +76,7 @@ extension MainWindowController {
                 let file = try Self.makeNote(name, from: content.file ?? finder.root.appendingPathComponent("-"), finder)
                 show(file)
             } catch {
-                let alert = NSAlert(error: error)
-                alert.messageText = "“\(name)” could not be made"
-                if let window { alert.beginSheetModal(for: window) }
+                Dialog.tell("“\(name)” could not be made", error.localizedDescription, over: window)
             }
         case .run(let command):
             usage.record(.command, command.id)

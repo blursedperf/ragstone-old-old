@@ -238,7 +238,7 @@ func testDatabaseTable() throws {
     if let sheet = window.attachedSheet {
         func fields(_ view: NSView) -> [NSView] { view.subviews.flatMap { [$0] + fields($0) } }
         let all = fields(sheet.contentView!)
-        check(all.contains { ($0 as? NSPopUpButton)?.titleOfSelectedItem == "Cases" }, "in its folder")
+        check(all.contains { ($0 as? DropDown)?.title == "Cases" }, "in its folder")
         (all.first { ($0 as? NSTextField)?.isEditable == true } as? NSTextField)?.stringValue = "Perre v Apand"
         (all.first { ($0 as? NSButton)?.title == "Make" } as? NSButton)?.performClick(nil)
         wait(4) { layout.line(of: "Cases/Perre v Apand.md") != nil && grid.typing != nil }
