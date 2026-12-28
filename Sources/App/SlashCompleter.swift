@@ -65,6 +65,7 @@ final class SlashCompleter {
         switch kind {
         case .table(let columns, let rows): textView.tables?.insert(MarkdownTable(columns: columns, rows: rows))
         case .file: NSApp.sendAction(#selector(MainWindowController.embedFile(_:)), to: nil, from: textView)
+        case .property: textView.properties?.addProperty()
         default: textView.scrollRangeToVisible(textView.selectedRange())
         }
     }

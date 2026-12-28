@@ -5,6 +5,7 @@ import AppKit
 final class NoteRenderer: NSObject, NSTextStorageDelegate {
     let embeds: EmbedCoordinator
     let tables: TableCoordinator
+    let properties: PropertiesCoordinator
     /// Text was changed: where the new text is, and how much longer it is than the old.
     var onEdit: (NSRange, Int) -> Void = { _, _ in }
     private unowned let textView: EditorTextView
@@ -26,6 +27,7 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
         self.textView = textView
         embeds = EmbedCoordinator(textView)
         tables = TableCoordinator(textView, styler)
+        properties = PropertiesCoordinator(textView)
         super.init()
         textView.textStorage?.delegate = self
         setUpStyler()
@@ -35,7 +37,9 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
         styler.embedHeight = { [weak self] in self?.embeds.height($0) ?? 0 }
         styler.linkExists = { [weak self] in self?.exists($0) ?? true }
         tables.onHeights = { [weak self] in self?.restyle($0) }
+        properties.onHeights = tables.onHeights
         tables.restyle(styler)
+        if properties.isDrawn { properties.view.changed() }
         textView.typingAttributes = styler.baseAttributes
     }
 
@@ -51,11 +55,15 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
         linkExists = [:]
         embeds.reset(note: note, finder: finder)
         tables.reset()
+        properties.finder = finder
+        properties.reset()
         units = Self.units(of: textView.string)
         lines = BlockParser.parse(units)
         embeds.update(lines, units)
         _ = tables.update(lines, units) { _ in nil }
+        _ = properties.update(lines, units)
         restyle(Array(lines.indices))
+        if properties.start > 0 { textView.setSelectedRange(NSRange(location: properties.start, length: 0)) }
         updateActiveLines()
     }
 
@@ -144,6 +152,7 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
         let shift = lines.count - old.count
         let moved = { (i: Int) -> Int? in i < prefix ? i : i >= old.count - suffix ? i + shift : nil }
         dirty.formUnion(tables.update(lines, units, moved))
+        dirty.formUnion(properties.update(lines, units))
         let before = Dictionary(shown.compactMap { n, parts in moved(n).map { ($0, parts) } }, uniquingKeysWith: { a, _ in a })
         shown = partsAtSelection()
         restyle(Array(dirty.union(changes(from: before))))
@@ -159,6 +168,7 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
         // While an edit is pending, `lines` is out of date. textChanged follows.
         guard pendingEdit == nil, !textView.hasMarkedText() else { return }
         tables.selectionChanged()
+        properties.selectionChanged()
         let before = shown
         shown = partsAtSelection()
         restyle(changes(from: before))
@@ -184,10 +194,11 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
         guard let storage = textView.textStorage, !indexes.isEmpty else { return }
         storage.beginEditing()
         for i in indexes {
-            if let height = tables.height(ofLine: i) { styler.reserve(height, for: lines[i], in: storage) } else { styler.apply(lines[i], text: units, showing: shown[i] ?? [], to: storage) }
+            if let height = tables.height(ofLine: i) ?? properties.height(ofLine: i) { styler.reserve(height, for: lines[i], in: storage) } else { styler.apply(lines[i], text: units, showing: shown[i] ?? [], to: storage) }
         }
         storage.endEditing()
         embeds.schedule()
         tables.schedule()
+        properties.schedule()
     }
 }

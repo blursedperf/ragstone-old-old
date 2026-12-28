@@ -15,13 +15,20 @@ struct Property: Equatable {
 /// Anything more involved is kept as the text it was written as. Nothing in it is ever run.
 enum PropertyParser {
     /// `lines` are those between the --- lines.
-    static func parse(_ lines: [String]) -> [Property] {
-        var found: [Property] = []
+    static func parse(_ lines: [String]) -> [Property] { entries(lines).entries.map(\.property) }
+
+    /// Each property with the lines it is on, and whether there was nothing else but comments.
+    static func entries(_ lines: [String]) -> (entries: [PropertyBlock.Entry], isPlain: Bool) {
+        var found: [PropertyBlock.Entry] = [], isPlain = true
         var i = 0
         while i < lines.count {
             let line = lines[i]
             i += 1
-            guard let first = line.first, !first.isWhitespace, first != "#", first != "-", let (name, rest) = split(line) else { continue }
+            guard let first = line.first, !first.isWhitespace, first != "#", first != "-", let (name, rest) = split(line) else {
+                if !line.allSatisfy(\.isWhitespace), line.trimmingCharacters(in: .whitespaces).first != "#" { isPlain = false }
+                continue
+            }
+            let start = i - 1
             // The lines that belong to this one are indented, or are "- item".
             var below: [String] = []
             while i < lines.count, lines[i].isEmpty || lines[i].first!.isWhitespace || lines[i].hasPrefix("- ") || lines[i] == "-" {
@@ -29,9 +36,39 @@ enum PropertyParser {
                 i += 1
             }
             while below.last == "" { below.removeLast() }
-            found.append(Property(name: name, value: value(rest, below)))
+            let read = value(rest, below), isList = if case .list = read { true } else { false }
+            found.append(.init(property: Property(name: name, value: read), lines: start..<(start + 1 + below.count), isSimple: (below.isEmpty || isList) && !"|>{&*!".contains(rest.first ?? " ")))
+            if !isClosed(([uncommented(rest)] + below).joined(separator: " ")) { isPlain = false }
         }
-        return found
+        return (found, isPlain)
+    }
+
+    /// Whether quotes and brackets at the start of a value have their other end.
+    private static func isClosed(_ s: String) -> Bool {
+        guard let first = s.first, let last = s.last else { return true }
+        switch first {
+        case "\"", "'": return s.count > 1 && last == first
+        case "[": return last == "]"
+        case "{": return last == "}"
+        default: return true
+        }
+    }
+
+    /// The name as it is written, and what follows its colon.
+    static func cut(_ line: String) -> (name: String, rest: String)? {
+        guard let (name, rest) = split(line) else { return nil }
+        // In quotes, the name read is shorter than the name written.
+        if let quote = line.first, quote == "\"" || quote == "'" { return ("\(quote)\(name)\(quote)", rest) }
+        return (name, rest)
+    }
+
+    /// The comment after a value, with its #.
+    static func comment(_ rest: String) -> String { String(rest.dropFirst(uncommented(rest).count)).trimmingCharacters(in: .whitespaces) }
+
+    /// The item on a line of a list. Nil for other lines.
+    static func item(_ line: String) -> String? {
+        let line = line.trimmingCharacters(in: .whitespaces)
+        return line.hasPrefix("- ") ? unquoted(uncommented(line.dropFirst().trimmingCharacters(in: .whitespaces))) : nil
     }
 
     private static func split(_ line: String) -> (String, String)? {
@@ -74,7 +111,7 @@ enum PropertyParser {
         return plain == whole ? scalar(plain) : .text(plain)
     }
 
-    private static func scalar(_ s: String) -> Property.Value {
+    static func scalar(_ s: String) -> Property.Value {
         switch s {
         case "true", "True", "TRUE": return .checkbox(true)
         case "false", "False", "FALSE": return .checkbox(false)
@@ -110,6 +147,13 @@ enum PropertyParser {
         guard let first = s.first else { return s }
         var from = s.startIndex
         if first == "\"" || first == "'", let close = s.dropFirst().firstIndex(of: first) { from = close }
+        if first == "[" {
+            // Past the last quote that closes, as items can have a # in quotes.
+            var quote: Character?
+            for i in s.indices {
+                if let open = quote { if s[i] == open { (quote, from) = (nil, i) } } else if s[i] == "\"" || s[i] == "'" { quote = s[i] }
+            }
+        }
         guard let mark = s.range(of: " #", range: from..<s.endIndex) else { return s }
         return s[..<mark.lowerBound].trimmingCharacters(in: .whitespaces)
     }

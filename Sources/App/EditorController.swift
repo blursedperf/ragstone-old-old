@@ -11,6 +11,7 @@ final class EditorController: NSViewController, NSTextViewDelegate {
     let slash: SlashCompleter
     var embeds: EmbedCoordinator { renderer.embeds }
     var tables: TableCoordinator { renderer.tables }
+    var properties: PropertiesCoordinator { renderer.properties }
     /// Set when a folder is chosen.
     var finder: FileFinder?
     /// A link to a note was clicked.
@@ -44,6 +45,7 @@ final class EditorController: NSViewController, NSTextViewDelegate {
         textView.onResize = { [weak self] in
             self?.embeds.schedule()
             self?.tables.schedule()
+            self?.properties.schedule()
         }
         textView.onDropFiles = { [weak self] in self?.embed($0, at: $1) }
         textView.onFollow = { [weak self] in self?.onFollow($0) }
@@ -212,9 +214,9 @@ final class EditorController: NSViewController, NSTextViewDelegate {
         slash.caretMoved()
     }
 
-    func textView(_ view: NSTextView, shouldChangeTextIn range: NSRange, replacementString text: String?) -> Bool { text.map { tables.allows(range, $0) } ?? true }
+    func textView(_ view: NSTextView, shouldChangeTextIn range: NSRange, replacementString text: String?) -> Bool { text.map { tables.allows(range, $0) && properties.allows(range, $0) } ?? true }
 
-    func textView(_ view: NSTextView, willChangeSelectionFromCharacterRange old: NSRange, toCharacterRange new: NSRange) -> NSRange { tables.snapped(new, from: old) }
+    func textView(_ view: NSTextView, willChangeSelectionFromCharacterRange old: NSRange, toCharacterRange new: NSRange) -> NSRange { properties.kept(tables.snapped(new, from: old), from: old) }
 
     func textView(_ view: NSTextView, doCommandBy command: Selector) -> Bool { completer.handle(command) || slash.handle(command) }
 

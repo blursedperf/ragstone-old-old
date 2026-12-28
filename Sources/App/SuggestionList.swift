@@ -8,6 +8,8 @@ final class SuggestionList: NSObject, NSTableViewDataSource, NSTableViewDelegate
     var onChoose: (Int) -> Void = { _ in }
     var onDismiss: () -> Void = {}
     private(set) var rows: [Row] = []
+    /// What was shown when one was chosen, as the list closes first.
+    private(set) var last: [Row] = []
     var isOpen: Bool { !rows.isEmpty }
     var selected: Int { table.selectedRow }
 
@@ -50,14 +52,14 @@ final class SuggestionList: NSObject, NSTableViewDataSource, NSTableViewDelegate
 
     // MARK: Opening and closing
 
-    /// Shows these beside the text at `range`, with the first chosen.
-    func show(_ rows: [Row], at range: NSRange) {
+    /// Shows these beside the text at `range`. With none chosen, Return is for the text until an arrow chooses one.
+    func show(_ rows: [Row], at range: NSRange, choosing first: Int? = 0) {
         guard !rows.isEmpty, textView.window != nil else { return close() }
         self.rows = rows
         // Before anything lays the table out, which would ask it for rows that have gone.
         table.reloadData()
         place(at: range)
-        select(0)
+        if let first { select(first) } else { table.deselectAll(nil) }
     }
 
     func place(at range: NSRange) {
@@ -90,6 +92,10 @@ final class SuggestionList: NSObject, NSTableViewDataSource, NSTableViewDelegate
         guard isOpen else { return false }
         switch command {
         case #selector(NSResponder.moveDown(_:)): select((selected + 1) % rows.count)
+        case #selector(NSResponder.moveUp(_:)) where selected < 0: return false
+        case #selector(NSResponder.insertNewline(_:)) where selected < 0, #selector(NSResponder.insertTab(_:)) where selected < 0:
+            close()
+            return false
         case #selector(NSResponder.moveUp(_:)): select((selected - 1 + rows.count) % rows.count)
         case #selector(NSResponder.insertNewline(_:)), #selector(NSResponder.insertTab(_:)): choose(selected)
         case #selector(NSResponder.cancelOperation(_:)):
@@ -109,6 +115,7 @@ final class SuggestionList: NSObject, NSTableViewDataSource, NSTableViewDelegate
 
     private func choose(_ row: Int) {
         guard rows.indices.contains(row) else { return }
+        last = rows
         close()
         onChoose(row)
     }

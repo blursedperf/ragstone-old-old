@@ -10,7 +10,7 @@ struct SlashItem: Equatable {
         /// Goes in at the caret.
         case inline(String)
         case table(columns: Int, rows: Int)
-        case file
+        case file, property
     }
 
     let id: String, name: String, symbol: String, hint: String, kind: Kind
@@ -48,6 +48,7 @@ enum SlashMenu {
             SlashItem("divider", "Divider", "minus", "---", .block("---\n"), "hr", "rule", "line", "separator"),
             SlashItem("link", "Link to a note", "link", "[[", .inline("[[\(caret)]]"), "wikilink", "reference"),
             SlashItem("embed", "Embed a file", "paperclip", "Choose…", .file, "attachment", "audio", "video", "pdf", "recording"),
+            SlashItem("property", "Add property", "list.bullet.indent", "Name and value", .property, "properties", "yaml", "frontmatter", "metadata"),
             SlashItem("highlight", "Highlight", "highlighter", "==", .inline("==\(caret)=="), "mark"),
             SlashItem("date", "Today’s date", "calendar", date, .inline(date), "today", "now"),
             SlashItem("case-brief", "Case brief", "building.columns", "Facts … Obiter", .block("## Facts\n\n\(caret)\n\n## Issues\n\n## Held\n\n## Ratio\n\n## Obiter\n"), "facts", "ratio", "case"),
@@ -107,7 +108,7 @@ enum SlashMenu {
         case .block(let new):
             let tail = after.drop(while: \.isWhitespace)
             return placed(trimmed.isEmpty ? before : trimmed + "\n\n", new, tail.isEmpty ? "" : "\n\n" + tail)
-        case .table, .file: return (trimmed.isEmpty || !after.isEmpty ? before + after : trimmed, trimmed.isEmpty || !after.isEmpty ? start : trimmed.utf16.count)
+        case .table, .file, .property: return (trimmed.isEmpty || !after.isEmpty ? before + after : trimmed, trimmed.isEmpty || !after.isEmpty ? start : trimmed.utf16.count)
         }
     }
 }

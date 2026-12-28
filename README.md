@@ -84,6 +84,21 @@ A callout is a quote whose first line starts with its kind, such as > [!tip] Wat
 question, warning, danger, example and quote. It is drawn as a coloured box, headed by its title, or by its kind if it
 has none.
 
+### Properties
+
+The lines between --- at the top of a note are drawn as a box of names and values. ⌘; adds a property, as does
+/property. Names and values that other notes use are suggested. The icon beside a name is its kind (text, list, number,
+checkbox or date): click it to change that, or to remove the property. Dates can be typed as 28/12/2026, 28 Dec or
+tomorrow.
+
+From the first line of the text, ↑ goes into the box. The arrows move about, ↩ changes what they are on and then saves
+it, ⌫ removes the property, and ⎋ goes back, first from the field and then to the text. In a list, ↩ or a comma adds an
+item. ↩ on Properties folds the box.
+
+Changes are written to the note at once, and leave comments and the order alone. The </> button shows the lines as they
+are written until the caret leaves them. So does Find. Lines that are not understood always show, and a value with
+others inside it can only be changed there.
+
 ### Tables
 
 A table is drawn as one, and stays drawn while you type in it. Click a cell, or go in with the arrows. Every change is

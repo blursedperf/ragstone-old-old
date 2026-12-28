@@ -40,6 +40,7 @@ extension TableCoordinator {
         isPlacing = true
         textView.setSelectedRange(NSRange(location: line.start + (ranges.indices.contains(cell.column) ? ranges[cell.column].lowerBound : line.units.count), length: 0))
         isPlacing = false
+        textView.showsCaret = false
     }
 
     func lastCell(in item: Item) -> MarkdownTable.Cell? {

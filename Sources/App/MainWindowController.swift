@@ -79,6 +79,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
         panes.reset(finder)
         let indexer = Indexer(root: url)
         self.indexer = indexer
+        finder.properties = { [weak indexer] in indexer?.index.notes.values.map(\.facts.properties) ?? [] }
         usage.use(folder: url.path)
         pins.use(folder: url.path)
         indexer.onChange = { [weak self] in

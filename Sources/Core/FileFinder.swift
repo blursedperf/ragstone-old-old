@@ -5,6 +5,8 @@ final class FileFinder {
     private static let searchLimit = 20_000
     let root: URL
     private let realRoot: String?
+    /// The properties of every note, for suggesting names and values.
+    var properties: () -> [[Property]] = { [] }
     /// Every file by its name in lower case. The one nearest the top comes first.
     private var index: [String: [URL]]?
 

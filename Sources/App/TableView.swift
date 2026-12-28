@@ -77,6 +77,9 @@ final class TableView: NSView {
 
     func placeEditor() {
         guard editor.superview === self else { return }
+        // The caret has a view of its own, which would show outside an editor with no size.
+        editor.clipsToBounds = editing == nil
+        editor.insertionPointColor = editing == nil ? .clear : Theme.current.color(.text)
         guard let editing else { return editor.frame = .zero }
         let frame = inner(editing)
         if editor.frame != frame { editor.frame = frame }

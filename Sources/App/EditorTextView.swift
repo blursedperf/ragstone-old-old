@@ -9,7 +9,13 @@ final class EditorTextView: MarkdownTextView {
     var onResize: () -> Void = {}
     /// The tables drawn over the text.
     weak var tables: TableCoordinator?
+    /// The box of properties at the top.
+    weak var properties: PropertiesCoordinator?
     private(set) var isTrackingMouse = false
+    /// Off while the caret is behind something drawn over the text, such as a table.
+    var showsCaret = true {
+        didSet { if showsCaret != oldValue { insertionPointColor = showsCaret ? Theme.current.color(.text) : .clear } }
+    }
 
     static func make() -> EditorTextView {
         let storage = NSTextStorage()
@@ -52,7 +58,7 @@ final class EditorTextView: MarkdownTextView {
 
     func apply(_ theme: Theme) {
         backgroundColor = theme.color(.background)
-        insertionPointColor = theme.color(.text)
+        insertionPointColor = showsCaret ? theme.color(.text) : .clear
         selectedTextAttributes = [.backgroundColor: theme.color(.selection)]
         centerColumn()
         needsDisplay = true
@@ -150,6 +156,8 @@ final class EditorTextView: MarkdownTextView {
         setSelectedRange(NSRange(location: start, length: min(selection.length, length - start)))
         return true
     }
+
+    @objc func addProperty(_ sender: Any?) { properties?.addProperty() }
 
     // MARK: Editing
 

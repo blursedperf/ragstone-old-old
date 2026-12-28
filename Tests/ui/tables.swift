@@ -175,6 +175,21 @@ func testTables() throws {
     view.undoManager!.undo()
     spin()
 
+    // Clicking out, with the mouse held down for a moment
+    let below = (text as NSString).range(of: "Below").location
+    table.edit(Cell(row: 1, column: 0), .end)
+    layout.ensureLayout(for: view.textContainer!)
+    let out = layout.boundingRect(forGlyphRange: NSRange(location: layout.glyphIndexForCharacter(at: below + 2), length: 1), in: view.textContainer!)
+    let outAt = view.convert(NSPoint(x: out.minX + view.textContainerOrigin.x, y: out.midY + view.textContainerOrigin.y), to: nil)
+    let release = Timer(timeInterval: 0.2, repeats: false) { _ in NSApp.postEvent(mouse(.leftMouseUp, outAt), atStart: false) }
+    RunLoop.main.add(release, forMode: .common)
+    window.makeFirstResponder(view)
+    check(!view.showsCaret, "the note's caret is out of sight while it is behind the table")
+    view.mouseDown(with: mouse(.leftMouseDown, outAt))
+    check(window.firstResponder === view && view.selectedRange().location == below + 2, "a click below leaves the table: \(view.selectedRange()) \(below)")
+    spin()
+    check(window.firstResponder === view && view.showsCaret && table.editing == nil && cell.clipsToBounds && cell.frame.isEmpty && cell.insertionPointColor == .clear, "for good, with one caret")
+
     // Round it
     let kept = text
     window.makeFirstResponder(view)

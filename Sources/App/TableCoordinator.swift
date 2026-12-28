@@ -184,7 +184,9 @@ final class TableCoordinator: NSObject, NSTextViewDelegate {
 
     /// Call when the note's selection has changed, and the text has not.
     func selectionChanged() {
-        guard !isPlacing, !isWriting, !items.isEmpty else { return }
+        textView.showsCaret = drawnItem == nil
+        // With the mouse down, the caret is not yet where it is going.
+        guard !isPlacing, !isWriting, !textView.isTrackingMouse, !items.isEmpty else { return }
         let caret = textView.selectedRange(), isUndoing = undo?.isUndoing == true || undo?.isRedoing == true
         var isChanged = false
         for item in items {
@@ -197,6 +199,9 @@ final class TableCoordinator: NSObject, NSTextViewDelegate {
         if caret.length == 0, textView.window?.firstResponder === textView, item(at: caret) != nil { enterSoon() }
     }
 
+    /// The one with the note's own caret behind it.
+    private var drawnItem: Item? { item(at: NSRange(location: textView.selectedRange().location, length: 0)) }
+
     private func item(at caret: NSRange) -> Item? { items.first { !$0.isRaw && Self.contains($0.found.range, caret) } }
 
     /// Gives the keyboard to the cell the caret is in, once the text view has finished with it.
@@ -208,7 +213,7 @@ final class TableCoordinator: NSObject, NSTextViewDelegate {
             guard let self else { return }
             self.isEntering = false
             let caret = NSRange(location: self.textView.selectedRange().location, length: 0), holder = self.textView.window?.firstResponder
-            guard holder === self.textView || (afterUndo && holder === self.editor), !self.textView.hasMarkedText() else { return }
+            guard !self.textView.isTrackingMouse, holder === self.textView || (afterUndo && holder === self.editor), !self.textView.hasMarkedText() else { return }
             // After undoing, the caret may be out in the text.
             guard let item = self.item(at: caret) else { if holder === self.editor { self.textView.window?.makeFirstResponder(self.textView) }; return }
             self.enter(item, arrival, at: caret.location)

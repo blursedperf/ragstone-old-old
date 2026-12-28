@@ -72,6 +72,7 @@ enum CommandList {
         ]),
         Menu(title: "Insert", groups: [
             [Command("editor:slash-menu", "Open the / Menu", #selector(EditorTextView.openSlashMenu(_:)), aliases: ["Insert", "Slash", "Callout", "Heading"]),
+             Command("editor:add-property", "Add Property", #selector(EditorTextView.addProperty(_:)), Shortcut(";"), aliases: ["Properties", "YAML", "Front matter", "Metadata"]),
              Command("editor:embed-file", "Embed File…", #selector(MainWindowController.embedFile(_:)), Shortcut("e", [.command, .shift]), aliases: ["Insert PDF", "Insert audio", "Insert video", "Attach"])],
         ]),
         Menu(title: "Format", groups: [
