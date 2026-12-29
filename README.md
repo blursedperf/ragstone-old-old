@@ -3,6 +3,26 @@
 An offline Markdown editor for macOS 15 and later. Choose a folder, press ⌘J to
 find a note, and Markdown is rendered as you type. Marks show only beside the caret.
 
+[Website](https://blursedperf.github.io/ragstone/) · [Download the alpha](https://github.com/blursedperf/ragstone/releases)
+
+## Trying it
+
+Ragstone is an **alpha**: it works, but it is young, so keep a backup of your notes. It needs a Mac with Apple silicon and
+macOS 15 or later.
+
+1. Download the newest `Ragstone-….zip` from [Releases](https://github.com/blursedperf/ragstone/releases), open it, and move
+   Ragstone to Applications.
+2. Open Ragstone. macOS says it could not check it, because this build has not been sent to Apple. Choose **Done**.
+3. In System Settings › Privacy & Security, scroll down and choose **Open Anyway** beside Ragstone. This is needed once.
+
+If you would rather not, [build it yourself](#building): it takes one command. To check a download, compare
+`shasum -a 256 Ragstone-….zip` with the `.sha256` file beside it. There is no iPhone download yet.
+
+Notes are ordinary Markdown files, and stay where they are. Ragstone has no network access, so it can't tell you when there is a
+new version, and nobody is told that you use it.
+
+## Using it
+
 PDF, audio and video files in the folder open in the same way. To show one inside a note,
 drag it in, choose Insert > Embed File…, or give it a line of its own:
 
@@ -285,6 +305,7 @@ marking up PDFs, and showing files inside notes (tap one to open it).
 
     ./build.sh    # makes build/Ragstone.app
     ./test.sh     # runs every check (or: ./test.sh core, ui or app)
+    ./release.sh  # packs a version for GitHub
 
 It needs Xcode's Swift compiler and nothing else: no packages, no downloads, no web view.
 

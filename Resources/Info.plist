@@ -6,7 +6,7 @@
 	<string>Ragstone</string>
 	<key>CFBundleDevelopmentRegion</key><string>en</string>
 	<key>CFBundleExecutable</key><string>Ragstone</string>
-	<key>CFBundleIdentifier</key><string>local.ragstone.editor</string>
+	<key>CFBundleIdentifier</key><string>io.github.blursedperf.ragstone</string>
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
 	<key>CFBundleName</key><string>Ragstone</string>
 	<key>CFBundlePackageType</key><string>APPL</string>

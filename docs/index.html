@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ragstone: an offline Markdown editor for Mac</title>
+<meta name="description" content="Ragstone is a native Markdown editor for Mac that has no network access. Notes, tasks, a day planner and AGLC4 footnotes, in plain files you own.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="pictures/icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="band wall"><div class="in">
+<nav aria-label="Site">
+<a class="name" href="./"><img src="pictures/icon.png" width="34" height="34" alt="">Ragstone</a>
+<a href="./#install">Install</a>
+<a href="privacy.html">Privacy</a>
+<a href="https://github.com/blursedperf/ragstone">Source</a>
+</nav>
+<h1>Notes that stay on your Mac</h1>
+<p>Ragstone is a Markdown editor for writing, planning and study. It has no network access at all, and your notes are ordinary files in a folder you choose.</p>
+<div class="go"><a class="button" href="https://github.com/blursedperf/ragstone/releases/download/v0.1.0-alpha.1/Ragstone-0.1.0-alpha.1.zip">Download the alpha</a><a href="https://github.com/blursedperf/ragstone/releases">All versions</a></div>
+<p class="small">Version 0.1.0-alpha.1, for Macs with Apple silicon and macOS 15 or later. <a href="#install">It takes an extra step to open.</a></p>
+<div class="hero"><picture><source srcset="pictures/write-dark.png" media="(prefers-color-scheme: dark)"><img class="shot" src="pictures/write-light.png" width="2360" height="1520" alt="An essay in Ragstone. Files are listed on the left, and a strip below the text holds its footnotes, where a mistake in a citation is underlined."></picture></div>
+</div></header>
+<main>
+<section class="band after"><div class="in">
+<h2>Footnotes that number themselves</h2>
+<div class="two">
+<p>Press <kbd>⌥⌘F</kbd> and write the footnote in a strip below your sentence. Move a number and its footnote goes with it, and every “(n 3)” still points to the right one.</p>
+<p>Citations are checked against the Australian Guide to Legal Citation, 4th edition. Rest the pointer on an underline to see the rule, and fix it with a click.</p>
+</div>
+<div class="pair flip">
+<div><picture><source srcset="pictures/plan-dark.png" media="(prefers-color-scheme: dark)"><img class="shot" src="pictures/plan-light.png" width="2360" height="1520" alt="The planner for a day: time blocks on the left, and tasks, notes and a calendar on the right." loading="lazy"></picture></div>
+<div><h2>A planner made of notes</h2>
+<p>Each day is a note, with its schedule, tasks and jottings. The planner draws it as a day, a week or a month, and you can drag blocks about.</p>
+<p>Tasks written anywhere in your notes turn up on the day they are due.</p></div>
+</div>
+<div class="pair">
+<div><h2>Boards and tables of notes</h2>
+<p>A database shows your notes by their properties, as a table or a board. Filter, sort and group them.</p>
+<p>Drag a card to another column and the note itself is changed. There is no second copy to keep up.</p></div>
+<div><picture><source srcset="pictures/board-dark.png" media="(prefers-color-scheme: dark)"><img class="shot" src="pictures/board-light.png" width="2360" height="1520" alt="A board of assessments in columns for doing, done and to do, with due dates and topics on each card." loading="lazy"></picture></div>
+</div>
+</div></section>
+<section class="band stone"><div class="in">
+<h2>What else is in it</h2>
+<div class="three">
+<div><h3>Markdown, drawn as you type</h3><p>Marks such as ** show only beside the caret. Tables, check boxes, callouts and properties are drawn in place.</p></div>
+<div><h3>The Drawbridge</h3><p><kbd>⌘J</kbd> finds any note, heading, task or command, and folds away when you are done. Or keep it as a sidebar.</p></div>
+<div><h3>Links that keep up</h3><p>Type <code>[[</code> to link to a note. Rename or move it in Ragstone, and the links to it are updated.</p></div>
+<div><h3>PDFs, audio and video</h3><p>Open them beside a note or inside it. Highlight and draw on PDFs, and the marks are saved in the PDF itself.</p></div>
+<div><h3>Panes and tabs</h3><p>Split the window as you like, or lay pages side by side as loose leaves.</p></div>
+<div><h3>Themes</h3><p>Twenty-six are built in, each in light, dark or both, and you can write your own.</p></div>
+</div>
+</div></section>
+<section class="band"><div class="in">
+<h2>Offline, and built to stay that way</h2>
+<p>macOS itself stops Ragstone from using the network, because the app does not ask for permission to. It can only open folders you pick, and it is made from Apple’s own tools with no other code inside.</p>
+<p><a href="https://github.com/blursedperf/ragstone#what-protects-your-notes">Read what protects your notes, and what can’t</a>, or read <a href="https://github.com/blursedperf/ragstone">all of the source</a>.</p>
+</div></section>
+<section class="band stone" id="install"><div class="in">
+<h2>Install the alpha</h2>
+<ol>
+<li><a href="https://github.com/blursedperf/ragstone/releases/download/v0.1.0-alpha.1/Ragstone-0.1.0-alpha.1.zip">Download Ragstone 0.1.0-alpha.1</a>, open the zip, and move Ragstone to Applications.</li>
+<li>Open it. macOS will say it could not check Ragstone, because this build has not been sent to Apple. Choose <b>Done</b>.</li>
+<li>In System Settings › Privacy &amp; Security, scroll down and choose <b>Open Anyway</b> beside Ragstone. You only do this once.</li>
+</ol>
+<p>This is an early version. Keep a backup of your notes, and look at <a href="https://github.com/blursedperf/ragstone/releases">Releases</a> now and then, because Ragstone can’t check for updates itself. An iPhone app is being made, but is not ready to download.</p>
+</div></section>
+</main>
+<footer class="band"><div class="in">
+<p>Ragstone is free and open source, under the <a href="https://github.com/blursedperf/ragstone/blob/main/LICENSE">MIT licence</a>. Found a problem? <a href="https://github.com/blursedperf/ragstone/issues">Tell us on GitHub</a>.</p>
+<p>This site has no scripts, cookies or analytics. It is not connected with the publishers of the Australian Guide to Legal Citation.</p>
+</div></footer>
+</body>
+</html>
