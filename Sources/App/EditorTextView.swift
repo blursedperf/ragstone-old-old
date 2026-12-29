@@ -13,6 +13,8 @@ final class EditorTextView: MarkdownTextView {
     weak var properties: PropertiesCoordinator?
     /// The databases drawn over the text.
     weak var databases: NoteDatabases?
+    /// The problems with its citations.
+    weak var cites: CiteCoordinator?
     private(set) var isTrackingMouse = false
     /// Off while the caret is behind something drawn over the text, such as a table.
     var showsCaret = true {

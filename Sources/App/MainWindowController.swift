@@ -175,7 +175,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
-        if let isOn = validatePaneItem(item) { return isOn }
+        if let isOn = validatePaneItem(item) ?? validateCitations(item) { return isOn }
         return switch item.action {
         case #selector(newNote(_:)), #selector(newFolder(_:)), #selector(newTab(_:)), #selector(toggleDrawbridge(_:)), #selector(showTasks(_:)), #selector(addTask(_:)),
              #selector(showDaily(_:)), #selector(openPlanner(_:)), #selector(openDay(_:)), #selector(openNextDay(_:)), #selector(carryOverToToday(_:)), #selector(newNoteFromTemplate(_:)), #selector(newDatabase(_:)): folder != nil

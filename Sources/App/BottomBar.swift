@@ -1,10 +1,11 @@
 import AppKit
 
-/// The foot of the window: the settings cog, then the note's length and what is due.
+/// The foot of the window: the settings cog, then the note's length, its citations and what is due.
 final class BottomBar: NSView {
     static let height: CGFloat = 24
     let settings = BottomBar.button("gearshape", "Settings")
     let due = BottomBar.button("checklist", "Show tasks")
+    let cites = BottomBar.button("checkmark", "List the problems with this note’s citations")
     let count = NSTextField(labelWithString: "")
 
     init() {
@@ -12,11 +13,12 @@ final class BottomBar: NSView {
         count.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
         let row = NSStackView()
         row.setViews([settings], in: .leading)
-        row.setViews([count, due], in: .trailing)
+        row.setViews([count, cites, due], in: .trailing)
         row.spacing = 14
         row.edgeInsets = NSEdgeInsets(top: 0, left: 12, bottom: 0, right: 12)
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
+        cites.isHidden = true
         settings.setAccessibilityLabel("Settings")
         NSLayoutConstraint.activate([
             row.leadingAnchor.constraint(equalTo: leadingAnchor), row.trailingAnchor.constraint(equalTo: trailingAnchor),
@@ -46,9 +48,9 @@ final class BottomBar: NSView {
         themeChanged()
     }
 
-    @objc private func themeChanged() {
+    @objc func themeChanged() {
         let theme = Theme.current, color = theme.color(.secondary)
-        for button in [settings, due] {
+        for button in [settings, cites, due] {
             button.contentTintColor = color
             button.attributedTitle = NSAttributedString(string: button.title, attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: color])
         }

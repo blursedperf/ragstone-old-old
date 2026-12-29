@@ -13,6 +13,7 @@ final class EditorController: NSViewController, NSTextViewDelegate {
     var tables: TableCoordinator { renderer.tables }
     var properties: PropertiesCoordinator { renderer.properties }
     var databases: NoteDatabases { renderer.databases }
+    var cites: CiteCoordinator { renderer.cites }
     /// Set when a folder is chosen.
     var finder: FileFinder?
     /// A link to a note was clicked.
@@ -92,6 +93,7 @@ final class EditorController: NSViewController, NSTextViewDelegate {
         embeds.schedule()
         tables.schedule()
         databases.schedule()
+        cites.box.close()
         completer.scrolled()
         slash.scrolled()
         tables.cellCompleter.scrolled()

@@ -80,6 +80,9 @@ enum CommandList {
              Command("editor:embed-file", "Embed File…", #selector(MainWindowController.embedFile(_:)), Shortcut("e", [.command, .shift]), aliases: ["Insert PDF", "Insert audio", "Insert video", "Attach"])],
             [Command("templates:insert", "Insert Template…", #selector(MainWindowController.insertTemplate(_:)), aliases: ["Template", "Use a template"]),
              Command("templates:save", "Save as Template…", #selector(MainWindowController.saveAsTemplate(_:)), aliases: ["Make a template", "New template"])],
+            [Command("aglc-citations:toggle", "Check This Note Against AGLC4", #selector(MainWindowController.toggleCitations(_:)), aliases: ["Citations", "Turn AGLC4 on", "Turn AGLC4 off", "Legal citation"]),
+             Command("aglc-citations:show-issues", "List AGLC4 Problems", #selector(MainWindowController.listCitations(_:)), aliases: ["Citations", "Footnote errors"]),
+             Command("aglc-citations:fix-all", "Fix All AGLC4 Problems", #selector(MainWindowController.fixCitations(_:)), aliases: ["Citations", "Correct footnotes"])],
         ]),
         Menu(title: "Format", groups: [
             [Command("editor:toggle-bold", "Bold", #selector(EditorTextView.toggleBold(_:)), Shortcut("b")),

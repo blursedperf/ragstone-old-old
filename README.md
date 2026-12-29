@@ -205,6 +205,19 @@ settings Ragstone does not know are kept. Every change is saved at once, and the
 A filter that can't be read is named above the table, and every note shows until it is put right. Filters and formulas
 can only compare and work out values: they can't run anything, open files, or take more than a moment.
 
+### Citations
+
+Ragstone checks footnotes against the Australian Guide to Legal Citation, 4th edition, as Reedlight does. **Insert > Check
+This Note Against AGLC4** ticks a note's `aglc` property, and from then on:
+
+- What is wrong or missing in `[^1]` and `^[…]` footnotes is underlined: red for errors, orange for warnings, and dotted for
+  lesser points. Rest the pointer on an underline for the rule, and a button that puts it right.
+- “Ibid”, “(n 3)” and sources cited in full twice are checked across the whole note. Rest the pointer on a footnote's number to
+  read the footnote.
+- The foot of the window counts the problems. Click it to list them, go to one, or fix all that can be fixed.
+
+**Settings > Citations** can check every note, and has the rules you have told it to ignore.
+
 ### Shortcuts
 
 **Ragstone > Keyboard Shortcuts…** lists every command. Click a shortcut, then type a new one, or press ⌫ for none.
@@ -248,7 +261,7 @@ bring the hidden one out beside the note in the same way. Notes that are only in
 A note's **properties** are a box at its top. Tap a value to change it, or a check box to check it off. The symbol beside a
 name changes its kind, renames or removes it, and `</>` shows them as text. ⋯ › Add Property starts a note's first.
 
-Not on the phone yet: tables as boxes (they show as they are written), databases, the planner's page,
+Not on the phone yet: citation checks, tables as boxes (they show as they are written), databases, the planner's page,
 marking up PDFs, and showing files inside notes (tap one to open it).
 
 `./phone.sh run` opens it in the Simulator, and `./phone.sh touch` tries scrolling and tapping there with real touches. To put it on a phone, put `DEVELOPMENT_TEAM = ` and your Apple team's ID in

@@ -6,7 +6,7 @@ final class SettingsWindowController: NSWindowController {
     private weak var main: MainWindowController?
     private(set) lazy var view = SettingsView([
         ("Appearance", "paintpalette", AppearancePage()), ("Drawbridge", "sidebar.left", DrawbridgePage { [weak self] in self?.main?.drawbridge }),
-        ("Planner", "calendar", PlannerSettingsPage()), ("Daily Notes", "sun.max", DailyNotesPage { [weak self] in self?.main }), ("Files", "folder", FilesPage()), ("Security", "lock", SecurityPage()),
+        ("Planner", "calendar", PlannerSettingsPage()), ("Daily Notes", "sun.max", DailyNotesPage { [weak self] in self?.main }), ("Citations", "text.quote", CitationsPage()), ("Files", "folder", FilesPage()), ("Security", "lock", SecurityPage()),
     ])
 
     init() {

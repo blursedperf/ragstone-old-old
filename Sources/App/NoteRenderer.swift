@@ -7,6 +7,7 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
     let tables: TableCoordinator
     let properties: PropertiesCoordinator
     let databases: NoteDatabases
+    let cites: CiteCoordinator
     /// Text was changed: where the new text is, and how much longer it is than the old.
     var onEdit: (NSRange, Int) -> Void = { _, _ in }
     private unowned let textView: EditorTextView
@@ -30,8 +31,10 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
         tables = TableCoordinator(textView, styler)
         properties = PropertiesCoordinator(textView)
         databases = NoteDatabases(textView)
+        cites = CiteCoordinator(textView)
         super.init()
         textView.textStorage?.delegate = self
+        cites.properties = { [weak self] in self?.properties.block }
         setUpStyler()
     }
 
@@ -73,6 +76,7 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
         let caret = textView.selectedRange().location, place = databases.outside(caret)
         if place != caret { textView.setSelectedRange(NSRange(location: place, length: 0)) }
         updateActiveLines()
+        cites.reset()
     }
 
     func themeChanged() {
@@ -165,6 +169,7 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
         let before = Dictionary(shown.compactMap { n, parts in moved(n).map { ($0, parts) } }, uniquingKeysWith: { a, _ in a })
         shown = partsAtSelection()
         restyle(Array(dirty.union(changes(from: before))))
+        cites.textChanged()
         textView.typingAttributes = styler.baseAttributes
     }
 
@@ -179,6 +184,7 @@ final class NoteRenderer: NSObject, NSTextStorageDelegate {
         tables.selectionChanged()
         properties.selectionChanged()
         databases.selectionChanged()
+        cites.selectionChanged()
         let before = shown
         shown = partsAtSelection()
         restyle(changes(from: before))

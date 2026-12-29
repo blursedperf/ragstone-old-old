@@ -12,6 +12,7 @@ extension MainWindowController {
         bottom.due.target = self
         bottom.due.action = #selector(showTasks(_:))
         NotificationCenter.default.addObserver(self, selector: #selector(textChanged), name: NSText.didChangeNotification, object: nil)
+        setUpCitations()
         showDrawbridgeButton()
         updateBottomBar()
     }
@@ -39,6 +40,7 @@ extension MainWindowController {
         let today = Day.today()
         let due = indexer?.index.taskItems().filter { !$0.isClosed && ($0.fields.due.map { $0 <= today } ?? false) }.count ?? 0
         layout.top.coffer.name = tabs.finder?.root.lastPathComponent ?? "Open a Coffer"
+        showCitationCount()
         layout.bottom.show(hasFolder: tabs.finder != nil, count: count, due: due)
     }
 

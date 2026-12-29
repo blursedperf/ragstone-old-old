@@ -49,6 +49,12 @@ class PointerWindow: NSWindow {
         super.sendEvent(event)
         Pointer.follow(event, in: self)
         Tip.follow(event, in: self)
+        followCitations(event)
+    }
+
+    private func followCitations(_ event: NSEvent) {
+        if event.type == .mouseMoved, NSApp.isActive, let hit = contentView?.superview?.hitTest(event.locationInWindow) as? EditorTextView { hit.cites?.rest(at: hit.convert(event.locationInWindow, from: nil)) }
+        if event.type == .leftMouseDown || event.type == .keyDown { (firstResponder as? EditorTextView)?.cites?.box.close() }
     }
 }
 

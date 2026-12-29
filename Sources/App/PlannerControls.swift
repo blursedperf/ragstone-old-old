@@ -93,6 +93,8 @@ final class PlannerButton: NSButton, PlannerStop {
     @objc private func pressed() { run() }
 
     override var acceptsFirstResponder: Bool { isEnabled }
+    /// A box over the page never has the keyboard, so its buttons work at the first click.
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { window is PopupPanel }
     override func becomeFirstResponder() -> Bool { needsDisplay = true; return true }
     override func resignFirstResponder() -> Bool { needsDisplay = true; return true }
 
