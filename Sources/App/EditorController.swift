@@ -6,7 +6,7 @@ final class EditorController: NSViewController, NSTextViewDelegate {
     private let scroll = NSScrollView()
     let placeholder = PlaceholderView()
 
-    private let renderer: NoteRenderer
+    let renderer: NoteRenderer
     private let completer: LinkCompleter
     let slash: SlashCompleter
     var embeds: EmbedCoordinator { renderer.embeds }
@@ -23,7 +23,17 @@ final class EditorController: NSViewController, NSTextViewDelegate {
     var note: URL? { document?.url }
     var isDirty: Bool { document?.isDirty ?? false }
     /// The text is being set, not typed.
-    private var isFilling = false
+    var isFilling = false
+
+    private(set) lazy var keeper = FootnoteKeeper(self)
+    /// Where the footnotes are written, once it has been needed.
+    private(set) lazy var strip = makeStrip()
+    private(set) var hasStrip = false
+    /// Set for the strip's own editor: the one for the whole note.
+    weak var home: EditorController?
+    private var bottom: NSLayoutConstraint?
+    /// Where the selection goes once many changes have been made as one.
+    var held: NSRange?
 
     init() {
         // Not lazy: setting the renderer up makes the text view call back here.
@@ -56,6 +66,8 @@ final class EditorController: NSViewController, NSTextViewDelegate {
         slash.templates = { [weak self] in self?.finder?.templates() ?? [] }
         slash.databases = { [weak self] in self?.finder?.databases() ?? [] }
         slash.onDatabase = { [weak self] in self?.insertDatabase($0) }
+        slash.onFootnote = { [weak self] in self?.addFootnote() }
+        cites.onWrite = { [weak self] in self?.write(at: $0) }
         slash.onTemplate = { [weak self] in self?.insertTemplate($0, at: $1) }
         scroll.contentView.postsBoundsChangedNotifications = true
         NotificationCenter.default.addObserver(self, selector: #selector(scrolled), name: NSView.boundsDidChangeNotification, object: scroll.contentView)
@@ -74,9 +86,10 @@ final class EditorController: NSViewController, NSTextViewDelegate {
             v.translatesAutoresizingMaskIntoConstraints = false
             root.addSubview(v)
         }
+        let bottom = scroll.bottomAnchor.constraint(equalTo: root.bottomAnchor)
+        self.bottom = bottom
         NSLayoutConstraint.activate([
-            scroll.topAnchor.constraint(equalTo: root.topAnchor),
-            scroll.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+            scroll.topAnchor.constraint(equalTo: root.topAnchor), bottom,
             scroll.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             placeholder.centerXAnchor.constraint(equalTo: root.centerXAnchor),
@@ -84,6 +97,19 @@ final class EditorController: NSViewController, NSTextViewDelegate {
         ])
         view = root
         showPlaceholder(hasFolder: false)
+    }
+
+    private func makeStrip() -> FootnoteStrip {
+        let strip = FootnoteStrip(self)
+        hasStrip = true
+        strip.onHeight = { [weak self] in self?.bottom?.constant = -$0 }
+        view.addSubview(strip)
+        return strip
+    }
+
+    override func viewDidLayout() {
+        super.viewDidLayout()
+        if hasStrip { strip.fit() }
     }
 
     /// Each note has its own undo history, so undo never reaches into another tab.
@@ -124,6 +150,7 @@ final class EditorController: NSViewController, NSTextViewDelegate {
             let read = try NoteIO.read(url)
             (text, next) = (read.0, NoteDocument(url, read.1))
         }
+        if hasStrip { strip.forget() }
         document?.remove(self)
         document = next
         next.add(self)
@@ -134,6 +161,7 @@ final class EditorController: NSViewController, NSTextViewDelegate {
     }
 
     func close(hasFolder: Bool) {
+        if hasStrip { strip.forget() }
         document?.remove(self)
         document = nil
         setText("")
@@ -156,9 +184,14 @@ final class EditorController: NSViewController, NSTextViewDelegate {
         textView.string = text
         isFilling = false
         textView.setSelectedRange(NSRange(location: 0, length: 0))
+        closeLists()
+        keeper.reset()
+        renderer.load(note: note, finder: finder)
+    }
+
+    func closeLists() {
         completer.close()
         slash.close()
-        renderer.load(note: note, finder: finder)
     }
 
     /// Puts the caret at a heading and scrolls it to the top. Does nothing if there is none.
@@ -211,8 +244,10 @@ final class EditorController: NSViewController, NSTextViewDelegate {
     // MARK: Typing
 
     func textDidChange(_ notification: Notification) {
+        guard document?.isChanging != true else { return }
         document?.changed(in: self)
         renderer.textChanged()
+        keeper.changed(byTyping: true, isUndo: document?.undo.isUndoing == true || document?.undo.isRedoing == true)
         completer.typed()
         slash.textChanged()
     }
@@ -221,39 +256,14 @@ final class EditorController: NSViewController, NSTextViewDelegate {
         renderer.selectionChanged()
         completer.caretMoved()
         slash.caretMoved()
+        showInStrip()
     }
 
-    func textView(_ view: NSTextView, shouldChangeTextIn range: NSRange, replacementString text: String?) -> Bool { text.map { tables.allows(range, $0) && properties.allows(range, $0) && databases.allows(range, $0) } ?? true }
+    func textView(_ view: NSTextView, shouldChangeTextIn range: NSRange, replacementString text: String?) -> Bool { document?.isChanging == true ? true : text.map { tables.allows(range, $0) && properties.allows(range, $0) && databases.allows(range, $0) } ?? true }
 
     func textView(_ view: NSTextView, willChangeSelectionFromCharacterRange old: NSRange, toCharacterRange new: NSRange) -> NSRange { databases.kept(properties.kept(tables.snapped(new, from: old), from: old), from: old) }
 
-    func textView(_ view: NSTextView, doCommandBy command: Selector) -> Bool { completer.handle(command) || slash.handle(command) }
-
-    // MARK: Embedding files
-
-    /// Adds links to files on lines of their own, copying them into the folder if need be.
-    func embed(_ files: [URL], at location: Int) {
-        guard let note, let finder else { return }
-        AttachmentImporter.bringIn(files, finder) { [weak self] paths, problem in
-            guard let self else { return }
-            if self.note == note, !paths.isEmpty { self.insert(paths.map(Embed.markdown(for:)), at: location) }
-            if let problem { Dialog.tell(problem.localizedDescription, over: self.view.window) }
-        }
-    }
-
-    private func insert(_ blocks: [String], at location: Int) {
-        let text = textView.string as NSString
-        let at = min(databases.outside(tables.outside(location)), text.length)
-        let line = text.lineRange(for: NSRange(location: at, length: 0))
-        let before = text.substring(with: NSRange(location: line.location, length: at - line.location))
-        let after = text.substring(with: NSRange(location: at, length: NSMaxRange(line) - at))
-        let blank = { (s: String) in s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-        let new = (blank(before) ? "" : "\n") + blocks.joined(separator: "\n") + (after.hasPrefix("\n") ? "" : "\n")
-        textView.replace(NSRange(location: at, length: 0), with: new)
-        textView.setSelectedRange(NSRange(location: min(at + new.utf16.count + (after.hasPrefix("\n") ? 1 : 0), textView.string.utf16.count), length: 0))
-        // Files just copied in were not there when their lines were last measured.
-        renderer.diskChanged()
-    }
+    func textView(_ view: NSTextView, doCommandBy command: Selector) -> Bool { completer.handle(command) || slash.handle(command) || finishFootnote(command) }
 
     // MARK: Saving
 
@@ -263,35 +273,5 @@ final class EditorController: NSViewController, NSTextViewDelegate {
     func diskChanged() {
         renderer.diskChanged()
         document?.diskChanged()
-    }
-
-    // MARK: The same note in another pane
-
-    /// Makes a change that was made in another pane. Its undo is kept there.
-    func mirror(_ range: NSRange, _ text: String, isUndo: Bool) {
-        isFilling = true
-        defer { isFilling = false }
-        textView.breakUndoCoalescing()
-        let old = textView.selectedRange(), delta = text.utf16.count - range.length
-        /// Stays beside the same text. In the middle of what was replaced, it goes to the end of it.
-        func moved(_ place: Int) -> Int { place <= range.location ? place : place >= NSMaxRange(range) ? place + delta : range.location + text.utf16.count }
-        textView.textStorage?.replaceCharacters(in: range, with: text)
-        let start = moved(old.location), end = moved(NSMaxRange(old))
-        let hasKeyboard = textView.window?.firstResponder === textView
-        textView.setSelectedRange(isUndo && hasKeyboard ? NSRange(location: range.location + text.utf16.count, length: 0) : NSRange(location: start, length: end - start))
-        renderer.textChanged()
-        completer.close()
-        slash.close()
-        if isUndo, hasKeyboard { textView.scrollRangeToVisible(textView.selectedRange()) }
-    }
-
-    /// The caret and how far down the note is scrolled, to show it the same way in a new pane.
-    var place: (selection: NSRange, top: NSPoint) {
-        get { (textView.selectedRange(), scroll.contentView.bounds.origin) }
-        set {
-            textView.setSelectedRange(newValue.selection)
-            textView.layoutManager?.ensureLayout(for: textView.textContainer!)
-            textView.scroll(newValue.top)
-        }
     }
 }

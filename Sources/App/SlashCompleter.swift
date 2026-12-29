@@ -13,6 +13,7 @@ final class SlashCompleter {
     var databases: () -> [String] = { [] }
     /// Puts in a database: one there is, or a new one written in the note.
     var onDatabase: (String?) -> Void = { _ in }
+    var onFootnote: () -> Void = {}
     /// Only templates are listed, until the menu closes.
     var onlyTemplates = false
     private var isAccepting = false
@@ -86,6 +87,7 @@ final class SlashCompleter {
         case .file: NSApp.sendAction(#selector(MainWindowController.embedFile(_:)), to: nil, from: textView)
         case .newDatabase(let isBlock): if isBlock { onDatabase(nil) } else { NSApp.sendAction(#selector(MainWindowController.embedNewDatabase(_:)), to: nil, from: textView) }
         case .database(let path): onDatabase(path)
+        case .footnote: onFootnote()
         case .property: textView.properties?.addProperty()
         default: textView.scrollRangeToVisible(textView.selectedRange())
         }

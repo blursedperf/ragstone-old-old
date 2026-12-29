@@ -34,7 +34,8 @@ extension MainWindowController {
     @objc func updateBottomBar() {
         var count = ""
         if editor.note != nil {
-            let length = WordCount(editor.textView.string)
+            let text = editor.textView.string, leavesOut = editor.cites.isOn && !FootnoteSettings.current.isCounted
+            let length = WordCount(leavesOut ? Footnotes.removed(from: text) : text)
             count = "\(length.words.formatted()) word\(length.words == 1 ? "" : "s") · \(length.characters.formatted()) character\(length.characters == 1 ? "" : "s")"
         }
         let today = Day.today()

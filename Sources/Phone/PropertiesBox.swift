@@ -8,7 +8,8 @@ final class PropertiesBox: UIView {
     var menu: (Int) -> [UIMenuElement] = { _ in [] }
     /// The box takes more room, or less.
     var onResize: () -> Void = {}
-    private(set) var isFolded = false
+    /// A phone has little room, so a note opens with them folded away.
+    private(set) var isFolded = true
     private(set) var rows: [Row] = []
     private var shown: (block: PropertyBlock, kinds: [PropertyKind], isFolded: Bool, theme: String, size: CGFloat)?
 
@@ -32,6 +33,8 @@ final class PropertiesBox: UIView {
 
     /// Touches between the buttons place no caret in the lines underneath.
     override func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool { gesture is UIPanGestureRecognizer }
+
+    func unfold() { if isFolded { toggleFold() } }
 
     private func toggleFold() {
         isFolded.toggle()

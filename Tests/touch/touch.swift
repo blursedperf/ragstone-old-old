@@ -50,6 +50,9 @@ final class Touch: XCTestCase {
         XCTAssert((note.value as? String)?.hasPrefix("---\nread: ") == true, "dashes stay as they are typed")
         if app.buttons["Hide the keyboard"].exists { app.buttons["Hide the keyboard"].tap() }
         for _ in 0..<3 { note.swipeDown() }
+        let header = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Properties'")).firstMatch
+        XCTAssert(header.waitForExistence(timeout: 3) && !app.buttons["read"].exists, "folded at first")
+        header.tap()
         let read = app.buttons["read"], court = app.buttons["court"], before = read.value as? String
         XCTAssert(read.waitForExistence(timeout: 3))
         read.tap()

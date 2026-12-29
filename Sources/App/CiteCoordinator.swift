@@ -5,8 +5,13 @@ final class CiteCoordinator {
     static let changed = Notification.Name("CitationsChanged")
     unowned let textView: EditorTextView
     var properties: () -> PropertyBlock? = { nil }
-    /// What was found in the text as it is now. Nil while it is being looked through, and in a note that is not checked.
+    /// What was found when the text was last looked through. Nil in a note that is not checked.
     private(set) var note: CiteNote?
+    /// The same, but nil if the text has changed since.
+    var latest: CiteNote? { isLatest ? note : nil }
+    private var isLatest = false
+    /// A footnote is to be written, whose text is at that place.
+    var onWrite: (Int) -> Void = { _ in }
     private(set) var isOn = false
     private var version = 0, footnote: Int?, wait: Timer?
     private(set) lazy var box = CiteBox(self)
@@ -22,12 +27,13 @@ final class CiteCoordinator {
 
     func reset() {
         box.close()
-        note = nil
+        (note, isLatest) = (nil, false)
         look()
     }
 
     func textChanged() {
         version += 1
+        isLatest = false
         box.close()
         wait?.invalidate()
         wait = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: false) { [weak self] _ in self?.look() }
@@ -58,7 +64,7 @@ final class CiteCoordinator {
             let note = CiteNote(text, options)
             DispatchQueue.main.async {
                 guard let self, self.version == now else { return }
-                self.note = note
+                (self.note, self.isLatest) = (note, true)
                 self.footnote = self.place(in: note)
                 self.shown()
             }
@@ -112,9 +118,7 @@ final class CiteCoordinator {
     func edit(_ footnote: Footnotes.Footnote) {
         guard let definition = footnote.definition else { return }
         box.close()
-        textView.window?.makeFirstResponder(textView)
-        textView.setSelectedRange(NSRange(location: definition.range.upperBound, length: 0))
-        textView.scrollRangeToVisible(textView.selectedRange())
+        onWrite(definition.range.upperBound)
     }
 
     // MARK: Putting things right

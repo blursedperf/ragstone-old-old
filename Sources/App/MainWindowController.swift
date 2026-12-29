@@ -118,6 +118,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     /// Matches the title, the Drawbridge and the bottom bar to the chosen tab.
     private func syncNote() {
         let note = content.file
+        leaveNote()
         window?.title = note.map(Self.title) ?? (content.planner != nil ? "Planner" : nil) ?? folder?.lastPathComponent ?? "Ragstone"
         drawbridge.refresh()
         updateBottomBar()
@@ -125,6 +126,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuIt
     }
 
     private static func title(_ url: URL) -> String { FileNode(url: url, isFolder: false).title }
+
+    /// The note that was last in use.
+    var lastNote: URL?
 
     // MARK: Files
 

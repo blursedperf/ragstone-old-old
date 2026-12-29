@@ -221,6 +221,7 @@ final class TabsController: NSViewController {
     @discardableResult
     func close(_ index: Int) -> Bool {
         let tab = tabs[index]
+        if !tab.isShared { tab.editor.tidyOnLeaving() }
         guard tab.save() || tab.isShared || SaveAlerts.discard(tab.file, title: "Close without saving?", button: "Close Without Saving") else { return false }
         if let item = tab.item { onClosed(item) }
         remove([tab])

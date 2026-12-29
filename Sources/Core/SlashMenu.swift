@@ -10,7 +10,7 @@ struct SlashItem: Equatable {
         /// Goes in at the caret.
         case inline(String)
         case table(columns: Int, rows: Int)
-        case file, property
+        case file, property, footnote
         /// A new one, in a file or in the note itself.
         case newDatabase(isBlock: Bool)
         /// One to embed, by its path.
@@ -53,6 +53,7 @@ enum SlashMenu {
             SlashItem("code", "Code block", "curlybraces", "```", .block("```\n\(caret)\n```"), "fence", "pre"),
             SlashItem("divider", "Divider", "minus", "---", .block("---\n"), "hr", "rule", "line", "separator"),
             SlashItem("link", "Link to a note", "link", "[[", .inline("[[\(caret)]]"), "wikilink", "reference"),
+            SlashItem("footnote", "Footnote", "textformat.superscript", "[^1]", .footnote, "citation", "note", "reference"),
             SlashItem("embed", "Embed a file", "paperclip", "Choose…", .file, "attachment", "audio", "video", "pdf", "recording"),
             SlashItem("database", "Database", "tablecells.badge.ellipsis", "Name…", .newDatabase(isBlock: false), "base", "kanban", "board", "notes"),
             SlashItem("database-block", "Database written in this note", "tablecells.badge.ellipsis", "```base", .newDatabase(isBlock: true), "base", "kanban"),
@@ -126,6 +127,10 @@ enum SlashMenu {
         case .block(let new):
             let tail = after.drop(while: \.isWhitespace)
             return placed(trimmed.isEmpty ? before : trimmed + "\n\n", new, tail.isEmpty ? "" : "\n\n" + tail)
+        case .footnote:
+            // The space typed before the / is not left behind.
+            let head = after.first?.isWhitespace != false && !trimmed.isEmpty ? trimmed : before
+            return (head + after, head.utf16.count)
         case .table, .file, .property, .template, .newDatabase, .database: return (trimmed.isEmpty || !after.isEmpty ? before + after : trimmed, trimmed.isEmpty || !after.isEmpty ? start : trimmed.utf16.count)
         }
     }

@@ -61,27 +61,46 @@ extension MainWindowController {
         } catch { Dialog.tell(error.localizedDescription, over: window) }
     }
 
+    // MARK: Footnotes
+
+    /// The one with the keyboard: the note, or the strip below it.
+    private var typing: EditorController {
+        guard editor.hasStrip, let holder = window?.firstResponder as? NSView, holder.isDescendant(of: editor.strip) else { return editor }
+        return editor.strip.editor
+    }
+
+    @objc func addFootnote(_ sender: Any?) { typing.addFootnote() }
+    @objc func jumpFootnote(_ sender: Any?) { typing.jumpFootnote() }
+    @objc func closeFootnotes(_ sender: Any?) { editor.strip.leave() }
+
+    @objc func tidyFootnotes(_ sender: Any?) {
+        switch editor.tidyFootnotes() {
+        case true?: break
+        case false?: Dialog.tell("The footnotes are tidy already", over: window)
+        case nil: Dialog.tell("The footnotes were not moved", "Something in the note, such as a code block or a comment that is never closed, would have taken them in.", over: window)
+        }
+    }
+
+    /// Another note is in use now. The last one's footnotes are put in order, once all this is done.
+    func leaveNote() {
+        guard editor.note != lastNote else { return }
+        let old = lastNote
+        lastNote = editor.note
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let old, old != self.editor.note else { return }
+            self.panes.allTabs.first { $0.editor.note == old }?.editor.tidyOnLeaving()
+        }
+    }
+
     func validateCitations(_ item: NSMenuItem) -> Bool? {
         switch item.action {
         case #selector(toggleCitations(_:)):
             item.state = cites.isOn ? .on : .off
             return editor.note != nil
         case #selector(listCitations(_:)), #selector(fixCitations(_:)): return editor.note != nil && cites.note != nil
+        case #selector(addFootnote(_:)), #selector(jumpFootnote(_:)), #selector(tidyFootnotes(_:)): return editor.note != nil
+        case #selector(closeFootnotes(_:)): return editor.hasStrip && editor.strip.isOpen
         default: return nil
         }
-    }
-}
-
-final class CitationsPage: SettingsPage {
-    override func addRows() {
-        let settings = CiteSettings.current, scopes = CiteSettings.Scope.allCases
-        add("Check citations in", popUp(scopes.map(\.title), scopes.firstIndex(of: settings.scope)) { CiteSettings.current.scope = scopes[$0] },
-            about: "Footnotes are checked against the Australian Guide to Legal Citation, 4th edition. Insert › Check This Note Against AGLC4 ticks a note’s “aglc” property. Unticked, a note is left out.")
-        add("Underline problems", toggle(settings.underlines) { CiteSettings.current.underlines = $0 }, about: "Rest the pointer on an underline to see the rule and put it right.")
-        add("Show suggestions", toggle(settings.showsInfo) { CiteSettings.current.showsInfo = $0 }, about: "Lesser points, dotted, such as what may be the start of a citation.")
-        add("Ignored rules", field(settings.off.sorted().joined(separator: ", "), "None") {
-            CiteSettings.current.off = Set($0.split(whereSeparator: { ", \n".contains($0) }).map(String.init))
-            return true
-        }, about: "By name, with commas between them. Ignore This Rule beside a problem adds to it.")
     }
 }

@@ -218,6 +218,19 @@ This Note Against AGLC4** ticks a note's `aglc` property, and from then on:
 
 **Settings > Citations** can check every note, and has the rules you have told it to ignore.
 
+### Footnotes
+
+**Insert > Add Footnote** (⌥⌘F, or “footnote” in the / menu) puts a number after the punctuation at the caret, and opens a
+strip below the note to write the footnote in. The strip shows the same note, so your sentence stays in sight. Return after the
+footnote's last full stop closes it and goes back to the sentence. **Go Between Footnote and Text** goes either way.
+
+In a note that is checked against AGLC4, footnotes look after themselves: when a number is moved, added or taken out, the rest
+are numbered again and each “(n 3)” stays on the footnote it was written about. When you go to another note, any footnotes
+written elsewhere in the text are moved to the bottom. Other notes are only changed by **Tidy Footnotes**. Every change can be
+undone, and none is made unless all that is written is sure to be kept.
+
+**Settings > Citations** can turn any of this off, and leave footnotes out of the word count.
+
 ### Shortcuts
 
 **Ragstone > Keyboard Shortcuts…** lists every command. Click a shortcut, then type a new one, or press ⌫ for none.
@@ -258,10 +271,10 @@ has what else can be done with it. If a note was also changed on another device,
 keeps yours beside it as “Name (conflict 2026-12-29)”. If iCloud itself chose between two versions, both apps
 bring the hidden one out beside the note in the same way. Notes that are only in iCloud are fetched so that they can be searched.
 
-A note's **properties** are a box at its top. Tap a value to change it, or a check box to check it off. The symbol beside a
+A note's **properties** are a box at its top, folded until you tap it. Tap a value to change it, or a check box to check it off. The symbol beside a
 name changes its kind, renames or removes it, and `</>` shows them as text. ⋯ › Add Property starts a note's first.
 
-Not on the phone yet: citation checks, tables as boxes (they show as they are written), databases, the planner's page,
+Not on the phone yet: citation checks, adding and numbering footnotes, tables as boxes (they show as they are written), databases, the planner's page,
 marking up PDFs, and showing files inside notes (tap one to open it).
 
 `./phone.sh run` opens it in the Simulator, and `./phone.sh touch` tries scrolling and tapping there with real touches. To put it on a phone, put `DEVELOPMENT_TEAM = ` and your Apple team's ID in

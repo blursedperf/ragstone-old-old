@@ -6,6 +6,8 @@ final class NoteDocument {
     private(set) var url: URL
     let undo = UndoManager()
     private(set) var isDirty = false
+    /// Many changes are being made as one, and only the last of them counts.
+    var isChanging = false
     private var savedData: Data
     /// Set when a save fails or is put off, so that autosave does not keep asking.
     private var autosavePaused = false
@@ -20,6 +22,7 @@ final class NoteDocument {
     /// The same in every editor.
     var text: String { editors.first?.textView.string ?? "" }
 
+    func wasChanged(in editor: EditorController) -> Bool { changedIn.contains(editor) }
     func add(_ editor: EditorController) { holders.add(editor) }
 
     func remove(_ editor: EditorController) {

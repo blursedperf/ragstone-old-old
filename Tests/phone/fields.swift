@@ -28,6 +28,10 @@ import UIKit
     func value(_ n: Int) -> String { box.rows[n].value.accessibilityValue ?? "" }
     func heading() -> CGRect { view.layoutManager.boundingRect(forGlyphRange: view.layoutManager.glyphRange(forCharacterRange: (view.text as NSString).range(of: "Heading"), actualCharacterRange: nil), in: view.textContainer).offsetBy(dx: 0, dy: view.textContainerInset.top) }
     await pause()
+    check(box.isFolded && box.rows.isEmpty && box.frame.height < 50 && heading().minY < 120, "folded when the note opens: \(box.frame) \(heading())")
+    await shoot("49-folded")
+    box.unfold()
+    await pause()
     check(!box.isHidden && box.rows.map { $0.value.accessibilityLabel } == ["court", "tags", "decided", "read", "pages", "about"], "a row for each")
     check(value(0) == "High Court" && value(1) == "torts, duty" && value(3) == "Off" && value(4) == "42" && value(5) == "Donoghue" && !value(2).contains("1932-05"), "as people read them: \((0..<6).map(value))")
     check(isHidden(note, "court: High") && heading().minY >= box.frame.maxY && heading().minY < box.frame.maxY + 40, "over the lines, and the text starts under it: \(box.frame) \(heading())")
@@ -135,7 +139,7 @@ import UIKit
     home.show(file("Cases/Donoghue.md"))
     await until("loaded") { home.notePage?.isLoaded == true }
     home.notePage?.add("done")
-    check(home.notePage?.text.text.hasPrefix("---\ndone: false\n---\n") == true, "a note's first")
+    check(home.notePage?.text.text.hasPrefix("---\ndone: false\n---\n") == true && home.notePage?.properties.box.isFolded == false, "a note's first, in an open box")
     home.notePage?.properties.write(PropertyBlock([]))
     check(home.notePage?.text.text.hasPrefix("---") == false, "and its last takes the lines too")
     ThemeStore.shared.mode = .dark

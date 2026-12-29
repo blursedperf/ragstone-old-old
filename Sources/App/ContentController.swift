@@ -136,7 +136,7 @@ final class ContentController: NSViewController {
     }
 
     /// Whether it can be closed without losing anything, because another pane has it too.
-    var isShared: Bool { (editor.document?.editors.count ?? 0) > 1 || (pdf.file?.panes.count ?? 0) > 1 }
+    var isShared: Bool { (editor.document?.editors.filter { $0.home == nil }.count ?? 0) > 1 || (pdf.file?.panes.count ?? 0) > 1 }
 
     /// Shows the same place as another tab with the same file.
     func match(_ other: ContentController) {

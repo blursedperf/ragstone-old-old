@@ -44,7 +44,9 @@ func testCitationBox() throws {
     check(number?.spoken.hasPrefix("Footnote 2. Native Title Act") == true && number?.buttons.first?.title == "Edit Footnote", "a footnote's number: \(number?.spoken ?? "")")
     if let panel = cites.box.panel { shot(panel, "202-number") }
     number?.buttons.first?.performClick(nil)
-    check((view.string as NSString).substring(to: view.selectedRange().location).hasSuffix("s 223."), "goes to it")
+    let below = editor.strip.editor.textView
+    check(editor.strip.isOpen && (below.string as NSString).substring(to: below.selectedRange().location).hasSuffix("s 223."), "goes to it")
+    editor.strip.leave()
 
     // All at once
     let fixed = cites.fixAll()

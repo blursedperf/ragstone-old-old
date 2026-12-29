@@ -48,6 +48,7 @@ extension NotePage {
     func add(_ name: String) {
         let kind = properties.kinds.usual(name) ?? PropertyKind.guess(name)
         properties.set(name, to: kind.start)
+        properties.box.unfold()
         text.setContentOffset(.zero, animated: false)
         if kind != .checkbox { PropertySheet.present(properties, .value(name, kind), over: self) }
     }

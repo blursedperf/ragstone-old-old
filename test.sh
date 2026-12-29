@@ -15,7 +15,7 @@ $out/core $out
 
 ui() {
 xcrun swiftc -O -wmo -num-threads 4 $flags Tests/check.swift Tests/samples.swift Tests/ui/*.swift Sources/Core/*.swift Sources/Shared/*.swift Sources/App/*.swift -o $out/ui-tests
-local names=(notes media tabs tabkeys coffers links renames themes shortcuts drawbridge slabs propertyslab tasks daily planner month tables marks slash properties templates pointer looseleaf database board bases menus dialogs citations window panes) running=() bad=0 i
+local names=(notes media tabs tabkeys coffers links renames themes shortcuts drawbridge slabs propertyslab tasks daily planner month tables marks slash properties templates pointer looseleaf database board bases menus dialogs citations footnotes window panes) running=() bad=0 i
 for i in $names; do $out/ui-tests $out $i & running+=($!); done
 for i in {1..$#names}; do wait $running[i] || { print "FAIL: ui $names[i]"; bad=1 }; done
 return $bad
