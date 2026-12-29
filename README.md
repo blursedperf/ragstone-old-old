@@ -1,16 +1,19 @@
-# Ragstone
+# Ragstone (the older Swift app)
+
+> **This app is no longer maintained.** Ragstone is now a different app, for Windows, macOS and Linux:
+> [blursedperf/ragstone](https://github.com/blursedperf/ragstone). What follows describes the older app, as it was.
 
 An offline Markdown editor for macOS 15 and later. Choose a folder, press ⌘J to
 find a note, and Markdown is rendered as you type. Marks show only beside the caret.
 
-[Website](https://blursedperf.github.io/ragstone/) · [Download the alpha](https://github.com/blursedperf/ragstone/releases)
+[Download the old alpha](https://github.com/blursedperf/ragstone-old-old/releases)
 
 ## Trying it
 
 Ragstone is an **alpha**: it works, but it is young, so keep a backup of your notes. It needs a Mac with Apple silicon and
 macOS 15 or later.
 
-1. Download the newest `Ragstone-…-Mac.dmg` from [Releases](https://github.com/blursedperf/ragstone/releases), open it, and
+1. Download the newest `Ragstone-…-Mac.dmg` from [Releases](https://github.com/blursedperf/ragstone-old-old/releases), open it, and
    drag Ragstone to Applications.
 2. Open Ragstone. macOS says it could not check it, because this build has not been sent to Apple. Choose **Done**.
 3. In System Settings › Privacy & Security, scroll down and choose **Open Anyway** beside Ragstone. This is needed once.
