@@ -10,13 +10,13 @@ find a note, and Markdown is rendered as you type. Marks show only beside the ca
 Ragstone is an **alpha**: it works, but it is young, so keep a backup of your notes. It needs a Mac with Apple silicon and
 macOS 15 or later.
 
-1. Download the newest `Ragstone-….zip` from [Releases](https://github.com/blursedperf/ragstone/releases), open it, and move
-   Ragstone to Applications.
+1. Download the newest `Ragstone-…-Mac.dmg` from [Releases](https://github.com/blursedperf/ragstone/releases), open it, and
+   drag Ragstone to Applications.
 2. Open Ragstone. macOS says it could not check it, because this build has not been sent to Apple. Choose **Done**.
 3. In System Settings › Privacy & Security, scroll down and choose **Open Anyway** beside Ragstone. This is needed once.
 
 If you would rather not, [build it yourself](#building): it takes one command. To check a download, compare
-`shasum -a 256 Ragstone-….zip` with the `.sha256` file beside it. There is no iPhone download yet.
+`shasum -a 256 Ragstone-…-Mac.dmg` with the `.sha256` file beside it. There is no iPhone download yet.
 
 Notes are ordinary Markdown files, and stay where they are. Ragstone has no network access, so it can't tell you when there is a
 new version, and nobody is told that you use it.
